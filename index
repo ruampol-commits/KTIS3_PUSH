@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>KTIS 3 PUSH</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eef0f4;--card:#fff;--tx:#172033;--mu:#667085;--bd:#dde1e9;--red:#c4161c;--ink:#111c36;--gold:#f2b63d}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Prompt,sans-serif;background:var(--bg);color:var(--tx);display:flex;height:100vh;overflow:hidden}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:7px 14px;background:var(--bd);color:var(--tx)}button.r{background:var(--red);color:#fff}
+aside{width:250px;flex:none;background:var(--ink);color:#fff;display:flex;flex-direction:column;transition:margin .25s}
+body.hide aside{margin-left:-250px}
+.logo{font-size:25px;font-weight:700;padding:18px 20px;letter-spacing:.5px;border-bottom:3px solid var(--red)}.logo i{font-style:normal;color:var(--gold)}
+nav{padding:12px;overflow:auto}nav a{display:flex;gap:10px;align-items:center;color:#cfd6ea;text-decoration:none;padding:10px 12px;border-radius:10px;margin-bottom:4px}
+nav a.on{background:var(--red);color:#fff}nav a s{text-decoration:none;margin-left:auto;font-size:13px}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;background:var(--card);border-bottom:1px solid var(--bd);padding:9px 16px}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+#user{margin-left:auto;display:flex;gap:10px;align-items:center;min-width:0}#user .av{width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--gold));color:#fff;display:grid;place-items:center;font-weight:700}
+#user b{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#user small{color:var(--mu)}#user>div:nth-child(2){min-width:0}
+#view{flex:1;min-height:0;position:relative}#home,iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#home{overflow:auto;padding:18px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}input{border:1px solid var(--bd);border-radius:9px;padding:6px 10px;background:#fff;color:var(--tx);max-width:100%}
+h2{margin:6px 0 10px;font-size:19px}h3{margin:14px 0 6px;font-size:15px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.kpi div{border-left:4px solid var(--red);background:#f7f8fb;border-radius:8px;padding:8px 12px}.kpi small{color:var(--mu);display:block}.kpi b{font-size:25px}
+.tw{overflow:auto;max-height:380px;border:1px solid var(--bd);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 10px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#f1f3f8}td:first-child,th:first-child{text-align:left}
+.ch{height:260px;position:relative}.login{max-width:360px}.login input{width:100%;margin-bottom:8px}.err{color:var(--red)}.mu{color:var(--mu)}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hero>div{color:#fff;border-radius:16px;padding:16px}.hero b{font-size:36px}.hero small{display:block}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}.duo .ch{min-width:0}
+@media(max-width:760px){aside{position:fixed;z-index:9;top:0;bottom:0}#user small,header h1{display:none}#home{padding:10px}}
+@media print{body{display:block;height:auto;overflow:visible;background:#fff}aside,header,.np,iframe{display:none!important}#view,#home{position:static;height:auto;overflow:visible}.tw{max-height:none;overflow:visible;border:0}th{position:static}td,th{white-space:normal;font-size:11px}}
+/* ===== เมนูข้าง + แถบบน แบบใหม่ ===== */
+:root{--or:#f15a1c}
+aside{width:290px;background:#f4f4f6;color:var(--tx);border-right:1px solid var(--bd);box-shadow:6px 0 24px #1018280f;z-index:9}body.hide aside{margin-left:-290px}
+.logo{display:flex;gap:12px;align-items:center;padding:20px 18px 16px;border:0}.logo .mk{width:54px;height:54px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:21px;background:linear-gradient(145deg,#ff8a3d,#c4161c);box-shadow:0 6px 16px #f15a1c55}
+.logo b{display:block;font-size:19px;line-height:1.3;white-space:nowrap}.logo small{display:block;font-size:12px;font-weight:400;color:var(--mu)}
+nav{padding:10px 18px}nav a{gap:16px;color:#596275;font-weight:600;font-size:15px;padding:14px 18px;margin-bottom:6px;border-radius:16px;border:1px solid transparent;transition:.2s}
+nav a svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:#fff;transform:translateX(3px)}nav a.on{background:linear-gradient(120deg,#f57a3d,var(--or));color:#fff;border-color:#ff9a66;box-shadow:0 10px 22px #f15a1c4d}
+nav a s{width:8px;height:8px;border-radius:50%;background:#c3c8d2;font-size:0}nav a s.ok{background:#22a366;box-shadow:0 0 0 3px #22a36633}
+header{padding:12px 20px;box-shadow:0 2px 12px #1018280d}header h1{border-left:3px solid var(--or);padding-left:14px}
+#tg{width:42px;height:42px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--bd)}
+#clk{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:var(--mu)}#user{margin-left:14px;border:1px solid var(--bd);border-radius:99px;padding:4px 6px 4px 4px}#user>span{padding:6px 12px}#lo{border-radius:99px;background:#fff;border:1px solid var(--bd)}
+@media(max-width:760px){aside{box-shadow:0 0 0 100vmax #10182866}body.hide aside{box-shadow:none}#clk{display:none}#user{margin-left:auto}}
+</style></head><body>
+<aside><div class="logo"><div class="mk">K3</div><div><b>KTIS 3 PUSH</b><small>ระบบรวมข้อมูลปฏิบัติงาน</small></div></div><nav id="nav"></nav></aside>
+<main><header><button id="tg" aria-label="เปิด/ปิดเมนู">☰</button><h1 id="title"></h1><span id="clk"></span><div id="user"></div></header>
+<div id="view"><div id="home">
+<div class="box bar np"><label>ตั้งแต่ <input type="date" id="from"></label><label>ถึง <input type="date" id="to"></label>
+<button data-n="1">วันนี้</button><button data-n="7">7 วัน</button><button data-n="30">30 วัน</button><button data-n="0">ทั้งหมด</button>
+<button class="r" id="go">ออกรายงาน</button><button id="xl">ดาวน์โหลด Excel</button><button id="pr">พิมพ์ / PDF</button></div>
+<div id="rep"></div></div></div></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=(n,d=0)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:d});
+const sum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0);
+const group=(a,k)=>a.reduce((m,r)=>((m[r[k]]=m[r[k]]||[]).push(r),m),{});
+async function all(sb,table,from,to,order){let out=[];for(let i=0;;i+=1000){let q=sb.from(table).select('*');if(from)q=q.gte('d',from).lte('d',to);order.forEach(c=>q=q.order(c));const r=await q.range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)return out}}
+
+/* ===== รายการเมนู: เพิ่มไฟล์ใหม่ = เพิ่ม 1 ก้อนในนี้ ===== */
+const MODS=[{
+ id:'cutter',name:'รถตัดอ้อย',icon:'🚜',file:'index.html',storage:'sb-ouiidxudnbscigzhfkvq-auth-token', /* คีย์ล็อกอินเดิมของไฟล์รถตัด */
+ url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
+ async report(sb,from,to){
+  const[D,F,M]=await Promise.all([all(sb,'cutter_day',from,to,['d','cutter']),all(sb,'fuel_issue',from,to,['d','seq']),all(sb,'cutter_master',null,null,['cutter'])]);
+  const m=Object.fromEntries(M.map(x=>[x.cutter,x])),days=group(D,'d'),pump=group(F,'d');
+  const tons=sum(D,r=>r.tons),fuel=sum(D,r=>r.fuel),issued=sum(F,r=>r.liters),used=sum(D.filter(r=>pump[r.d]),r=>r.fuel);
+  const line=a=>[+sum(a,r=>r.trips),+sum(a,r=>r.tons).toFixed(2),+sum(a,r=>r.fuel).toFixed(1),sum(a,r=>r.tons)?+(sum(a,r=>r.fuel)/sum(a,r=>r.tons)).toFixed(2):''];
+  const H=['เที่ยว','ตัน','น้ำมันใช้ (ลิตร)','ลิตร/ตัน'];
+  const dk=[...new Set([...Object.keys(days),...Object.keys(pump)])].sort();
+  const dist=group(D.map(r=>({...r,z:r.dist||m[r.cutter]?.dist||'-'})),'z');
+  return{
+   kpis:[['ตันรวม',num(tons,2)],['เที่ยว',num(sum(D,r=>r.trips))],['รถที่วิ่ง (คัน)',num(new Set(D.filter(r=>+r.trips>0).map(r=>r.cutter)).size)],['น้ำมันใช้ (ลิตร)',num(fuel)],['ลิตร/ตัน',tons?num(fuel/tons,2):'–'],['เบิกจากปั๊ม (ลิตร)',num(issued)],['เบิก − ใช้ (วันที่มีข้อมูลปั๊ม)',num(issued-used)]],
+   chart:{label:'ตัน',x:dk,y:dk.map(d=>+sum(days[d]||[],r=>r.tons).toFixed(2))},
+   sheets:[
+    {name:'รายวัน',head:['วันที่',...H,'เบิกปั๊ม (ลิตร)'],rows:dk.map(d=>[d,...line(days[d]||[]),pump[d]?sum(pump[d],r=>r.liters):''])},
+    {name:'รายคัน',head:['เบอร์รถ','คนขับ','เขต','เกรด',...H],rows:Object.entries(group(D,'cutter')).map(([t,a])=>[t,m[t]?.driver||a[0].driver,m[t]?.dist||a[0].dist,m[t]?.grade||'-',...line(a)]).sort((a,b)=>b[5]-a[5])},
+    {name:'รายเขต',head:['เขต',...H],rows:Object.entries(dist).map(([z,a])=>[z,...line(a)])},
+    {name:'เบิกน้ำมัน',head:['วันที่','ชื่อ','ทะเบียน','หน่วย','ลิตร','รถตัด'],rows:F.map(r=>[r.d,r.driver,r.plate,r.unit,+r.liters,r.cutter])},
+    {name:'ละเอียด',noPrint:true,head:['วันที่','เบอร์รถ','คนขับ','เขต','เที่ยว','อ้อยสด','ไฟไหม้','ตันรวม','น้ำมัน'],rows:D.map(r=>[r.d,r.cutter,r.driver,r.dist,+r.trips,+r.fresh,+r.burnt,+r.tons,+r.fuel])}]}}
+},{
+ id:'leaf',name:'ใบอ้อย',icon:'🍃',file:'leaf_dashboard.html',
+ /* สมมติว่าใช้ Supabase โปรเจกต์เดียวกับรถตัด ถ้าคนละโปรเจกต์ให้แก้ url และ key */
+ url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
+ async report(sb,from,to){
+  const get=(t,o)=>all(sb,t,from,to,o),base=(t,o)=>all(sb,t,null,null,o);
+  const[D,O,V,P,C,H,L,Pi]=await Promise.all([get('leaf_daily',['d']),get('leaf_out',['d','phase','lot_code']),get('leaf_move',['d','id']),get('leaf_plan',['d']),get('leaf_contract',['d','name']),get('leaf_hourly',['d','slot','cat']),base('leaf_lot',['phase','sort','code']),base('leaf_pile',['phase','pile'])]);
+  const t=(a,k)=>+sum(a,r=>r[k]).toFixed(3),by=(a,f)=>a.reduce((m,r)=>((m[f(r)]=m[f(r)]||[]).push(r),m),{});
+  const day=by(D,r=>r.d),out=by(O,r=>r.d),plan=by(P,r=>r.d),dk=[...new Set([...D,...O,...P].map(r=>r.d))].sort();
+  const lot=Object.fromEntries(L.map(x=>[x.phase+'|'+x.code,x.name])),pile=Object.fromEntries(Pi.map(x=>[x.phase+'|'+x.pile,x]));
+  const CAT={F_KC:'ชาวไร่ (คลองจัน)',F_SH:'ชาวไร่ (โรงไฟฟ้า-เชรด)',F_L3:'ชาวไร่ (ลาน 3)',C_OLD:'ผู้รับเหมา (เก่า)',C_NEW:'ผู้รับเหมา (ใหม่)',WAIT:'รถรอลง'};
+  return{
+   kpis:[['รับจากชาวไร่ (ตัน)',num(t(D,'farm_tons'),2)],['เที่ยวชาวไร่',num(t(D,'farm_trips'))],['คลองจัน (ตัน)',num(t(D,'canal_tons'),2)],['เที่ยวคลองจัน',num(t(D,'canal_trips'))],['เที่ยวขน',num(t(D,'haul_trips'))],['จ่ายออกรายล็อค (ตัน)',num(t(O,'tons'),2)],['ผู้รับเหมา (ตัน)',num(t(C,'tons'),2)]],
+   chart:{label:'รับจากชาวไร่ (ตัน)',x:dk,y:dk.map(d=>t(day[d]||[],'farm_tons'))},
+   sheets:[
+    {name:'รายวัน',head:['วันที่','เที่ยวชาวไร่','ตันชาวไร่','เที่ยวคลองจัน','ตันคลองจัน','เที่ยวขน','แผนชาวไร่','แผนเข้าโรงเก็บ','แผนกอง','จ่ายออก','หมายเหตุ'],rows:dk.map(d=>{const x=day[d]?.[0],p=plan[d]?.[0],v=(o,k)=>o?+o[k]:'';return[d,v(x,'farm_trips'),v(x,'farm_tons'),v(x,'canal_trips'),v(x,'canal_tons'),v(x,'haul_trips'),v(p,'farm_plan'),v(p,'shed_plan'),v(p,'stack_plan'),t(out[d]||[],'tons'),x?.remark||'']})},
+    {name:'จ่ายออกรายล็อค',head:['ล็อค','เฟส','ตัน'],rows:Object.entries(by(O,r=>r.phase+'|'+r.lot_code)).map(([k,a])=>[lot[k]||a[0].lot_code,a[0].phase,t(a,'tons')])},
+    {name:'รับ-จ่ายรายกอง',head:['กอง','เฟส','ล็อค','เป้าหมาย','รับเข้าช่วงนี้','จ่ายออกช่วงนี้'],rows:Object.entries(by(V,r=>r.phase+'|'+r.pile)).map(([k,a])=>['กอง '+a[0].pile,a[0].phase,pile[k]?.lot||'-',+pile[k]?.target||0,t(a,'in_tons'),t(a,'out_tons')])},
+    {name:'ผู้รับเหมา',head:['ผู้รับเหมา','จำนวนวัน','ตัน'],rows:Object.entries(by(C,r=>r.name)).map(([n,a])=>[n,a.length,t(a,'tons')])},
+    {name:'รถขนตามช่วงเวลา',head:['ประเภท','เที่ยว','ตัน'],rows:Object.entries(by(H,r=>r.cat)).map(([c,a])=>[CAT[c]||c,t(a,'trips'),t(a,'tons')])},
+    {name:'ละเอียด',noPrint:true,head:['วันที่','เฟส','กอง','รับเข้า','จ่ายออก','ปลายทาง','เจ้าของ','โควตา','เขต','หมายเหตุ'],rows:V.map(r=>[r.d,r.phase,r.pile,+r.in_tons,+r.out_tons,r.dest,r.owner,r.quota,r.zone,r.remark])}]}}
+},{
+ id:'moist',name:'ความชื้นใบอ้อย',icon:'💧',file:'leaf_moisture_dashboard.html',
+ url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
+ async report(sb,from,to){
+  const D=await all(sb,'leaf_moist',from,to,['d','seq']);
+  const V=a=>a.filter(r=>r.moisture!=null).map(r=>+r.moisture),avg=a=>V(a).length?+(V(a).reduce((x,y)=>x+y,0)/V(a).length).toFixed(2):'';
+  const tab=(k,label)=>Object.entries(group(D,k)).map(([n,a])=>[n||'-',a.length,avg(a),V(a).length?Math.min(...V(a)):'',V(a).length?Math.max(...V(a)):'']);
+  const H=['ตัวอย่าง','เฉลี่ย %','ต่ำสุด %','สูงสุด %'],days=tab('d').sort();
+  return{kpis:[['ตัวอย่าง',num(D.length)],['ความชื้นเฉลี่ย %',num(avg(D),2)],['ต่ำสุด %',V(D).length?num(Math.min(...V(D)),2):'–'],['สูงสุด %',V(D).length?num(Math.max(...V(D)),2):'–']],
+   chart:{label:'ความชื้นเฉลี่ย %',x:days.map(r=>r[0]),y:days.map(r=>r[2])},
+   sheets:[{name:'รายวัน',head:['วันที่',...H],rows:days},{name:'รายโควตา',head:['โควตา',...H],rows:tab('quota')},{name:'ตามประเภท',head:['ประเภท',...H],rows:tab('kind')},
+    {name:'ละเอียด',noPrint:true,head:['วันที่','ลำดับ','โควตา','ทะเบียน','ประเภท','เวลาเก็บ','ความชื้น %','ผู้วิเคราะห์','หมายเหตุ'],rows:D.map(r=>[r.d,r.seq,r.quota,r.plate,r.kind,r.sample_time,r.moisture==null?'':+r.moisture,r.analyst,r.remark])}]}}
+},{
+ id:'byproduct',name:'By Product',icon:'📦',file:'byproduct.html',
+ url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
+ async report(sb,from,to){
+  const[R,T]=await Promise.all([all(sb,'bp_report',from,to,['d']),all(sb,'bp_trip',from,to,['d','seq'])]);
+  const t=a=>+sum(a,r=>r.tons).toFixed(3),days=group(T,'d'),dk=Object.keys(days).sort();
+  const tab=key=>Object.entries(T.reduce((m,r)=>((m[key(r)]=m[key(r)]||[]).push(r),m),{})).map(([k,a])=>[k,sum(a,r=>r.trips),t(a)]).sort((x,y)=>y[2]-x[2]);
+  const H=['เที่ยว','ตัน'],rp=Object.fromEntries(R.map(r=>[r.d,r])),tons=t(T),trips=sum(T,r=>r.trips);
+  return{
+   kpis:[['ตันรวม',num(tons,2)],['เที่ยว',num(trips)],['ตัน/เที่ยว',trips?num(tons/trips,2):'–'],['เฉลี่ยตัน/วัน',dk.length?num(tons/dk.length,2):'–'],['อ้อยเข้าหีบในช่วง (ตัน)',num(sum(R,r=>r.cane_day),2)]],
+   chart:{label:'By Product (ตัน)',x:dk,y:dk.map(d=>t(days[d]))},
+   sheets:[{name:'รายวัน',head:['วันที่','อ้อยเข้าหีบ',...H],rows:dk.map(d=>[d,rp[d]?+rp[d].cane_day:'',sum(days[d],r=>r.trips),t(days[d])])},
+    {name:'ตามประเภท',head:['ประเภท',...H],rows:tab(r=>r.product)},
+    {name:'ตามปลายทาง',head:['ปลายทาง',...H],rows:tab(r=>[r.dest_code,r.dest,r.rate_note].filter(Boolean).join(' '))},
+    {name:'ตามผู้ขนส่ง',head:['ผู้ขนส่ง',...H],rows:tab(r=>r.hauler)},
+    {name:'ละเอียด',noPrint:true,head:['วันที่','ประเภท','ปลายทาง','ระยะทาง','ผู้ขนส่ง','เที่ยว','ตัน'],rows:T.map(r=>[r.d,r.product,r.dest,r.rate_note,r.hauler,+r.trips,+r.tons])}]}}
+}];
+
+/* ===== ระบบกลาง ===== */
+let ov=[];
+async function overview(from,to){ov=[];const m=MODS.find(x=>S[x.id].user);if(!m)return'';
+ try{ov=await all(S[m.id].sb,'v_ktis3_daily',from,to,['d'])}catch(e){return`<div class="box err">ภาพรวมยังใช้ไม่ได้ กรุณารัน ktis3_views.sql ก่อน (${esc(e.message)})</div>`}
+ const bp=await all(S[m.id].sb,'bp_trip',from,to,['d','seq']).catch(()=>null);
+ const t=k=>sum(ov,r=>r[k]),n=t('moist_samples'),mo=n?sum(ov,r=>r.moist_avg*r.moist_samples)/n:0;
+ const card=(c,title,v,u,sub)=>`<div style="background:linear-gradient(135deg,${c})"><small>${title}</small><b>${v}</b> ${u}<small>${sub}</small></div>`;
+ return`<div class="hero">${card('#c4161c,#7a0d11','🚜 อ้อยจากรถตัด',num(t('cutter_tons'),2),'ตัน',num(t('cutter_trips'))+' เที่ยว')}
+ ${card('#c97a12,#8a4b06','⛽ น้ำมันรถตัด',num(t('cutter_fuel')),'ลิตร',t('cutter_tons')?num(t('cutter_fuel')/t('cutter_tons'),2)+' ลิตร/ตัน':'–')}
+ ${card('#1f8a5b,#0f5138','🍃 ใบอ้อยจากชาวไร่',num(t('farm_tons'),2),'ตัน','คลองจัน '+num(t('canal_tons'),2)+' ตัน')}
+ ${card('#2866c4,#17397a','💧 ความชื้นเฉลี่ย',n?num(mo,2):'–','%',num(n)+' ตัวอย่าง')}
+ ${bp?card('#7c3aed,#4c1d95','📦 By Product',num(sum(bp,r=>r.tons),2),'ตัน',num(sum(bp,r=>r.trips))+' เที่ยว'):''}</div>
+ <div class="duo np"><div class="box ch"><canvas id="o1"></canvas></div><div class="box ch"><canvas id="o2"></canvas></div></div>`}
+function overCharts(){if(!$('#o1'))return;const x=ov.map(r=>r.d),o={maintainAspectRatio:false};
+ charts.push(new Chart($('#o1'),{type:'bar',data:{labels:x,datasets:[{label:'รถตัด (ตัน)',data:ov.map(r=>r.cutter_tons),backgroundColor:'#c4161c',borderRadius:5},{label:'ใบอ้อยชาวไร่ (ตัน)',data:ov.map(r=>r.farm_tons),backgroundColor:'#1f8a5b',borderRadius:5}]},options:o}));
+ charts.push(new Chart($('#o2'),{type:'line',data:{labels:x,datasets:[{label:'ความชื้นเฉลี่ย %',data:ov.map(r=>r.moist_avg),borderColor:'#2866c4',backgroundColor:'#2866c433',fill:true,tension:.3,spanGaps:true}]},options:o}))}
+const skey=m=>m.storage||'ktis3push_'+m.id,S={};let cur='home',last=[],charts=[],seq=0;
+MODS.forEach(m=>S[m.id]={sb:supabase.createClient(m.url,m.key,{auth:{storageKey:skey(m)}})});
+async function who(m){const s=S[m.id],{data:{session}}=await s.sb.auth.getSession(),u=session?.user;s.uid=u?.id;s.user=null;
+ if(!u)return;const p=(await s.sb.from('profiles').select('*').eq('id',u.id).maybeSingle()).data||{};
+ s.user={name:p.full_name||p.name||u.user_metadata?.full_name||u.email.split('@')[0],email:u.email,role:p.role||'none'}}
+const IC={home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ cutter:'<path d="M2 6h12v10H2zM14 10h4l4 4v2h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+ leaf:'<path d="M5 19C4 9 11 4 20 4c0 10-5 16-13 15M4 21c3-6 7-9 11-11"/>',
+ moist:'<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z"/>',
+ byproduct:'<path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>'};
+const ic=id=>`<svg viewBox="0 0 24 24">${IC[id]||IC.home}</svg>`;
+const tick=()=>$('#clk').textContent=new Date().toLocaleTimeString('th-TH');setInterval(tick,1000);tick();
+function paint(){
+ $('#nav').innerHTML=`<a href="#home" class="${cur=='home'?'on':''}">${ic('home')}<span>หน้าหลัก</span></a>`+MODS.map(m=>`<a href="#${m.id}" class="${cur==m.id?'on':''}">${ic(m.id)}<span>${m.name}</span><s class="${S[m.id].user?'ok':''}" title="${S[m.id].user?'ล็อกอินแล้ว':'ยังไม่ล็อกอิน'}"></s></a>`).join('');
+ const m=MODS.find(x=>x.id==cur),u=m?S[m.id].user:MODS.map(x=>S[x.id].user).find(Boolean);
+ $('#title').textContent=m?m.name:'ภาพรวมทุกเมนู';
+ $('#user').innerHTML=u?`<div class="av">${esc(u.name[0].toUpperCase())}</div><div><b>${esc(u.name)}</b><small>${esc(u.email)} (${esc(u.role)})</small></div>${m?'<button id="lo">ออก</button>':''}`:'<span class="mu">ยังไม่ได้เข้าสู่ระบบ</span>';
+ if($('#lo'))$('#lo').onclick=async()=>{await S[m.id].sb.auth.signOut({scope:'local'});await changed(m)}}
+async function changed(m){await who(m);document.getElementById('f_'+m.id)?.remove();route()}
+function route(){const id=location.hash.slice(1),m=MODS.find(x=>x.id==id);cur=m?id:'home';
+ $('#home').style.display=m?'none':'block';document.querySelectorAll('iframe').forEach(f=>f.style.display=f.id=='f_'+cur?'block':'none');
+ if(m&&!document.getElementById('f_'+id)){const f=document.createElement('iframe');f.id='f_'+id;f.onload=()=>{try{f.contentDocument.head.insertAdjacentHTML('beforeend','<style>header b{display:none}</style>')}catch(e){}};f.src=m.file;f.title=m.name;$('#view').append(f)}
+ paint();if(!m)report();if(innerWidth<761)document.body.classList.add('hide')}
+async function report(){const n=++seq,from=$('#from').value,to=$('#to').value,box=$('#rep');
+ if(!from||!to||from>to){box.innerHTML='<div class="box err">เลือกช่วงวันที่ให้ถูกต้อง</div>';return}
+ box.innerHTML='<div class="box">กำลังโหลดข้อมูล...</div>';
+ const res=await Promise.all(MODS.map(async m=>{if(!S[m.id].user)return{m};try{return{m,r:await m.report(S[m.id].sb,from,to)}}catch(e){return{m,e:e.message}}}));
+ const top=await overview(from,to);if(n!=seq)return;last=res.filter(x=>x.r);charts.forEach(c=>c.destroy());charts=[];
+ box.innerHTML=`<h2>รายงานรวม ${from} ถึง ${to}</h2>`+top+res.map(({m,r,e})=>{
+  if(!r&&!e)return`<form class="box login np" data-id="${m.id}"><h3>${m.icon} เข้าสู่ระบบ ${m.name}</h3><input name="em" type="email" placeholder="อีเมล" required><input name="pw" type="password" placeholder="รหัสผ่าน" required><button class="r">เข้าสู่ระบบ</button> <span class="err"></span></form>`;
+  if(e)return`<div class="box err">${m.name}: โหลดข้อมูลไม่สำเร็จ (${esc(e)})</div>`;
+  return`<section class="box"><h2>${m.icon} ${m.name}</h2><div class="kpi">${r.kpis.map(k=>`<div><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</div><div class="ch np"><canvas id="c_${m.id}"></canvas></div>${r.sheets.map(s=>`<div class="${s.noPrint?'np':''}"><h3>${s.name} (${s.rows.length} รายการ)</h3><div class="tw"><table><thead><tr>${s.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${s.rows.map(row=>`<tr>${row.map(v=>`<td>${typeof v=='number'?num(v,2):esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${s.head.length}">ไม่มีข้อมูลในช่วงนี้</td></tr>`}</tbody></table></div></div>`).join('')}</section>`}).join('');
+ overCharts();last.forEach(({m,r})=>charts.push(new Chart($('#c_'+m.id),{type:'bar',data:{labels:r.chart.x,datasets:[{label:r.chart.label,data:r.chart.y,backgroundColor:'#c4161c',borderRadius:5}]},options:{maintainAspectRatio:false}})))}
+$('#rep').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=MODS.find(x=>x.id==f.dataset.id);
+ const r=await S[m.id].sb.auth.signInWithPassword({email:f.em.value.trim(),password:f.pw.value});
+ if(r.error){f.querySelector('.err').textContent=r.error.message;return}await changed(m)});
+function range(n){const day=t=>new Date(t+252e5).toISOString().slice(0,10),now=Date.now();$('#to').value=day(now);$('#from').value=n?day(now-(n-1)*864e5):'2000-01-01'}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{range(+b.dataset.n);report()});
+$('#go').onclick=report;$('#pr').onclick=()=>window.print();
+$('#xl').onclick=()=>{if(!last.length)return alert('ยังไม่มีข้อมูล กรุณาเข้าสู่ระบบและออกรายงานก่อน');const wb=XLSX.utils.book_new();
+ if(ov.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ov),'ภาพรวมรายวัน');
+ last.forEach(({m,r})=>{const add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),(m.name+' '+n).slice(0,31));add('สรุป',[['ช่วงวันที่',$('#from').value,$('#to').value],...r.kpis]);r.sheets.forEach(s=>add(s.name,[s.head,...s.rows]))});
+ XLSX.writeFile(wb,`KTIS3PUSH_${$('#from').value}_${$('#to').value}.xlsx`)};
+$('#tg').onclick=()=>document.body.classList.toggle('hide');
+addEventListener('hashchange',route);
+addEventListener('storage',async()=>{for(const m of MODS){const before=S[m.id].uid,{data:{session}}=await S[m.id].sb.auth.getSession();if(session?.user?.id!==before){await who(m);paint()}}});
+range(30);Promise.all(MODS.map(m=>who(m).catch(()=>{}))).then(route);
+</script></body></html>
