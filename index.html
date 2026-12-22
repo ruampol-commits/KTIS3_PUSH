@@ -60,7 +60,7 @@ async function all(sb,table,from,to,order){let out=[];for(let i=0;;i+=1000){let 
 
 /* ===== รายการเมนู: เพิ่มไฟล์ใหม่ = เพิ่ม 1 ก้อนในนี้ ===== */
 const MODS=[{
- id:'cutter',name:'รถตัดอ้อย',icon:'🚜',file:'index.html',storage:'sb-ouiidxudnbscigzhfkvq-auth-token', /* คีย์ล็อกอินเดิมของไฟล์รถตัด */
+ id:'cutter',name:'รถตัดอ้อย',icon:'🚜',file:'index1.html',storage:'sb-ouiidxudnbscigzhfkvq-auth-token', /* คีย์ล็อกอินเดิมของไฟล์รถตัด */
  url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
  async report(sb,from,to){
   const[D,F,M]=await Promise.all([all(sb,'cutter_day',from,to,['d','cutter']),all(sb,'fuel_issue',from,to,['d','seq']),all(sb,'cutter_master',null,null,['cutter'])]);
