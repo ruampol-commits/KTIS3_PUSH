@@ -114,6 +114,19 @@ header b{font-size:16px;padding-right:10px}.sp{display:none}#who{font-size:12px;
 .pst .cw .st{position:absolute;left:0;right:0;bottom:0;width:auto}.pst .cw .tl{position:absolute;left:0;right:0;text-align:center;margin:0}.pst .cw .nh{position:absolute;left:50%;transform:translateX(-50%);margin:0}
 .pst .hl{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px}.pst .hl>div{background:#fff;border-radius:12px;padding:7px 10px;font-size:12px;border-left:5px solid var(--c);color:#555}.pst .hl b{display:block;font-size:16px;color:#12333a}
 #prv{width:794px!important}
+/* ===== FULLSCREEN CHARTS ===== */
+#md{z-index:40}#mb{position:relative}
+#fs{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;opacity:0;transition:opacity .25s;color:var(--tx)}#fs.on{display:flex}#fs.vis{opacity:1}
+.fsh{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;background:var(--card);border-bottom:1px solid var(--bd)}.fsh h2{margin:0;flex:1;font-size:20px}
+.fsc{flex:1;min-height:0;display:flex;gap:14px;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));overflow:auto}
+.fsc .cv{flex:1 1 62%;min-width:0;position:relative;min-height:55vh;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px}
+.fsc .sp{flex:1 1 38%;min-width:300px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 16px}.fsc .sp h3{margin:0 0 6px}.fsc .sp h4{margin:12px 0 4px}
+#fs.dk{background:#0a1228;color:#eaf0ff}#fs.dk .fsh,#fs.dk .cv,#fs.dk .sp{background:#101a33;border-color:#2c4a86;color:#eaf0ff}#fs.dk th{background:#16244a;color:#9fb4dd}#fs.dk td{border-color:#ffffff1a}
+.xp{position:absolute;right:10px;top:8px;border:0;background:var(--hd);color:var(--mu);border-radius:10px;width:32px;height:32px;cursor:pointer;font-size:16px;z-index:2;transition:.2s}.xp:hover{background:var(--ac);color:#fff}
+.c.ex{cursor:zoom-in;transition:transform .2s,box-shadow .2s}.c.ex:hover{box-shadow:0 10px 26px #0002}.dch2 .ch{cursor:zoom-in}
+.fsb{position:absolute;top:14px;right:58px;z-index:3;border:0;width:36px;height:36px;border-radius:50%;background:#8883;color:inherit;font-size:16px;cursor:pointer}.fsb:hover{background:var(--ac);color:#fff}#mb.mk .fsb{right:84px;top:10px}
+#mb.full{max-width:none!important;margin:0!important;min-height:100vh;border-radius:0}#md:has(#mb.full){padding:0}#mb.full .tw{max-height:78vh}#mb.full .dch2 .ch{height:46vh}
+@media(max-width:800px){.fsc{flex-direction:column}.fsc .cv{min-height:50vh;flex:none}.fsc .sp{min-width:0;flex:none}}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script></head><body>
 <header><b>KTIS 3 <span>รถตัดอ้อย</span></b>
 <nav id="nv"><button data-v="dash">แดชบอร์ด</button><button data-v="trucks">รายคัน</button><button data-v="fuel">จับคู่น้ำมัน</button><button data-v="entry">กรอกข้อมูล</button><button data-v="pr">🖼 ใบ PR</button><button data-v="imp">นำเข้าข้อมูล</button></nav>
@@ -147,7 +160,7 @@ ${kc('g2','ตันวันนี้ ('+fd(AS)+')',fm(td,2),'ตัน',`${fm(
 ${kc('a2','น้ำมันวันนี้ / สะสม',fm(tf),'ลิตร',`สะสม ${fm(F)} ลิตร`)}
 ${kc('b2','ลิตรต่อตันสะสม',fm(lt,2),'L/ตัน',`เกณฑ์ 2.20 · ${sv>=0?'ประหยัด':'เกิน'} ${fm(Math.abs(sv))} ลิตร`)}</div></section><section class="pn"><h3 class="ph">📊 สถานะวันนี้</h3><div class="g tl">${tiles}</div></section>
 <div class="g two"><div class="c"><h3>ตันรายวัน เทียบเป้ารวมต่อวัน</h3><div class="ch"><canvas id="c1"></canvas></div></div>
-<div class="c"><h3>น้ำมันที่ใช้ เทียบปริมาณตามเกณฑ์รายวัน</h3><div class="ch"><canvas id="c3"></canvas></div></div>
+<div class="c"><h3>น้ำมัน: ใช้จริง · ตามเกณฑ์ · เบิกจากปั๊ม</h3><div class="ch"><canvas id="c3"></canvas></div></div>
 <div class="c"><h3>รายเขต ตัน/วัน เทียบเป้า/วัน</h3><div class="ch"><canvas id="c2"></canvas></div></div>
 <div class="c"><h3>ต้องติดตามวันนี้</h3>${flags(a)}</div></div>`;$('#mn').innerHTML=h;
 const dv=d=>DB.rows.filter(r=>r.d==d);
@@ -430,4 +443,35 @@ async function delX(d,w){if(!confirm('ลบข้อมูล'+(w=='cut'?'ผ�
 function fixTbl(){const w=[...document.querySelectorAll('#mn .c.tw')].pop();if(!w||!/ข้อมูลที่เก็บไว้/.test(w.textContent))return;const ds=[...new Set([...DB.rows.map(r=>r.d),...Object.keys(DB.pump)])].sort().reverse();
 w.innerHTML=`<h3>ข้อมูลที่เก็บไว้ในฐานข้อมูล (${ds.length} วัน)</h3><table><thead><tr><th>วันที่</th><th>รถตัด (คัน)</th><th>เที่ยว</th><th>ตัน</th><th>น้ำมันรถตัดใช้ (ลิตร)</th><th>ปั๊ม (รายการ)</th><th>ปั๊มเบิก (ลิตร)</th><th></th></tr></thead><tbody>${ds.map(d=>{const r=DB.rows.filter(x=>x.d==d),P=DB.pump[d]||[];return`<tr style="cursor:default"><td>${fd(d)}</td><td>${r.length||'–'}</td><td>${r.length?fm(sum(r,x=>x.trips)):'–'}</td><td>${r.length?fm(sum(r,x=>x.tons),2):'–'}</td><td>${r.length?fm(sum(r,x=>x.fuel)):'–'}</td><td>${P.length||'–'}</td><td>${P.length?fm(sum(P,p=>p.liters)):'–'}</td><td>${r.length?`<button class="b s" onclick="delX('${d}','cut')">ลบผลงาน</button> `:''}${P.length?`<button class="b s" onclick="delX('${d}','pump')">ลบน้ำมันปั๊ม</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=8 class="mu">ยังไม่มีข้อมูล</td></tr>'}</tbody></table>`}
 const imp0=imp;imp=function(){imp0();try{fixTbl()}catch(e){console.error(e)}};
+</script><script>/* ===== FULLSCREEN CHARTS + แหล่งที่มาของข้อมูล ===== */
+document.body.insertAdjacentHTML('beforeend','<div id="fs"></div>');
+const CFG={};let FC=null,RET=null;const ch0=chart;
+chart=function(id,cfg){if(id=='c3'){const ds=stats().ds;cfg.data.datasets.push({type:'line',label:'เบิกจากปั๊ม (ลิตร)',data:ds.map(d=>DB.pump[d]?sum(DB.pump[d],p=>p.liters):null),borderColor:'#a34ec0',backgroundColor:'#a34ec0',spanGaps:true,pointRadius:5,pointStyle:'rectRot',borderWidth:2})}CFG[id]=cfg;ch0(id,cfg)};
+const tbl=(h,r)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.join('')||'<tr><td colspan=9 class="mu">ไม่มีรายการ</td></tr>'}</tbody></table></div>`;
+const trT=(t,c)=>`<tr onclick="openT('${t}')"><td><b>${t}</b></td>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+function srcHTML(id,i,di){const{a,ds}=stats();
+if(id=='c1'||id=='c3'){const d=ds[i];if(!d)return'';const rows=DB.rows.filter(r=>r.d==d);
+if(id=='c1'){const T=sum(rows,r=>r.tons);return`<h3>🌾 ตันวันที่ ${fd(d)} = ${fm(T,2)} ตัน</h3><p class="mu">ที่มา: ไฟล์ผลงานรถตัด (แผ่นบันทึกรายวัน) วันที่ ${fd(d)} · ${rows.filter(r=>r.tons>0).length} คันที่วิ่ง · คลิกแถวเพื่อดูรายคัน</p>`+tbl(['เบอร์','คนขับ','เขต','เที่ยว','ตัน','% ของวัน'],rows.slice().sort((x,y)=>y.tons-x.tons).map(r=>trT(r.t,[esc(r.drv),esc(r.dist),r.trips,fm(r.tons,2),fm(T?r.tons/T*100:0,1)+'%'])))}
+const P=DB.pump[d]||[],U=sum(rows,r=>r.fuel),I=sum(P,p=>p.liters);
+return`<h3>⛽ น้ำมันวันที่ ${fd(d)}</h3><p>รถตัดบันทึกใช้ <b>${fm(U)}</b> ลิตร · เบิกจากปั๊ม <b>${P.length?fm(I)+' ลิตร · ส่วนต่าง '+fm(I-U):'ไม่มีข้อมูลปั๊มวันนี้'}</b></p>`+(P.length?`<h4>เบิกจากปั๊ม (ไฟล์เบิกน้ำมัน)</h4>`+tbl(['ผู้เบิก','ทะเบียน','หน่วย','ลิตร','เบอร์รถ'],P.map(p=>`<tr style="cursor:default"><td>${esc(p.name)}</td><td>${esc(p.plate)}</td><td>${esc(p.unit)}</td><td>${fm(p.liters)}</td><td>${p.trucks.join(' ')}</td></tr>`)):'')+`<h4>รถตัดบันทึกใช้ (ไฟล์ผลงานรถตัด)</h4>`+tbl(['เบอร์','คนขับ','เขต','ตัน','ลิตร','ลิตร/ตัน'],rows.filter(r=>r.fuel>0).sort((x,y)=>y.fuel-x.fuel).map(r=>trT(r.t,[esc(r.drv),esc(r.dist),fm(r.tons,1),fm(r.fuel),r.tons?fm(r.fuel/r.tons,2):'–'])))}
+if(id=='c2'){const n=CFG.c2.data.labels[i],L=a.filter(s=>s.dist==n&&(s.tons||s.target)).sort((x,y)=>y.avg-x.avg);return`<h3>📍 เขต ${esc(n)} · ${L.length} คัน</h3><p class="mu">ที่มา: รถที่ระบุเขตนี้ในไฟล์ผลงาน · ตัน/วัน = ตันสะสมในช่วง ÷ จำนวนวัน</p>`+tbl(['เบอร์','คนขับ','ตันสะสม','ตัน/วัน','เป้า/วัน','% เป้า/วัน'],L.map(s=>trT(s.t,[esc(s.drv),fm(s.tons,1),fm(s.avg,1),fm(s.dt,1),fm(s.pd)+'%'])))}
+if(id=='m1'||id=='m2'){const t=window.CUR,d=ds.slice(-7)[i],r=DB.rows.find(x=>x.d==d&&x.t==t),s=a.find(x=>x.t==t)||{},P=(DB.pump[d]||[]).filter(p=>p.trucks.includes(t));
+return`<h3>รถ ${t} · ${fd(d)}</h3>`+(r?`<p>เที่ยว <b>${r.trips}</b> · อ้อยสด ${fm(r.fresh,2)} · ไฟไหม้ ${fm(r.burnt,2)} · รวม <b>${fm(r.tons,2)}</b> ตัน<br>น้ำมันที่บันทึก <b>${fm(r.fuel)}</b> ลิตร${r.tons?' ('+fm(r.fuel/r.tons,2)+' ลิตร/ตัน · เกณฑ์ '+fm(s.norm||2.2,2)+')':''}</p><p class="mu">เป้า/วัน ${fm(s.dt,1)} ตัน → ทำได้ ${fm(s.dt?r.tons/s.dt*100:0)}% · ที่มา: ไฟล์ผลงานรถตัด วันที่ ${fd(d)}</p>`:'<p class="mu">ไม่มีบันทึกของรถคันนี้ในวันนี้</p>')+(P.length?`<h4>กลุ่มเบิกน้ำมันที่รถคันนี้อยู่ (ไฟล์ปั๊ม)</h4>`+tbl(['ผู้เบิก','ทะเบียน','หน่วย','ลิตร'],P.map(p=>`<tr style="cursor:default"><td>${esc(p.name)}</td><td>${esc(p.plate)}</td><td>${esc(p.unit)}</td><td>${fm(p.liters)}</td></tr>`))+'<p class="mu">ไฟล์ปั๊มระบุยอดเป็นรายกลุ่ม ไม่ได้แยกรายคัน</p>':'')}
+return''}
+function openFS(id,title){const cfg=CFG[id];if(!cfg)return;const f=$('#fs');f.className='on'+(id[0]=='m'?' dk':'');
+f.innerHTML=`<div class="fsh"><h2>${esc(title)}</h2><button class="b s" onclick="closeFS()">✕ ปิด</button></div><div class="fsc"><div class="cv"><canvas id="fc"></canvas></div><div class="sp" id="fsp"><p class="mu">👆 คลิกที่แท่งหรือจุดบนกราฟ เพื่อดูว่าตัวเลขนี้มาจากข้อมูลอะไร</p></div></div>`;
+requestAnimationFrame(()=>f.classList.add('vis'));const c=JSON.parse(JSON.stringify(cfg));
+c.options=Object.assign({},c.options,{responsive:true,maintainAspectRatio:false,animation:{duration:700},onClick:(e,els)=>{if(els.length)$('#fsp').innerHTML=srcHTML(id,els[0].index,els[0].datasetIndex)},onHover:(e,els)=>{if(e.native&&e.native.target)e.native.target.style.cursor=els.length?'pointer':'default'}});
+if(FC)FC.destroy();const fs0=Chart.defaults.font.size;Chart.defaults.font.size=14;FC=new Chart($('#fc'),c);Chart.defaults.font.size=fs0}
+function openFlags(){const{a}=stats(),f=$('#fs');f.className='on';
+const cats=[['🛑 ไม่ได้วิ่งวันนี้',s=>s.tt==0&&s.target,'mu'],['⚠ วิ่งแต่ไม่มีบันทึกน้ำมัน',s=>s.tt>0&&s.tf==0,'bad'],['⛽ น้ำมันสะสมเกินเกณฑ์',s=>s.save<0&&s.fuel>0,'bad'],['📈 ใช้น้ำมันวันนี้เกิน 1.5 ลิตร/ตัน',s=>s.td>0&&s.tf/s.td>1.5,'bad']];
+f.innerHTML=`<div class="fsh"><h2>ต้องติดตามวันนี้ (${fd(AS)})</h2><button class="b s" onclick="closeFS()">✕ ปิด</button></div><div class="fsc" style="flex-direction:column">`+cats.map(([t,fn,c])=>{const L=a.filter(fn);return`<div class="sp" style="flex:none"><h3 class="${c}">${t} (${L.length} คัน)</h3>`+tbl(['เบอร์','คนขับ','เขต','ตันวันนี้','น้ำมันวันนี้','ลิตร/ตัน วันนี้','ลิตร/ตัน สะสม','ประหยัด(+)/เกิน(-)'],L.map(s=>trT(s.t,[esc(s.drv),esc(s.dist),fm(s.td,1),fm(s.tf),s.td?fm(s.tf/s.td,2):'–',fm(s.lt,2),fm(s.save)])))+'</div>'}).join('')+'</div>';requestAnimationFrame(()=>f.classList.add('vis'))}
+function closeFS(){const f=$('#fs');f.classList.remove('vis');if(FC){FC.destroy();FC=null}setTimeout(()=>{if(!f.classList.contains('vis'))f.className=''},260);if(RET){const t=RET;RET=null;openT(t)}}
+const sm0=showM;showM=function(h,c){sm0(h,c);$('#mb').insertAdjacentHTML('afterbegin','<button class="fsb" title="ขยายเต็มจอ" onclick="$(\'#mb\').classList.toggle(\'full\')">⤢</button>')};
+document.addEventListener('click',e=>{const c=e.target.closest('.dch2 .ch');if(c){const id=c.querySelector('canvas').id;RET=window.CUR;closeM();setTimeout(()=>openFS(id,id=='m1'?'ตันรายวัน เทียบเป้า/วัน':'น้ำมันรายวัน เทียบเกณฑ์'),280)}});
+$('#mn').addEventListener('click',e=>{const b=e.target.closest('.c.ex');if(!b||e.target.closest('.chip,table'))return;const cv=b.querySelector('canvas');if(cv)openFS(cv.id,b.querySelector('h3').textContent);else openFlags()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#fs').classList.contains('on'))closeFS()});
+function extra(){if(V=='dash')$('#mn').querySelectorAll('.g.two>.c').forEach(c=>{if(c.querySelector('.xp'))return;c.classList.add('ex');c.insertAdjacentHTML('afterbegin','<button class="xp" title="ขยายเต็มจอ">⤢</button>')});
+if(!$('#ver'))document.body.insertAdjacentHTML('beforeend','<div id="ver" style="text-align:center;color:var(--mu);font-size:12px;padding:6px">เวอร์ชัน 23/12/69-ข</div>')}
+const rd2=render;render=function(){rd2();try{extra()}catch(e){console.error(e)}};
 </script></body></html>
