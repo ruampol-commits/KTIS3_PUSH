@@ -61,7 +61,7 @@ async function all(sb,table,from,to,order){let out=[];for(let i=0;;i+=1000){let 
 
 /* ===== รายการเมนู: เพิ่มไฟล์ใหม่ = เพิ่ม 1 ก้อนในนี้ ===== */
 const MODS=[{
- id:'cutter',name:'รถตัดอ้อย',icon:'🚜',file:'index1.html',storage:'sb-ouiidxudnbscigzhfkvq-auth-token', /* คีย์ล็อกอินเดิมของไฟล์รถตัด */
+ id:'cutter',name:'รถตัดอ้อย',icon:'🚜',file:'index.html',storage:'sb-ouiidxudnbscigzhfkvq-auth-token', /* คีย์ล็อกอินเดิมของไฟล์รถตัด */
  url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
  async report(sb,from,to){
   const[D,F,M]=await Promise.all([all(sb,'cutter_day',from,to,['d','cutter']),all(sb,'fuel_issue',from,to,['d','seq']),all(sb,'cutter_master',null,null,['cutter'])]);
@@ -129,6 +129,20 @@ const MODS=[{
     {name:'ตามปลายทาง',head:['ปลายทาง',...H],rows:tab(r=>[r.dest_code,r.dest,r.rate_note].filter(Boolean).join(' '))},
     {name:'ตามผู้ขนส่ง',head:['ผู้ขนส่ง',...H],rows:tab(r=>r.hauler)},
     {name:'ละเอียด',noPrint:true,head:['วันที่','ประเภท','ปลายทาง','ระยะทาง','ผู้ขนส่ง','เที่ยว','ตัน'],rows:T.map(r=>[r.d,r.product,r.dest,r.rate_note,r.hauler,+r.trips,+r.tons])}]}}
+},{
+ id:'north3',name:'กราฟอ้อยเขตเหนือ 3',icon:'📈',file:'cane_north3.html',
+ url:'https://ouiidxudnbscigzhfkvq.supabase.co',key:'sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC',
+ async report(sb,from,to){
+  const D=await all(sb,'bp_mill',from,to,['d']);
+  const A=D.flatMap(x=>(x.rows||[]).map(r=>({...r,d:x.d}))),v=x=>x==null?'':+x;
+  const tot=A.filter(r=>r.mill.startsWith('รวมภาค')),last=tot[tot.length-1],mills=A.reduce((m,r)=>((m[r.mill]=m[r.mill]||[]).push(r),m),{});
+  const H=['อ้อยประจำวัน','อ้อยสะสม','CCS','CCS สะสม','% น้ำตาล','% น้ำตาลสะสม'],cols=r=>[v(r.cane),v(r.cane_cum),v(r.ccs),v(r.ccs_cum),v(r.sugar),v(r.sugar_cum)],n=x=>x==null?'–':num(x,2);
+  return{
+   kpis:[['จำนวนวันที่มีข้อมูล',num(D.length)],['อ้อยรวมภาคในช่วง (ตัน)',num(sum(tot,r=>r.cane),2)],['อ้อยรวมภาคสะสมล่าสุด (ตัน)',n(last?.cane_cum)],['CCS สะสมรวมภาคล่าสุด',n(last?.ccs_cum)],['% น้ำตาลสะสมล่าสุด',n(last?.sugar_cum)]],
+   chart:{label:'อ้อยเข้าหีบรวมภาค (ตัน)',x:tot.map(r=>r.d),y:tot.map(r=>r.cane)},
+   sheets:[{name:'โรงงาน (วันล่าสุด)',head:['โรงงาน',...H],rows:A.filter(r=>r.d==D[D.length-1]?.d).map(r=>[r.mill,...cols(r)])},
+    {name:'รวมตามช่วง',head:['โรงงาน','วันที่มีข้อมูล','อ้อยรวมในช่วง','อ้อยสะสมล่าสุด','CCS สะสมล่าสุด','% น้ำตาลสะสมล่าสุด'],rows:Object.entries(mills).map(([m,a])=>{const l=a[a.length-1];return[m,a.length,+sum(a,r=>r.cane).toFixed(2),v(l.cane_cum),v(l.ccs_cum),v(l.sugar_cum)]})},
+    {name:'ละเอียด',noPrint:true,head:['วันที่','โรงงาน',...H],rows:A.map(r=>[r.d,r.mill,...cols(r)])}]}}
 }];
 
 /* ===== ระบบกลาง ===== */
@@ -157,6 +171,7 @@ const IC={home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3
  leaf:'<path d="M5 19C4 9 11 4 20 4c0 10-5 16-13 15M4 21c3-6 7-9 11-11"/>',
  moist:'<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z"/>',
  byproduct:'<path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>'};
+IC.north3='<path d="M3 3v18h18M7 15l4-5 3 3 6-7"/>';
 const ic=id=>`<svg viewBox="0 0 24 24">${IC[id]||IC.home}</svg>`;
 const tick=()=>$('#clk').textContent=new Date().toLocaleTimeString('th-TH');setInterval(tick,1000);tick();
 function paint(){
