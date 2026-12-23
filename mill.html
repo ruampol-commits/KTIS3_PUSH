@@ -403,11 +403,10 @@ function overlay(rows){
     ?rows.flatMap(r=>[0,1].map(c=>make(`${r.mill} ${name(c)}`,color(r.mill),c,ML.map(d=>{const y=d.rows.find(z=>z.mill==r.mill);return y?val(y,MO.m,c):null}),isHL(r.mill))))
     :[0,1].map(c=>make(name(c),c?'#f59e0b':'#2563eb',c,rows.map(r=>val(r,MO.m,c)),false));
   CH.update();
-  const h=$('#gx h3');if(h)h.textContent=`${MET[MO.m][0]} · ${trend?'แนวโน้มรายวัน':h.textContent.split(' · ')[1]} · เน้น${name(FOCUS)}`;
 }
-let totalOff=false; // กราฟไม่ติ๊กรวมภาคเหนือตั้งแต่เปิดหน้า (ติ๊กเพิ่มเองได้)
+// ค่าเริ่มต้น: % น้ำตาล สะสม กราฟเส้น แนวโน้มรายวัน ทุกโรงรวมถึงรวมภาค (เส้นเด่น = รวมผล)
+Object.assign(MO,{m:'sugar',mode:'cum',type:'line',view:'trend'});
 mill=function(){
-  if(!totalOff){ML.forEach(d=>d.rows.forEach(r=>{if(total(r.mill))MO.off.add(r.mill)}));totalOff=true}
   mill0();
   const day=ML.find(r=>r.d==MO.d)||ML[ML.length-1],sh=$('#sh'),data=sh.querySelector('.tw');
   // ใช้ตัวเลือกชุดเดียวกับตารางเดิม: วันที่, โรงงานที่ติ๊ก, ประจำวัน/สะสม
@@ -443,6 +442,10 @@ mill=function(){
     const name=day.rows[j].mill;tr.className=cls(name);
     [...tr.cells].forEach((c,i)=>{if(i&&isCum[i])c.className='cm'});
   });
+  // หัวกราฟ
+  const h=$('#gx h3'),trend=MO.view=='trend',md={day:'ประจำวัน',cum:'สะสม',both:'ประจำวันและสะสม (เน้น'+(FOCUS?'สะสม':'ประจำวัน')+')'}[MO.mode];
+  h.style.textAlign='center';h.style.fontSize=innerWidth<700?'16px':'22px';
+  h.innerHTML=`${trend?'กราฟแนวโน้ม':'กราฟเปรียบเทียบ'} ${MET[MO.m][0]} โรงงานน้ำตาลเขตเหนือ<small style="display:block;font-size:13px;font-weight:400;color:#667085">${md} · ${trend?'ถึงวันที่ '+th(ML[ML.length-1].d):'วันที่ '+th(day.d)}</small>`;
   // Excel ส่งออกตามตารางที่ติ๊กไว้
   $('#mx').onclick=()=>{
     if(!SHOW.sum&&!SHOW.data)return alert('ติ๊กเลือกตารางก่อน');
@@ -451,6 +454,5 @@ mill=function(){
     XLSX.writeFile(w,`mill_${day.d}.xlsx`);
   };
 };
-/* เส้น */
 
 </script></body></html>
