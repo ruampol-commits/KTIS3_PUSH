@@ -260,4 +260,7 @@ overCharts=function(){document.querySelectorAll('[data-to]').forEach(e=>{if(e.da
  io?.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;io.unobserve(x.target);x.target.classList.add('in');const c=x.target.querySelector('[data-ch]');if(c){const g=CH[c.dataset.ch];charts.push(new Chart(c,{...g,options:{maintainAspectRatio:false,animation:{duration:1400},...g.options}}))}}),{threshold:.15});
  document.querySelectorAll('.rv').forEach(e=>io.observe(e))};
 range(30);Promise.all(MODS.map(m=>who(m).catch(()=>{}))).then(route);
-</script></body></html>
+</script>
+<script src="ktis3_addon.js"></script>
+</body>
+</html>
