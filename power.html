@@ -192,10 +192,10 @@ function prsPage(){
  const keys=[...new Set(IN.map(r=>r.d.slice(0,7)))],tag=site+$('from').value+$('to').value;
  if(!SEL||SELSITE!=tag){SEL=new Set(keys);SELSITE=tag}
  v.innerHTML=`<div class="pn"><h3>เลือกเดือนที่จะออก PRS</h3><small>ช่วงวันที่ ${th($('from').value)} – ${th($('to').value)} (เปลี่ยนได้ที่ช่องวันที่ด้านบน)</small><p style="display:flex;gap:6px;flex-wrap:wrap">${keys.map(k=>`<label style="border:1px solid #ddd;border-radius:10px;padding:5px 10px"><input type="checkbox" value="${k}" ${SEL.has(k)?'checked':''}> ${mname(k)}</label>`).join('')}</p>
- <p><button id="sa">เลือกทุกเดือน</button> <button id="sd">เฉพาะเดือนที่มียอดขาย</button> <button id="sn">ล้างที่เลือก</button></p></div><div class="pn" id="prsout"></div>`;
+ <p><select id="s1"><option value="">ดูเดือนเดียว</option>${keys.map(k=>`<option value="${k}" ${SEL.size==1&&SEL.has(k)?'selected':''}>${mname(k)}</option>`).join('')}</select> <button id="sa">เลือกทุกเดือน</button> <button id="sd">เฉพาะเดือนที่มียอดขาย</button> <button id="sn">ล้างที่เลือก</button></p></div><div class="pn" id="prsout"></div>`;
  v.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.value):SEL.delete(c.value);prsDraw(ALL,IN)});
  const pickM=a=>{SEL=new Set(a);prsPage()};
- $('sa').onclick=()=>pickM(keys);$('sn').onclick=()=>pickM([]);
+ $('s1').onchange=e=>pickM(e.target.value?[e.target.value]:keys);$('sa').onclick=()=>pickM(keys);$('sn').onclick=()=>pickM([]);
  $('sd').onclick=()=>pickM(keys.filter(k=>IN.some(r=>r.d.startsWith(k)&&r.actual>0)));
  prsDraw(ALL,IN);
 }
@@ -231,10 +231,11 @@ async function prsDraw(ALL,IN){
  [['ทำจริงเฉลี่ยต่อวัน',fm(avg(done))+' kWh'],['เฉลี่ย 7 วันล่าสุดในช่วง',fm(avg(last7))+' kWh'],['วันที่ทำได้ถึงเป้า',planDays.length?`${hit} จาก ${planDays.length} วัน`:'–'],['วันที่ขายสูงสุด',best?`${fm(best.actual)} (${short(best.d)})`:'–'],['ต้องได้เฉลี่ยต่อวัน เพื่อถึงเป้าใหญ่',daysLeft?fm(left/daysLeft)+' kWh':'–']].forEach(([t,val],i)=>{const X=30+i*486;box(X,428,476,128,'#fff5d6',16);tx(t,X+238,472,23,GR,'center',450);tx(val,X+238,528,40,N,'center',450)});
 
  panel(30,580,1510,540,'เทรนรายวันเทียบเป้า',[['เป้าหมาย',RED],['ทำจริง',G],['เฉลี่ย 7 วัน','#4d9bff']]);
- if(done.length){const w=1350/done.length,px=i=>160+(i+.5)*w,y=axis(160,670,1350,390,Math.max(1,...done.map(r=>Math.max(r.plan,r.actual||0))));
-  done.forEach((r,i)=>{if(r.actual>0)box(160+i*w+w*.15,y(r.actual),Math.max(1,w*.7),y(0)-y(r.actual),G)});
-  line(done.map((r,i)=>[px(i),y(r.plan)]),RED,3,[10,7]);line(done.map((r,i)=>[px(i),y(avg(done.slice(Math.max(0,i-6),i+1)))]),'#1f5fbf',4);
-  xlab(160,1096,w,done.map(r=>short(r.d)),14)}else tx('เดือนที่เลือกยังไม่มียอดขาย',785,870,30,GR);
+ {const n=R.length,w=1350/n,px=i=>160+(i+.5)*w,y=axis(160,670,1350,390,Math.max(1,...R.map(r=>Math.max(r.plan,r.actual||0))));
+  R.forEach((r,i)=>{if(r.d<=LAST&&r.actual>0)box(160+i*w+w*.15,y(r.actual),Math.max(1,w*.7),y(0)-y(r.actual),G)});
+  line(R.map((r,i)=>[px(i),y(r.plan)]),RED,3,[10,7]);line(R.map((r,i)=>r.d>LAST?null:[px(i),y(avg(R.slice(Math.max(0,i-6),i+1)))]),'#1f5fbf',4);
+  if(n<=62)R.forEach((r,i)=>{x.save();x.translate(px(i)+6,1072);x.rotate(-Math.PI/2);tx(short(r.d).slice(0,-3),0,0,n>40?15:18,GR,'right');x.restore()});
+  else xlab(160,1096,w,R.map(r=>short(r.d)),14)}
 
  panel(1564,580,886,540,'เทรนสะสมเทียบเป้า',[['เป้า',RED],['ทำจริง',G]]);
  {const w=720/R.length,px=i=>1700+(i+.5)*w,y=axis(1700,670,720,390,Math.max(1,FULL,A));let p=0,a=0;
@@ -260,7 +261,7 @@ async function prsDraw(ALL,IN){
  if(!CS.length)tx('ไม่มีสาเหตุที่บันทึกไว้',2212,1420,24,GR);
 
  const u=c.toDataURL('image/png');if(!$('prsout'))return;
- const pages=[],DM=MS.filter(m=>m.has);
+ const pages=[],DM=MS;
  for(let p=0;p<DM.length;p+=4){
   const k=document.createElement('canvas');k.width=2480;k.height=1754;const g=k.getContext('2d');
   const B=(X,Y,W,H,f)=>{g.fillStyle=f;g.fillRect(X,Y,W,H)},T=(t,X,Y,z=20,col=N,al='center')=>{g.font=`600 ${z}px Prompt,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(t,X,Y)};
@@ -285,4 +286,4 @@ render=function(){base();build();if(V=='prs'){kill('c1');kill('c2');prsPage()}};
 ['site','from','to','base'].forEach(i=>$(i).onchange=render);
 render();
 })();
-</script><!--TREND-END--></body></html>
+</script><!--TREND-END--></body></html> 
