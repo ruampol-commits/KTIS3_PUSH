@@ -110,6 +110,7 @@ async function table(t){T=t;const sb=db(),v=$('#dmv'),cols=t.cols.map(c=>c.n),ke
    if(!Object.keys(nw).length)return;
    const d=ok(old?await match(sb.from(t.t).update(nw),old):await sb.from(t.t).insert(nw).select());if(!d.length)throw Error('ฐานข้อมูลไม่อนุญาตให้แก้ (ตรวจสิทธิ์ RLS)');
    await log(old?'update':'insert',old,d[0]);miss=null;await load()},'✎','บันทึก',true);
+ page.reload=()=>run(load);
  v.querySelector('table').onclick=e=>{const b=e.target.dataset;if(b.e)form(rows[b.e]);if(b.x)pop('ลบแถวนี้หรือไม่',esc(key.map(k=>k+': '+rows[b.x][k]).join(', '))+({bp_report:'<p class="err">เที่ยว By Product ของวันนี้จะถูกลบด้วย</p>',env_complaints:'<p class="err">การติดตาม รูป และประวัติสถานะของเรื่องนี้จะถูกลบด้วย</p>'}[t.t]||''),async()=>{if(!ok(await match(sb.from(t.t).delete(),rows[b.x])).length)throw Error('ฐานข้อมูลไม่อนุญาตให้ลบ');await log('delete',rows[b.x],null);await load()},'!','ลบ')};
  $('#find').onclick=()=>{pg=0;run(load)};$('#pv').onclick=()=>{pg--;run(load)};$('#nx').onclick=()=>{pg++;run(load)};
  $('#ex').onclick=()=>run(async()=>excel(t.t,await every(()=>query())));$('#exd').onclick=()=>run(async()=>writeDbf(t.t,await every(()=>query())));
@@ -121,7 +122,7 @@ async function table(t){T=t;const sb=db(),v=$('#dmv'),cols=t.cols.map(c=>c.n),ke
    const m=new Map();d.rows.forEach(r=>{const o={};for(const[a,b]of Object.entries(map))if(r[a]!=='')o[b]=r[a];m.set(k.map(c=>o[c]).join('|'),o)});
    pop('ยืนยันนำเข้า',`${num(m.size)} แถว คอลัมน์ที่ตรง: ${Object.values(map).join(', ')}<br>แถวที่คีย์ซ้ำจะถูกทับด้วยข้อมูลใหม่`,async()=>{const all_=[...m.values()];for(let i=0;i<all_.length;i+=500)ok(await sb.from(t.t).upsert(all_.slice(i,i+500),{onConflict:k.join(','),defaultToNull:false}));await log('import',null,{rows:m.size});await load();pop('นำเข้าแล้ว',num(m.size)+' แถว')},'?','นำเข้า')})}
  await load()}
-async function vault(){const sb=db(),v=$('#dmv'),sets=ok(await sb.from('ktis3_dbf_set').select('*').order('dataset'));
+async function vault(){page.reload=null;const sb=db(),v=$('#dmv'),sets=ok(await sb.from('ktis3_dbf_set').select('*').order('dataset'));
  v.innerHTML=`<div class="box"><h2>คลังไฟล์ DBF</h2><p>เก็บไฟล์ไว้ในฐานข้อมูล คีย์ซ้ำจะอัปเดตแถวเดิม แล้วเรียกออกได้ภายหลัง</p><input type="file" id="vf" accept=".dbf"></div>${sets.map((s,i)=>`<div class="box bar"><b>${esc(s.dataset)}</b><span class="mu">คีย์ ${esc(s.keys.join(', '))}</span><button data-i="${i}" data-f="dbf">โหลด DBF</button><button data-i="${i}" data-f="xl">โหลด Excel</button></div>`).join('')}`;
  v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>run(async()=>{const s=sets[b.dataset.i],rows=(await every(()=>sb.from('ktis3_dbf_row').select('data').eq('dataset',s.dataset).order('row_key'))).map(x=>x.data);b.dataset.f=='xl'?excel(s.dataset,rows):writeDbf(s.dataset,rows,s.fields)}));
  $('#vf').onchange=e=>run(async()=>{const file=e.target.files[0],d=readDbf(await file.arrayBuffer()),name=file.name.replace(/\.dbf$/i,'').toUpperCase(),names=d.fields.map(f=>f.n),old=sets.find(s=>s.dataset==name);e.target.value='';
@@ -145,5 +146,23 @@ function rptPage(){page.innerHTML=`<div class="box bar"><select id="rm">${MODS.f
   ${r.sheets.filter(s=>!s.noPrint).map(s=>`<h3>${s.name}</h3><table><thead><tr>${s.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${s.rows.map(x=>`<tr>${x.map(v=>`<td>${typeof v=='number'?num(v,2):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')}
   <div class="sg">${['ผู้จัดทำ','ผู้ตรวจสอบ','ผู้อนุมัติ'].map(x=>`<div>ลงชื่อ ................................<br>(................................)<br>${x}<br>วันที่ ....../....../......</div>`).join('')}</div>`;ready=true});
  $('#prt').onclick=()=>ready?f.contentWindow.print():pop('กดแสดงรายงานก่อน','',null,'!')}
+/* ปุ่มรีเฟรชบนแถบบน + รีเฟรชอัตโนมัติ */
+const rf=el('<span id="rf"><button title="ยังไม่ได้รีเฟรช">⟳ รีเฟรช</button><select aria-label="รีเฟรชอัตโนมัติ"><option value="0">ปิดออโต้</option><option value="30">30 วิ</option><option value="60" selected>1 นาที</option><option value="300">5 นาที</option></select></span>');
+$('#clk').before(rf);document.head.append(el('<style>#rf{margin-left:auto;display:flex;gap:6px;white-space:nowrap}#clk{margin-left:0}@media(max-width:760px){#rf select{width:76px}#user{margin-left:6px}}</style>'));
+let busy=false,at=Date.now();
+const typing=d=>/^(INPUT|SELECT|TEXTAREA)$/.test(d.activeElement?.tagName);
+async function refresh(manual){if(busy||(!manual&&(document.hidden||document.querySelector('.pop')||typing(document))))return;busy=true;at=Date.now();
+ try{const h=location.hash.slice(1),f=document.getElementById('f_'+h);
+  if(f){const d=f.contentDocument,b=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('รีเฟรช')&&x.offsetParent);
+   if(!manual&&typing(d))return;
+   if(b)b.click();else if(!f.dataset.dirty)f.contentWindow.location.reload();else if(manual)pop('โหลดหน้านี้ใหม่หรือไม่','ข้อมูลที่กรอกค้างไว้และยังไม่บันทึกจะหาย',()=>f.contentWindow.location.reload(),'?','โหลดใหม่')}
+  else if(h=='data')await page.reload?.();
+  else if(!PAGES[h]){if(!manual&&[...document.querySelectorAll('#rep input')].some(i=>i.value))return;
+   const home=$('#home'),y=home.scrollTop,rep=$('#rep');rep.style.minHeight=rep.offsetHeight+'px';await report();home.scrollTop=y;rep.style.minHeight=''}
+  miss=null;$('#bell')?.remove();await remind(h);
+  rf.firstChild.title='อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH')}catch(e){console.warn(e)}finally{busy=false}}
+rf.firstChild.onclick=()=>refresh(true);rf.lastChild.onchange=e=>{at=Date.now();e.target.blur()};
+setInterval(()=>{const s=+rf.lastChild.value;if(s&&Date.now()-at>=s*1000)refresh()},5000);
+new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(f=>{if(f.tagName=='IFRAME')f.addEventListener('load',()=>{delete f.dataset.dirty;f.contentDocument.addEventListener('input',()=>f.dataset.dirty=1)})}))).observe($('#view'),{childList:true});
 sync();
 })();
