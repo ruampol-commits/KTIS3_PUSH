@@ -54,6 +54,10 @@ const power={id:'power',name:'ขายไฟฟ้า',icon:'⚡',file:'power.h
    chart:{label:'RPBP ขายจริง (kWh)',x:A.map(r=>r.d),y:A.map(r=>r.actual)},
    sheets:['RPBP','KTIS3'].map(k=>({name:k,head:['วันที่','เป้าหมาย','ทำจริง','ผลต่าง','สาเหตุ'],rows:site(k).map(r=>[r.d,+r.plan,r.actual??'',r.actual==null?'':r.actual-r.plan,r.cause])}))}}};
 if(!MODS.some(m=>m.id=='power')){S.power={sb:S.cutter.sb};MODS.push(power);who(power).catch(()=>{}).then(route)}
+let noPower=false;
+(async()=>{for(const n of ['power.html','power_dashboard.html','electric.html','Power.html']){try{if((await fetch(n,{method:'HEAD'})).ok){if(n!=power.file){power.file=n;document.getElementById('f_power')?.remove();route()}return}}catch(e){return}}
+ noPower=true;document.getElementById('f_power')?.remove();route()})();
+new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(f=>{if(f.id=='f_power'&&noPower)f.srcdoc='<meta charset="utf-8"><div style="font:16px/1.8 sans-serif;text-align:center;padding:60px 20px"><h2>ยังไม่มีไฟล์ power.html บนเว็บ</h2><p>เปลี่ยนชื่อไฟล์หน้าขายไฟฟ้าเป็น <b>power.html</b> (ตัวพิมพ์เล็กทั้งหมด)<br>แล้วอัปโหลดไว้ที่เดียวกับ index.html จากนั้นรอ 1-2 นาทีแล้วรีโหลด</p></div>'}))).observe($('#view'),{childList:true});
 IC.power='<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 
 /* ซ่อนแท็บข้าง + ตัดแถบชื่อซ้ำในหน้าเมนูย่อย */
@@ -227,9 +231,9 @@ async function inPlace(f){const w=f.contentWindow,d=f.contentDocument,id=f.id.sl
   const a=d.querySelector('#from'),b=d.querySelector('#to'),av=a.value,bv=b.value;await w.load();if(a.dataset.user)a.value=av;if(b.dataset.user)b.value=bv;w.render()}
  else{const btn=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('รีเฟรช')&&x.offsetParent);if(!btn)return false;btn.click()}
  w.scrollTo(0,y);return true}
-async function liveHome(){const home=$('#home'),y=home.scrollTop,first=b=>b.firstChild?.textContent??'',was=[...dashEl.querySelectorAll('.sec b')].map(first),open=!!dashEl.querySelector('#rank details')?.open,qy=dashEl.querySelector('.qt')?.scrollTop||0;
+async function liveHome(){const home=$('#home'),y=home.scrollTop,first=b=>b.firstChild?.textContent??'',was=[...dashEl.querySelectorAll('.blk strong,.blk b,.sec b')].map(first),open=!!dashEl.querySelector('#rank details')?.open,qy=dashEl.querySelector('.qt')?.scrollTop||0;
  await(old.open?report():dash());if(open)dashEl.querySelector('#rank details')?.setAttribute('open','');const q=dashEl.querySelector('.qt');if(q)q.scrollTop=qy;home.scrollTop=y;
- [...dashEl.querySelectorAll('.sec b')].forEach((b,i)=>{const n=b.firstChild;if(was[i]==null||!n||was[i]==n.textContent)return;b.classList.add('moved');
+ [...dashEl.querySelectorAll('.blk strong,.blk b,.sec b')].forEach((b,i)=>{const n=b.firstChild;if(was[i]==null||!n||was[i]==n.textContent)return;b.classList.add('moved');
   const m=n.textContent.match(/^([\d,]+(\.\d+)?)(.*)$/),from=parseFloat(was[i].replace(/,/g,''));if(n.nodeType!=3||!m||isNaN(from))return;
   const to=parseFloat(m[1].replace(/,/g,'')),dp=m[2]?m[2].length-1:0,t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1200));n.textContent=num(from+(to-from)*k,dp)+m[3];if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 async function refresh(manual){if(busy||document.hidden||document.querySelector('.pop')||(!manual&&typing(document)))return;const h=location.hash.slice(1),f=document.getElementById('f_'+h);
@@ -269,6 +273,13 @@ document.head.append(el(`<style>#old>summary{cursor:pointer;padding:12px;font-we
 .rank{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;padding:10px 14px 0}#rank details .rank{padding-left:0;padding-right:0}
 .drv{display:flex;gap:12px;align-items:center;border:1px solid var(--bd);border-radius:16px;padding:10px 14px}.drv .no{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:#eef0f4;font-weight:700;font-size:17px}.drv .who_{flex:1;min-width:0}.drv small{display:block;color:var(--mu);font-size:12px}.drv .val{text-align:right}.drv .val b{font-size:22px;color:#1456b8}.drv em{font-style:normal;font-size:12px;border-radius:99px;padding:1px 8px;background:#e7f6ee;color:#15803d;white-space:nowrap}.drv em.bad_{background:#fdecec;color:#b91c1c}
 .top1{background:linear-gradient(120deg,#fff4cc,#fff)}.top2{background:linear-gradient(120deg,#eceff4,#fff)}.top3{background:linear-gradient(120deg,#fde8d7,#fff)}
+
+.blks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.blk{background:#fff;border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 18px #10233f14;transition:.2s}.blk:hover{transform:translateY(-3px);box-shadow:0 12px 28px #10233f26}.blk.wide{grid-column:span 2}
+.blk header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;min-height:72px;color:#fff;background-size:cover;background-position:center}.blk header h2{margin:0;font-size:17px}.blk header button{background:#ffffffe6;color:#10233f;padding:3px 10px;font-size:12px}
+.blk a{text-decoration:none;color:inherit}.blk .mn{display:block;padding:10px 14px 4px}.blk .mn span{color:var(--mu);font-size:13px}.blk .mn strong{display:block;font-size:34px;line-height:1.25;color:var(--c)}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;padding:0 10px}.cells a{background:color-mix(in srgb,var(--c) 8%,#fff);border-radius:10px;padding:6px 8px}.cells span{display:block;font-size:11px;color:var(--mu)}.cells b{font-size:16px;overflow-wrap:anywhere}
+.blk .days{margin:auto 10px 10px;padding-top:10px;height:80px}.blk .days small{display:none}.blk .days button{font-size:10px}.blk>.err{margin:8px 14px}
+@media(max-width:1100px){.blks{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.blks{grid-template-columns:1fr}.blk.wide{grid-column:auto}}
 @media(max-width:600px){.big{grid-column:1/-1}.row4,.flow6{grid-template-columns:1fr 1fr}.sec .days button small{display:none}}</style>`));
 const nf=(v,d=0)=>v==null?'–':num(v,d),total=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
 const perDay=(a,dc,f)=>{const m={};a.forEach(r=>m[r[dc]]=(m[r[dc]]||0)+(+f(r)||0));return Object.entries(m).sort()};
@@ -291,7 +302,7 @@ const kname=v=>{const x=String(v??'').trim();return /ไหม้/.test(x)?'อ�
 const kcol=n=>n=='อ้อยสด'?'#22a366':n=='อ้อยไฟไหม้'?'#9a3412':['#1456b8','#c28a0e','#7c3aed','#64748b'][n.length%4];
 const split=(a,w=()=>1)=>{const m={};a.forEach(r=>{const k=kname(r.cane_type);m[k]=(m[k]||0)+ +(w(r)||0)});return Object.entries(m).sort((x,y)=>y[1]-x[1])};
 const bar_=(a,unit)=>{const t=total(a,x=>x[1]);return`<div class="mix">${a.map(([n,v])=>`<i style="width:${t?v/t*100:0}%;background:${kcol(n)}"></i>`).join('')}</div>${a.map(([n,v])=>`<div class="lg"><span><i style="background:${kcol(n)}"></i>${esc(n)}</span><b>${nf(v,unit=='ตัน'?2:0)} <small>${unit}</small></b></div>`).join('')}`};
-const head=(i,s,tag)=>`<div class="hd"><h2><i style="background:${s.color}"></i>${i+1}. ${s.name}</h2><span class="tag">${tag}</span><button data-pr="${i}">ออกใบ PR</button></div>`;
+const head=(i,s,tag)=>`<div class="hd"><h2><i style="background:${s.color}"></i>${s.name}</h2><span class="tag">${tag}</span><button data-pr="${i}">ออกใบ PR</button></div>`;
 const hero=(s,label,value,unit,pill,sub)=>`<a class="big" href="${link(s.id)}" style="background-image:linear-gradient(105deg,${s.color} 45%,${s.color}99)${s.img?`,url('${s.img}')`:''}"><span>${label}</span><b>${value}<small> ${unit}</small></b><p><em>${pill}</em> ${sub}</p></a>`;
 const mini=(s,label,value,pill,sub,c=s.color,extra='')=>`<a class="kc" href="${link(s.id)}" style="--k:${c}" ${extra}><span>${label}</span><b>${value}</b><p><em>${pill}</em> ${sub}</p></a>`;
 const chart_=s=>{const d=s.days.slice(-10),max=Math.max(...d.map(x=>x[1]),1);return`<div class="days">${d.map(([k,v])=>`<button data-d="${k}" title="${nf(v,2)}"><small>${nf(v)}</small><i style="height:${v/max*65}%"></i>${th(k).replace(/ \d+$/,'')}</button>`).join('')}</div>`};
@@ -304,6 +315,16 @@ function caneView(s,i){if(s.err)return head(i,s,'โหลดไม่สำเ�
  return head(i,s,'ตัวเลขใหญ่ = สะสมถึงเมื่อวาน')+`<div class="row4">${hero(s,'น้ำหนักอ้อย สะสม',nf(s.tonAll,2),'ตัน','เฉพาะวันที่ '+day,`<strong>${nf(s.tonDay,2)}</strong> ตัน ${nf(s.trips)} เที่ยว`)}${kinds}${mini(s,'CCS เฉลี่ย',`<small>สะสม </small>${nf(s.ccsAll,2)}`,'ประจำวัน '+day,nf(s.ccsDay,2))}</div>${chart_(s)}
  <h3 class="sub">สถานะลาน ${s.tkd?th(s.tkd):''} <small class="mu">จากข้อมูลที่นำเข้าล่าสุด</small></h3>
  <div class="flow6">${cards.map(([nm,a,c])=>`<button class="st" data-tab="${nm}" style="--k:${c}"><span>${nm}</span><b>${nf(n(a))}<small> คัน</small></b>${bar_(split(a),'คัน')}</button>`).join('')}</div><div id="queue"></div>`}
+
+const MAIN={cane:1,cutter:1,leaf:1,moist:0,byproduct:1,env:0,power:1,north3:1},WIDE=['cane','cutter','power','north3'];
+function block(s,i){const k=MAIN[s.id],m=s.stats[k]||['','–'],rest=s.stats.filter((_,j)=>j!=k);
+ if(s.id=='cane'&&!s.err)rest.splice(1,0,['CCS เฉลี่ยสะสม',nf(s.ccsAll,2)]);
+ return`<article class="blk ${WIDE.includes(s.id)?'wide':''}" style="--c:${s.color}"><header style="background-image:linear-gradient(100deg,${s.color} 40%,${s.color}88)${s.img?`,url('${s.img}')`:''}"><div><h2>${s.name}</h2><small>${s.d?'ข้อมูล '+th(s.d):'ยังไม่มีข้อมูล'}</small></div><button data-pr="${i}">ใบ PR</button></header>
+ ${s.err?`<p class="err">โหลดไม่สำเร็จ: ${esc(s.err)}</p>`:''}<a class="mn" href="${link(s.id)}"><span>${m[0]}</span><strong>${m[1]}</strong></a>
+ <div class="cells">${rest.map(([n,v])=>`<a href="${link(s.id)}" ${n.startsWith('เกณฑ์')?'data-lim':''}><span>${n}</span><b>${v}</b></a>`).join('')}</div>${chart_(s)}</article>`}
+function caneMore(s){if(!s.tk)return'';const T=s.tk,cards=[['รอชั่งเข้า',T.filter(r=>!r.weigh_tmin),'#b91c1c'],['ชั่งเข้าแล้ว',T.filter(r=>r.weigh_tmin),'#1456b8'],['รอดัมพ์',T.filter(r=>stat(r)=='รอดัมพ์'),'#c2410c'],['ดัมพ์แล้ว',T.filter(r=>r.dumpn_time),'#c28a0e'],['รอชั่งออก',T.filter(r=>stat(r)=='รอชั่งออก'),'#0d9488'],['ชั่งออกแล้ว',T.filter(r=>r.weigh_tmou),'#15803d']];
+ return`<section class="sec"><div class="hd"><h2><i style="background:${s.color}"></i>สถานะลานและชาวไร่</h2><span class="tag">${s.tkd?th(s.tkd):'–'}</span></div><div class="flow6" style="margin-top:14px">${cards.map(([nm,a,c])=>`<button class="st" data-tab="${nm}" style="--k:${c}"><span>${nm}</span><b>${nf(a.length)}<small> คัน</small></b>${bar_(split(a),'คัน')}</button>`).join('')}</div><div id="queue"></div></section>`}
+function cutterMore(s){return s.rows?`<section class="sec"><div class="hd"><h2><i style="background:${s.color}"></i>ผลงานคนขับรถตัด</h2><span class="tag">${s.d?th(s.d):'–'}</span></div>${s.note?`<p class="link">🔗 ${s.note}</p>`:''}<div id="rank"></div></section>`:''}
 
 function queue(){const s=secs[0],box=$('#queue');if(!box||!s.tk)return;
  const tabs=['ทั้งหมด','รอชั่งเข้า','รอดัมพ์','รอชั่งออก','ชั่งออกแล้ว'],in_=(r,t)=>t=='ทั้งหมด'||(t=='ชั่งเข้าแล้ว'?!!r.weigh_tmin:t=='ดัมพ์แล้ว'?!!r.dumpn_time:stat(r)==t);
@@ -362,7 +383,7 @@ function dayPop(d){const rows=secs.map(s=>[s,s.days.find(x=>x[0]==d)]).map(([s,x
 async function dash(){const sb=db(),n=++dseq;old.open=!sb;if(!sb){dashEl.innerHTML='<div class="box">เข้าสู่ระบบด้านล่างเพื่อดูแดชบอร์ด</div>';return}
  const r=await collect(sb);if(n!=dseq)return;secs=r;const cane_=r[0],cut=r[1],c=cane_.days.find(x=>x[0]==cut.d);
  if(c&&c[1])cut.note=`วันที่ ${th(cut.d)} อ้อยจากรถตัดคิดเป็น ${nf(cut.days.at(-1)[1]/c[1]*100,1)}% ของอ้อยเข้าชั่ง`;
- dashEl.innerHTML=`<div class="jump">${r.map((x,i)=>`<button data-j="${i}">${i+1}. ${x.name}</button>`).join('')}</div>`+r.map((x,i)=>`<section class="sec">${(i==0?caneView:i==1?cutterView:otherView)(x,i)}</section>`).join('');
+ dashEl.innerHTML=`<div class="blks">${r.map(block).join('')}</div>${caneMore(r[0])}${cutterMore(r[1])}`;
  queue();rank();dashEl.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;queue();$('#queue').scrollIntoView({behavior:'smooth'})});
  dashEl.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dashEl.querySelectorAll('.sec')[b.dataset.j].scrollIntoView({behavior:'smooth'}));
  dashEl.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>dayPop(b.dataset.d));
