@@ -235,7 +235,8 @@ async function prsDraw(ALL,IN){
  tx('⚡ เทรนด์การขายไฟให้กับ EGAT รายวัน  ทำจริงเทียบเป้าหมาย',60,76,52,'#fff','left',2360);
  tx(`${site}  ${long(R[0].d)} – ${long(R.at(-1).d)}  ${LAST?'มีข้อมูลทำจริงถึง '+th(LAST):'ยังไม่มีข้อมูลทำจริง'}`,110,132,28,'#f3e2a8','left');
  const end=done.length?done.at(-1).d:'';
- [[`ทำจริงสะสม (ถึง ${end?dm(end):'–'})`,fm(A)+' kWh',NV],[`เป้าหมายรวม (${dm(R[0].d)} – ${dm(R.at(-1).d)})`,fm(FULL)+' kWh',NV],['ผลต่างเทียบเป้าทั้งช่วง',sg(A-FULL)+' kWh',A<FULL?RED:OK],['ทำจริงเทียบเป้าหมายทั้งช่วง',p2(A,FULL),'#8a5a00']].forEach(([t,val,col],i)=>{const X=80+i*590;card(X,192,550,140);tx(t,X+275,237,26,GR,'center',520);tx(val,X+275,305,46,col,'center',520)});
+ const BG=goal(),TA=total();
+ [[`ทำจริงสะสม (ถึง ${end?dm(end):'–'})`,fm(TA)+' kWh',NV],['เป้าใหญ่',fm(BG)+' kWh',NV],['ผลต่างเทียบเป้าใหญ่',sg(TA-BG)+' kWh',TA<BG?RED:OK],['ทำจริงเทียบเป้าใหญ่',p2(TA,BG),'#8a5a00']].forEach(([t,val,col],i)=>{const X=80+i*590;card(X,192,550,140);tx(t,X+275,237,26,GR,'center',520);tx(val,X+275,305,46,col,'center',520)});
 
  /* 1) every day in the range */
  const n=R.length,X0=170,W=2270,w=W/n,px=i=>X0+(i+.5)*w;
@@ -270,11 +271,11 @@ async function prsDraw(ALL,IN){
 
  /* 3) running total */
  tx('3) สะสม: ทำจริงเทียบเป้า (kWh)',1530,1135,29,NV,'left');
- {const cw=810/n,cx=i=>1630+(i+.5)*cw;y=grid(1630,1155,810,400,Math.max(1,FULL,A));let p=0,a=0,at=null;
+ {const cw=810/n,cx=i=>1630+(i+.5)*cw;y=grid(1630,1155,810,400,Math.max(1,FULL,A,BG));line([[1630,y(BG)],[2440,y(BG)]],NV,3);tx('เป้าใหญ่ '+fm(BG),2420,y(BG)-10,21,NV,'right');let p=0,a=0,at=null;
   line(R.map((r,i)=>[cx(i),y(p+=r.plan)]),RED,5,[16,9]);
   const Q=R.map((r,i)=>{if(r.d>LAST)return null;a+=r.actual||0;return at=[cx(i),y(a)]});line(Q,'#f0b100',7);
   R.forEach((r,i)=>{if(i==0||r.d.slice(8)=='01'){const t=`${TM[+r.d.slice(5,7)-1]} ${String(+r.d.slice(0,4)+543).slice(2)}`;tx(t,cx(i),1586,19,'#3b4252')}});
-  tx('เป้า '+fm(FULL),2420,1190,21,RED,'right');
+  tx('แผนรายวันรวม '+fm(FULL),2420,y(FULL)+50,19,RED,'right');
   if(at){dot(...at,11,NV);dot(...at,7,'#f0b100');line([[1800,1350],at],GR,2);[th(end),'ทำจริง '+fm(A),'เป้า '+fm(P),'ต่าง '+sg(A-P)].forEach((t,i)=>tx(t,1660,1240+i*30,22,NV,'left'))}}
 
  tx('หมายเหตุ: แถบสีเทา = ช่วงที่เป้าเป็น 0 ระหว่างแผน  เทรนด์ 7 วัน = ค่าเฉลี่ยย้อนหลัง 7 วัน (นับรวมวันที่ทำจริง = 0)',30,1728,22,GR,'left',1400);
