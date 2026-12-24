@@ -1,5 +1,5 @@
 (()=>{
-const GROUP={'รถตัดอ้อย':/^(cutter|fuel)/,'ใบอ้อย':/^(leaf_(?!moist)|pile)/,'ความชื้น':/moist/,'By Product':/^(bp_(?!mill)|by_product)/,'โรงงานข้างเคียง':/^bp_mill/,'อ้อย / ชั่งอ้อย':/^(cane|weigh)/,'มวลชนสัมพันธ์':/^(env_(?!prof)|complaints)/,'ระบบ':/./};
+const GROUP={'รถตัดอ้อย':/^(cutter|fuel)/,'ใบอ้อย':/^(leaf_(?!moist)|pile|weigh_slip)/,'ความชื้น':/moist/,'By Product':/^(bp_(?!mill)|by_product)/,'โรงงานข้างเคียง':/^bp_mill/,'อ้อย / ชั่งอ้อย':/^cane/,'มวลชนสัมพันธ์':/^(env_(?!prof)|complaints)/,'ระบบ':/./};
 const DAILY={cutter:[['cutter_day','d'],['fuel_issue','d']],leaf:[['leaf_daily','d']],moist:[['leaf_moist','d']],byproduct:[['bp_report','d'],['bp_trip','d']],north3:[['bp_mill','d']]};
 const PAGES={data:'จัดการข้อมูล',rpt:'รายงานพร้อมเซ็น'};
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
@@ -88,20 +88,20 @@ const excel=(name,rows)=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_s
 let T,pg=0,sc;
 async function every(q){let out=[];for(let i=0;;i+=1000){const d=ok(await q().range(i,i+999));out=out.concat(d);if(d.length<1000)return out}}
 async function dataPage(){const sb=db();if(!sb){page.innerHTML='<div class="box">เข้าสู่ระบบที่หน้าหลักก่อน</div>';shown='';return}
- sc=ok(await sb.rpc('ktis3_schema'));if(!sc){page.innerHTML='<div class="box err">ใช้ได้เฉพาะผู้ใช้ admin</div>';return}
+ sc=ok(await sb.rpc('ktis3_schema'));if(!sc){page.innerHTML='<div class="box err">ใช้ได้เฉพาะผู้ใช้ admin หรือ editor</div>';return}
  const g={};sc.filter(x=>!x.t.startsWith('ktis3_')).forEach(x=>(g[Object.keys(GROUP).find(k=>GROUP[k].test(x.t))]??=[]).push(x));
  page.innerHTML=`<div class="dm"><nav class="box"><a data-t="">📁 คลังไฟล์ DBF</a>${Object.entries(g).map(([k,a])=>`<small>${k}</small>`+a.map(x=>`<a data-t="${x.t}">${esc(TB[x.t]||x.t)}</a>`).join('')).join('')}</nav><section id="dmv"></section></div>`;
  page.querySelectorAll('[data-t]').forEach(a=>a.onclick=()=>{page.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x==a));pg=0;run(a.dataset.t?()=>table(sc.find(x=>x.t==a.dataset.t)):vault)});
  await vault()}
-async function table(t){T=t;const sb=db(),v=$('#dmv'),cols=t.cols.map(c=>c.n),key=t.keys[0],dc=t.cols.find(c=>/^(date|timestamp)/.test(c.type))?.n,ro=/audit|log$/.test(t.t)&&!/moisture|cutter/.test(t.t);
- v.innerHTML=`<div class="box bar"><h2>${esc(TB[t.t]||t.t)}</h2><select id="sc">${cols.map(c=>`<option>${c}</option>`).join('')}</select><input id="sq" placeholder="ค้นหา">${dc?'<input type="date" id="d1"> ถึง <input type="date" id="d2">':''}<button class="b" id="find">ค้นหา</button>${ro?'':'<button id="add">เพิ่มแถว</button><label><button id="imp">นำเข้า DBF</button><input type="file" id="file" accept=".dbf" hidden></label>'}<button id="ex">Excel</button><button id="exd">DBF</button></div><div class="tw" style="max-height:60vh"><table></table></div><p class="bar"><button id="pv">ก่อนหน้า</button><span id="info"></span><button id="nx">ถัดไป</button></p>`;
+async function table(t){T=t;const sb=db(),v=$('#dmv'),cols=t.cols.map(c=>c.n),key=t.keys[0],dc=t.cols.find(c=>/^(date|timestamp)/.test(c.type))?.n,can=c=>t.w.includes('*')||t.w.includes(c),upd=key&&can('w'),del=key&&can('d'),act=upd||del;
+ v.innerHTML=`<div class="box bar"><h2>${esc(TB[t.t]||t.t)}</h2><select id="sc">${cols.map(c=>`<option>${c}</option>`).join('')}</select><input id="sq" placeholder="ค้นหา">${dc?'<input type="date" id="d1"> ถึง <input type="date" id="d2">':''}<button class="b" id="find">ค้นหา</button>${can('a')?'<button id="add">เพิ่มแถว</button>':''}${can('a')&&can('w')?'<button id="imp">นำเข้า DBF</button><input type="file" id="file" accept=".dbf" hidden>':''}${can('a')||act?'':'<span class="mu">ดูและส่งออกได้อย่างเดียว</span>'}<button id="ex">Excel</button><button id="exd">DBF</button></div><div class="tw" style="max-height:60vh"><table></table></div><p class="bar"><button id="pv">ก่อนหน้า</button><span id="info"></span><button id="nx">ถัดไป</button></p>`;
  const query=(count)=>{let q=sb.from(t.t).select('*',count?{count:'exact'}:{});const s=$('#sq').value.trim(),c=$('#sc').value;
-  if(s)q=/char|text/.test(t.cols.find(x=>x.n==c).type)?q.ilike(c,`%${s}%`):q.eq(c,s);
+  if(s)q=/^(char|text)[^\[]*$/.test(t.cols.find(x=>x.n==c).type)?q.ilike(c,`%${s}%`):q.eq(c,s);
   if(dc&&$('#d1').value)q=q.gte(dc,$('#d1').value);if(dc&&$('#d2').value)q=q.lte(dc,$('#d2').value+'T23:59:59');
   if(dc)q=q.order(dc,{ascending:false});(key||[]).forEach(k=>q=q.order(k));return q};
  let rows=[];
  const load=async()=>{const r=await query(true).range(pg*25,pg*25+24),d=ok(r);rows=d;
-  v.querySelector('table').innerHTML=`<tr>${ro?'':'<th></th>'}${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`+d.map((x,i)=>`<tr>${ro||!key?(ro?'':'<td></td>'):`<td><button data-e="${i}">แก้</button> <button data-x="${i}">ลบ</button></td>`}${cols.map(c=>`<td>${esc(typeof x[c]=='object'&&x[c]?JSON.stringify(x[c]).slice(0,60):x[c])}</td>`).join('')}</tr>`).join('');
+  v.querySelector('table').innerHTML=`<tr>${act?'<th></th>':''}${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`+d.map((x,i)=>`<tr>${act?`<td>${upd?`<button data-e="${i}">แก้</button> `:''}${del?`<button data-x="${i}">ลบ</button>`:''}</td>`:''}${cols.map(c=>`<td>${esc(typeof x[c]=='object'&&x[c]?JSON.stringify(x[c]).slice(0,60):x[c])}</td>`).join('')}</tr>`).join('');
   $('#info').textContent=`ทั้งหมด ${num(r.count)} รายการ หน้า ${pg+1}`;$('#pv').disabled=!pg;$('#nx').disabled=(pg+1)*25>=r.count};
  const match=(q,x)=>{key.forEach(k=>q=q.eq(k,x[k]));return q.select()};
  const log=(action,old,nw)=>sb.from('ktis3_edit_log').insert({tbl:t.t,action,old,new:nw});
@@ -110,10 +110,11 @@ async function table(t){T=t;const sb=db(),v=$('#dmv'),cols=t.cols.map(c=>c.n),ke
    if(!Object.keys(nw).length)return;
    const d=ok(old?await match(sb.from(t.t).update(nw),old):await sb.from(t.t).insert(nw).select());if(!d.length)throw Error('ฐานข้อมูลไม่อนุญาตให้แก้ (ตรวจสิทธิ์ RLS)');
    await log(old?'update':'insert',old,d[0]);miss=null;await load()},'✎','บันทึก',true);
- v.querySelector('table').onclick=e=>{const b=e.target.dataset;if(b.e)form(rows[b.e]);if(b.x)pop('ลบแถวนี้หรือไม่',esc(key.map(k=>k+': '+rows[b.x][k]).join(', ')),async()=>{if(!ok(await match(sb.from(t.t).delete(),rows[b.x])).length)throw Error('ฐานข้อมูลไม่อนุญาตให้ลบ');await log('delete',rows[b.x],null);await load()},'!','ลบ')};
+ v.querySelector('table').onclick=e=>{const b=e.target.dataset;if(b.e)form(rows[b.e]);if(b.x)pop('ลบแถวนี้หรือไม่',esc(key.map(k=>k+': '+rows[b.x][k]).join(', '))+({bp_report:'<p class="err">เที่ยว By Product ของวันนี้จะถูกลบด้วย</p>',env_complaints:'<p class="err">การติดตาม รูป และประวัติสถานะของเรื่องนี้จะถูกลบด้วย</p>'}[t.t]||''),async()=>{if(!ok(await match(sb.from(t.t).delete(),rows[b.x])).length)throw Error('ฐานข้อมูลไม่อนุญาตให้ลบ');await log('delete',rows[b.x],null);await load()},'!','ลบ')};
  $('#find').onclick=()=>{pg=0;run(load)};$('#pv').onclick=()=>{pg--;run(load)};$('#nx').onclick=()=>{pg++;run(load)};
  $('#ex').onclick=()=>run(async()=>excel(t.t,await every(()=>query())));$('#exd').onclick=()=>run(async()=>writeDbf(t.t,await every(()=>query())));
- if(!ro){$('#add').onclick=()=>form();$('#imp').onclick=()=>$('#file').click();
+ if($('#add'))$('#add').onclick=()=>form();
+ if($('#imp')){$('#imp').onclick=()=>$('#file').click();
   $('#file').onchange=e=>run(async()=>{const d=readDbf(await e.target.files[0].arrayBuffer());e.target.value='';
    const map=Object.fromEntries(d.fields.map(f=>[f.n,cols.find(c=>c.toLowerCase()==f.n.toLowerCase())]).filter(x=>x[1]));
    const k=t.keys.find(a=>a?.every(c=>Object.values(map).includes(c)));if(!k)throw Error('คอลัมน์ในไฟล์ไม่ตรงกับคีย์ของตาราง ให้นำเข้าที่ "คลังไฟล์ DBF" แทน');
