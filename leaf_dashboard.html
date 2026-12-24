@@ -148,8 +148,8 @@ setDates=function(){const ds=[...new Set([...dates(),...D.move.map(x=>x.d)])].so
 load=async function(){const g=async t=>ck(await sb.from(t).select('*').range(0,9999)).data;[D.piles,D.lots,D.day,D.out,D.move]=await Promise.all(['leaf_pile','leaf_lot','leaf_daily','leaf_out','leaf_move'].map(g));setDates();render()};
 function cu(r){r.querySelectorAll('.cu').forEach(e=>{const T=+e.dataset.v,dc=+e.dataset.d||0,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/900);e.textContent=fm(T*(1-Math.pow(1-k,3)),dc);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
 r.querySelectorAll('.tube i').forEach(i=>{const w=Math.max(0,Math.min(100,+i.dataset.p||0));i.style.background=tg(+i.dataset.p)||'';requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=w+'%'))})}
-const chips=ph=>{const{P}=calc(AS);return Object.values(P).filter(p=>p.phase==ph).map((p,i)=>{const[x,y]=pos(ph,p.pile),pc=p.target?p.a/p.target*100:0;return`<div class="pp" data-ph="${ph}" data-n="${p.pile}" style="left:${x}%;top:${y}%;animation-delay:${i*18}ms"><b>${p.pile}</b><em>${fm(p.a)}</em><s>เป้า ${fm(p.target)}</s><i style="width:${Math.min(100,pc)}%"></i></div>`}).join('')};
-const mapBox=ph=>MAPS[ph]?`<div class="mw"><div class="mp"><img src="${MAPS[ph]}" alt="">${chips(ph)}</div></div>`:'<p class="mu">เฟส 3 ยังไม่มีผังกอง รอรูปแผนที่และเป้าหมาย</p>';
+const chips=ph=>{const{P}=calc(AS);return Object.values(P).filter(p=>p.phase==ph).map((p,i)=>{const[x,y]=pos(ph,p.pile),pc=p.target?p.a/p.target*100:0;return`<div class="pp ${pc>=95?'sf':p.a>0.0005?'sm':'se'}" data-ph="${ph}" data-n="${p.pile}" style="left:${x}%;top:${y}%;animation-delay:${i*18}ms"><b>${p.pile}</b><em>${fm(p.a)}</em><s>เป้า ${fm(p.target)}</s><i style="width:${Math.min(100,pc)}%"></i></div>`}).join('')};
+const mapBox=ph=>MAPS[ph]?LGD+`<div class="mw"><div class="mp"><img src="${MAPS[ph]}" alt="">${chips(ph)}</div></div>`:'<p class="mu">เฟส 3 ยังไม่มีผังกอง รอรูปแผนที่และเป้าหมาย</p>';
 const mapSec=()=>`<div class="pl">${[1,2,3].map(p=>`<button class="b ${p==PH?'':'s'}" data-p="${p}">เฟส ${p}</button>`).join('')}</div><div class="mb2">${mapBox(PH)}</div>`;
 function bindMap(id,fn){const r=$('#'+id);r.querySelectorAll('.pl button').forEach(b=>b.onclick=()=>{PH=+b.dataset.p;r.querySelectorAll('.pl button').forEach(x=>x.classList.toggle('s',x!=b));r.querySelector('.mb2').innerHTML=mapBox(PH);bindMap(id,fn)});r.querySelectorAll('.pp').forEach(e=>e.onclick=()=>fn(+e.dataset.ph,+e.dataset.n))}
 const dash0=dash;dash=function(){dash0();const h=$('#mn .hero');if(h){h.insertAdjacentHTML('afterend',`<div class="c" id="dm" style="margin-bottom:14px"><h3>🗺️ ผังกอง · กดที่กองเพื่อดูรายละเอียด</h3>${mapSec()}</div>`);bindMap('dm',openP)}};
@@ -520,5 +520,19 @@ const f=fs[0];if(!f)return;try{const t=parse(XLSX.read(await f.arrayBuffer(),{ty
 $('#pb').onclick=async e=>{e.target.disabled=true;e.target.textContent='กำลังบันทึก...';try{await push();$('#im').innerHTML='<span class="ok">✓ ดึงข้อมูลเข้าระบบแล้ว</span>';setTimeout(imp,1000)}catch(x){$('#im').innerHTML='<span class="bad">✗ '+esc(x.message)+'</span>'}}}catch(e){$('#im').innerHTML='<span class="bad">✗ '+esc(e.message)+'</span>'}};
 window.GOIMP=go;fi.onchange=()=>go([...fi.files]);dz.ondrop=e=>{e.preventDefault();go([...e.dataTransfer.files])}};
 document.addEventListener('paste',e=>{if(V!='imp'||!window.GOIMP||!$('#dz'))return;const f=[...((e.clipboardData||{}).files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();window.GOIMP(f)}});
+</script>
+<style>
+.lgd{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mu)}.lgd i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-1px;margin-right:4px}
+@keyframes gl{50%{box-shadow:0 0 14px #fff,0 0 30px #90a4ae}}
+.pp.se{background:#eceff1f2;border-color:#cfd8dc;color:#37474f;box-shadow:0 0 8px #eceff1,0 0 18px #b0bec5;animation:pp .5s backwards,gl 2.8s ease-in-out infinite}.pp.se b{color:#607d8b}.pp.se i{background:#b0bec5}
+.pp.sm{background:#eafaf0f5;border-color:#2ecc71;box-shadow:0 0 10px #2ecc71cc,0 0 22px #2ecc7155}.pp.sm b{color:#1b8a4b}.pp.sm i{background:linear-gradient(90deg,#2ecc71,#a5d6a7)}
+.pp.sf{background:#e3f2fdf5;border-color:#1e88e5;box-shadow:0 0 10px #1e88e5cc,0 0 22px #1e88e566}.pp.sf b{color:#0d47a1}.pp.sf i{background:linear-gradient(90deg,#1e88e5,#4fc3f7)}
+</style>
+<script>
+/* ===== v9 : สีกองตามสถานะ + ย้ายการ์ดล็อคขึ้นบน ===== */
+const LGD='<div class="lgd"><span><i style="--c:#b0bec5"></i>ยังไม่มีรับเข้า</span><span><i style="--c:#2ecc71"></i>มีสต๊อก</span><span><i style="--c:#1e88e5"></i>เต็ม (≥95%)</span></div>';
+const mapv3=mapv;mapv=function(){mapv3();const gk=[...$('#mn').children].filter(e=>e.classList.contains('g')&&e.classList.contains('k')).pop(),mc=$('.mp')&&$('.mp').closest('.c');if(!gk||!mc)return;
+gk.style.margin='0 0 14px';gk.querySelectorAll('.c').forEach(c=>{const i=c.querySelector('.bar i'),w=parseFloat(i.style.width)||0,k=w>=95?['linear-gradient(90deg,#1e88e5,#4fc3f7)','#1e88e5']:w>0?['linear-gradient(90deg,#2ecc71,#a5d6a7)','#2ecc71']:['#b0bec5','#b0bec5'];i.style.background=k[0];i.style.boxShadow='0 0 10px '+k[1];c.style.borderColor=k[1];c.style.boxShadow='0 0 12px '+k[1]+'66'});
+mc.before(gk);mc.querySelector('.mw').insertAdjacentHTML('beforebegin',LGD)};
 </script>
 </body></html>
