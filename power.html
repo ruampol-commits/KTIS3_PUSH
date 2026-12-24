@@ -112,7 +112,7 @@ const css=document.createElement('style');
 css.textContent=`.tr .bt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tr .bt button.on{background:#d99500;color:#fff;border-color:#d99500}.tr .cv{position:relative;height:380px}.tr canvas{touch-action:pan-y;cursor:grab}
 .tr.full{position:fixed;inset:0;z-index:20;margin:0;border-radius:0;overflow:auto}.tr.full .cv{height:calc(100vh - 150px);min-height:260px}.tr.full canvas{touch-action:none}`;
 css.textContent+=`.ph{display:none}.dp img{width:100%;border:1px solid #ddd;margin-top:10px}@media(max-width:700px){.dp img{width:1100px;max-width:none}}
-@media(max-width:700px){#s3i{display:none}.ph{display:block}.ph>img{width:100%}.ph2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.ph2 img{width:100%;border-radius:8px}.ph2 img:nth-child(5),.ph2 img:nth-child(10){grid-column:1/-1;width:50%;justify-self:center}.sw{overflow-x:auto;margin-bottom:10px}.sw img{display:block;max-width:none}
+@media(max-width:700px){#s3i{display:none}.ph{display:block}.ph>img{width:100%}.ph2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.ph2 img{width:100%;border-radius:8px}.sw{overflow-x:auto;margin-bottom:10px}.sw img{display:block;max-width:none}
 header{position:static;padding:8px 10px}header b{border:0}header .sp{display:none}nv,#nv{display:flex;overflow-x:auto;width:100%;order:3}#nv button{white-space:nowrap}
 main{padding:8px}.fr{display:grid;grid-template-columns:1fr 1fr}.fr label{display:flex;flex-direction:column;min-width:0}.fr select,.fr input{width:100%!important;min-width:0;font-size:16px}
 .pn{padding:10px}.tr .cv{height:300px}.tr.full .cv{height:70vh}.hero{min-height:180px}}`;
@@ -222,43 +222,64 @@ async function prsDraw(ALL,IN){
  const best=done.filter(r=>r.actual>0).sort((a,b)=>b.actual-a.actual)[0],last7=done.slice(-7),avg=L=>L.length?L.reduce((s,r)=>s+(r.actual||0),0)/L.length:null;
  const MS=Object.values(R.reduce((o,r)=>{const m=o[r.d.slice(0,7)]||={k:r.d.slice(0,7),full:0,due:0,a:0,has:false};m.full+=r.plan;if(r.d<=LAST){m.due+=r.plan;m.a+=r.actual||0;m.has=true}return o},{}));
 
- box(0,0,2480,1754,'#eef1f7');box(0,0,2480,160,N);box(0,160,2480,8,G);
- tx('รายงานการขายไฟฟ้าให้ EGAT',40,78,54,'#fff','left');
- tx(`${site}  ช่วง ${th(R[0].d)} – ${th(R.at(-1).d)} (${MS.length} เดือน)`,40,130,30,'#ffd451','left');
- tx('ข้อมูลขายล่าสุด '+th(LAST),2440,78,32,'#fff','right');tx('เป้าใหญ่ '+fm(goal())+' kWh',2440,130,28,'#ffd451','right');
+ {const CR='#fbf8f1',NV='#163059';
+ const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],long=d=>`${+d.slice(8)} ${TM[+d.slice(5,7)-1]} ${+d.slice(0,4)+543}`,dm=d=>short(d);
+ const rot=(t,X,Y,z,col,al='left')=>{x.save();x.translate(X,Y);x.rotate(-Math.PI/2);tx(t,0,0,z,col,al);x.restore()};
+ const card=(X,Y,W,H)=>{box(X,Y,W,H,'#fff8e6',14);x.strokeStyle=G;x.lineWidth=3;x.beginPath();x.roundRect(X,Y,W,H,14);x.stroke()};
+ const grid=(X,Y,W,H,max)=>{const s=max>1e6?Math.ceil(max/8/1e7)*1e7||1e7:1e5,top=Math.ceil(max*1.08/s)*s,y=n=>Y+H-n/top*H;box(X,Y,W,H,'#fff');
+  for(let n=0;n<=top;n+=s){box(X,y(n),W,1,'#e3e6ec');tx(max>1e6?n/1e6+'M':fm(n),X-12,y(n)+7,20,'#3b4252','right')}return y};
+ const ma=(L,i)=>avg(L.slice(Math.max(0,i-6),i+1));
+ const dot=(X,Y,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(X,Y,r,0,7);x.fill()};
 
- [['ทำจริง ในช่วงที่เลือก',fm(A),'kWh',N],['เป้าถึงวันที่มีข้อมูล',fm(P),'kWh',N],['ผลต่างจากเป้า',sg(A-P),'kWh',A<P?RED:OK],['% เทียบเป้าถึงวันที่มีข้อมูล',pct(A,P),'เป้าทั้งช่วง '+fm(FULL)+' kWh',A<P?RED:OK],['ความคืบหน้าเป้าใหญ่',p2(allA,goal()),'สะสมทั้งหมด '+fm(allA)+' kWh','#8a5a00']].forEach(([t,val,u,col],i)=>{const X=30+i*486;box(X,190,476,220,'#fff',18);box(X,190,476,10,col,[18,18,0,0]);tx(t,X+238,248,27,GR);tx(val,X+238,336,70,col,'center',450);tx(u,X+238,388,23,GR,'center',450)});
- [['ทำจริงเฉลี่ยต่อวัน',fm(avg(done))+' kWh'],['เฉลี่ย 7 วันล่าสุดในช่วง',fm(avg(last7))+' kWh'],['วันที่ทำได้ถึงเป้า',planDays.length?`${hit} จาก ${planDays.length} วัน`:'–'],['วันที่ขายสูงสุด',best?`${fm(best.actual)} (${short(best.d)})`:'–'],['ต้องได้เฉลี่ยต่อวัน เพื่อถึงเป้าใหญ่',daysLeft?fm(left/daysLeft)+' kWh':'–']].forEach(([t,val],i)=>{const X=30+i*486;box(X,428,476,128,'#fff5d6',16);tx(t,X+238,472,23,GR,'center',450);tx(val,X+238,528,40,N,'center',450)});
+ box(0,0,2480,1754,CR);box(0,0,2480,160,NV);box(0,160,2480,10,G);
+ tx('⚡ เทรนด์การขายไฟให้กับ EGAT รายวัน  ทำจริงเทียบเป้าหมาย',60,76,52,'#fff','left',2360);
+ tx(`${site}  ${long(R[0].d)} – ${long(R.at(-1).d)}  ${LAST?'มีข้อมูลทำจริงถึง '+th(LAST):'ยังไม่มีข้อมูลทำจริง'}`,110,132,28,'#f3e2a8','left');
+ const end=done.length?done.at(-1).d:'';
+ [[`ทำจริงสะสม (ถึง ${end?dm(end):'–'})`,fm(A)+' kWh',NV],[`เป้าหมายรวม (${dm(R[0].d)} – ${dm(R.at(-1).d)})`,fm(FULL)+' kWh',NV],['ผลต่างเทียบเป้าทั้งช่วง',sg(A-FULL)+' kWh',A<FULL?RED:OK],['ทำจริงเทียบเป้าหมายทั้งช่วง',p2(A,FULL),'#8a5a00']].forEach(([t,val,col],i)=>{const X=80+i*590;card(X,192,550,140);tx(t,X+275,237,26,GR,'center',520);tx(val,X+275,305,46,col,'center',520)});
 
- panel(30,580,1510,540,'เทรนรายวันเทียบเป้า',[['เป้าหมาย',RED],['ทำจริง',G],['เฉลี่ย 7 วัน','#4d9bff']]);
- {const n=R.length,w=1350/n,px=i=>160+(i+.5)*w,y=axis(160,670,1350,390,Math.max(1,...R.map(r=>Math.max(r.plan,r.actual||0))));
-  R.forEach((r,i)=>{if(r.d<=LAST&&r.actual>0)box(160+i*w+w*.15,y(r.actual),Math.max(1,w*.7),y(0)-y(r.actual),G)});
-  line(R.map((r,i)=>[px(i),y(r.plan)]),RED,3,[10,7]);line(R.map((r,i)=>r.d>LAST?null:[px(i),y(avg(R.slice(Math.max(0,i-6),i+1)))]),'#1f5fbf',4);
-  if(n<=62)R.forEach((r,i)=>{x.save();x.translate(px(i)+6,1072);x.rotate(-Math.PI/2);tx(short(r.d).slice(0,-3),0,0,n>40?15:18,GR,'right');x.restore()});
-  else xlab(160,1096,w,R.map(r=>short(r.d)),14)}
+ /* 1) every day in the range */
+ const n=R.length,X0=170,W=2270,w=W/n,px=i=>X0+(i+.5)*w;
+ const top=Math.max(1,...R.map(r=>Math.max(r.plan,r.actual||0)));
+ tx(`1) รายวันตลอดช่วง ${long(R[0].d)} – ${long(R.at(-1).d)}  (แท่ง = ทำจริง, เส้นแดง = เป้าหมาย, เส้นกรมท่า = เทรนด์เฉลี่ย 7 วัน)`,X0,386,29,NV,'left');
+ let y=grid(X0,405,W,590,top);
+ /* planned stops: runs of zero target that sit between days with a target */
+ for(let i=0;i<n;i++){if(R[i].plan>0)continue;let j=i;while(j+1<n&&!(R[j+1].plan>0))j++;
+  if(i>0&&j<n-1){box(X0+i*w,405,(j-i+1)*w,590,'#e4e6ea');tx('หยุดตามแผน',X0+(i+j+1)/2*w,436,19,GR)}i=j}
+ R.forEach((r,i)=>{box(px(i),405,1,590,'#eef0f3');if(i&&r.d.slice(8)=='01')box(X0+i*w,405,2,590,'#c9ced8')});
+ R.forEach((r,i)=>{if(r.d<=LAST&&r.actual>0)box(X0+i*w+w*.12,y(r.actual),Math.max(1,w*.76),y(0)-y(r.actual),'#f0b100')});
+ x.strokeStyle=RED;x.lineWidth=5;x.setLineDash([16,9]);x.beginPath();let pen=false;
+ R.forEach((r,i)=>{if(!(r.plan>0)){pen=false;return}const Y=y(r.plan);pen?x.lineTo(X0+i*w,Y):x.moveTo(X0+i*w,Y);x.lineTo(X0+(i+1)*w,Y);pen=true});x.stroke();x.setLineDash([]);
+ {let s=null;const runs=[];R.forEach((r,i)=>{if(!(r.plan>0))return;const k=Math.round(r.plan);if(s&&s.k==k)s.b=i;else runs.push(s={k,a:i,b:i})});
+  runs.forEach(q=>{if((q.b-q.a+1)*w>110)tx('เป้า '+fm(q.k),X0+(q.a+q.b+1)/2*w,y(q.k)-12,21,RED)})}
+ const T=R.map((r,i)=>r.d>LAST?null:[px(i),y(ma(R,i))]);line(T,NV,5);T.forEach(p=>p&&dot(...p,Math.min(7,Math.max(3,w*.25)),NV));
+ {const k=Math.max(1,Math.ceil(n/92));R.forEach((r,i)=>{if(i%k==0){box(px(i),995,2,8,GR);rot(dm(r.d),px(i)+6,1008,17,'#3b4252','right')}})}
+ if(done.length&&done.length<n&&done.length/n<.75){const X=Math.min(px(done.length)+180,1900);line([[X,820],[px(done.length-1)+w,975]],GR,2);tx('ยังไม่มีข้อมูลทำจริง',X+10,790,24,GR,'left');tx('หลัง '+th(end),X+10,822,24,GR,'left')}
+ box(2130,850,290,130,'#fffffff0',8);[['เป้าหมาย',RED],['เทรนด์เฉลี่ย 7 วัน',NV],['ทำจริง','#f0b100']].forEach(([t,col],i)=>{box(2150,878+i*38,44,i==2?16:7,col);tx(t,2210,892+i*38,22,'#222','left')});
 
- panel(1564,580,886,540,'เทรนสะสมเทียบเป้า',[['เป้า',RED],['ทำจริง',G]]);
- {const w=720/R.length,px=i=>1700+(i+.5)*w,y=axis(1700,670,720,390,Math.max(1,FULL,A));let p=0,a=0;
-  line(R.map((r,i)=>[px(i),y(p+=r.plan)]),RED,4,[10,7]);line(R.map((r,i)=>r.d>LAST?null:[px(i),y(a+=r.actual||0)]),G,8);
-  xlab(1700,1096,w,R.map(r=>short(r.d)),5)}
+ /* 2) close-up of the latest days that have data */
+ const Z=done.slice(-31),zw=Z.length?1270/Z.length:0,zx=i=>170+(i+.5)*zw;
+ tx(Z.length?`2) ขยายรายละเอียด ${long(Z[0].d)} – ${long(end)} (kWh/วัน)`:'2) ขยายรายละเอียดรายวัน',30,1135,29,NV,'left');
+ y=grid(170,1155,1270,400,Math.max(1,...Z.map(r=>Math.max(r.plan,r.actual||0))));
+ if(Z.length){Z.forEach((r,i)=>{const a=r.actual||0,h=y(0)-y(a);if(a>0)box(zx(i)-zw*.38,y(a),zw*.76,h,'#f0b100')});
+  x.strokeStyle=RED;x.lineWidth=5;x.setLineDash([16,9]);x.beginPath();let on=false;Z.forEach((r,i)=>{if(!(r.plan>0)){on=false;return}on?x.lineTo(zx(i)-zw/2,y(r.plan)):x.moveTo(zx(i)-zw/2,y(r.plan));x.lineTo(zx(i)+zw/2,y(r.plan));on=true});x.stroke();x.setLineDash([]);
+  const P7=Z.map((r,i)=>[zx(i),y(ma(done,done.length-Z.length+i))]);line(P7,NV,4);P7.forEach(p=>dot(...p,6,NV));
+  Z.forEach((r,i)=>{const a=r.actual||0,z=Math.min(22,zw*.45);tx(+r.d.slice(8),zx(i),1586,20,'#3b4252');
+   if(a>0)rot(fm(a),zx(i)+z/3,(y(0)-y(a)>120?1545:y(a)-8),z,NV);else tx('0',zx(i),1545,z,NV);
+   if(r.plan>0)rot(sg(a-r.plan),zx(i)+z/3,1602,z-2,a<r.plan?RED:OK,'right')});
+  tx('ผลต่างจากเป้า',30,1640,19,RED,'left')}
 
- const L=MS.slice(-14),rh=Math.min(36,480/(L.length+1));
- panel(30,1144,800,580,'เทรนรายเดือน',[['เป้า','#f2a0a2'],['ทำจริง',G]]);
- {const w=650/L.length,bw=Math.min(42,w*.4),y=axis(150,1240,650,420,Math.max(1,...L.map(m=>Math.max(m.full,m.a))));
-  L.forEach((m,i)=>{const X=150+(i+.5)*w;box(X-bw,y(m.full),bw,y(0)-y(m.full),'#f2a0a2');if(m.has)box(X,y(m.a),bw,y(0)-y(m.a),G)});
-  xlab(150,1696,w,L.map(m=>mname(m.k)),8)}
+ /* 3) running total */
+ tx('3) สะสม: ทำจริงเทียบเป้า (kWh)',1530,1135,29,NV,'left');
+ {const cw=810/n,cx=i=>1630+(i+.5)*cw;y=grid(1630,1155,810,400,Math.max(1,FULL,A));let p=0,a=0,at=null;
+  line(R.map((r,i)=>[cx(i),y(p+=r.plan)]),RED,5,[16,9]);
+  const Q=R.map((r,i)=>{if(r.d>LAST)return null;a+=r.actual||0;return at=[cx(i),y(a)]});line(Q,'#f0b100',7);
+  R.forEach((r,i)=>{if(i==0||r.d.slice(8)=='01'){const t=`${TM[+r.d.slice(5,7)-1]} ${String(+r.d.slice(0,4)+543).slice(2)}`;tx(t,cx(i),1586,19,'#3b4252')}});
+  tx('เป้า '+fm(FULL),2420,1190,21,RED,'right');
+  if(at){dot(...at,11,NV);dot(...at,7,'#f0b100');line([[1800,1350],at],GR,2);[th(end),'ทำจริง '+fm(A),'เป้า '+fm(P),'ต่าง '+sg(A-P)].forEach((t,i)=>tx(t,1660,1240+i*30,22,NV,'left'))}}
 
- panel(854,1144,1096,580,'สรุปรายเดือน'+(MS.length>14?' (14 เดือนล่าสุด)':''));
- const cx=[934,1110,1330,1530,1710,1870],row=(a,Y,col)=>a.forEach((t,i)=>tx(t,cx[i],Y,21,i>3&&col||N));
- row(['เดือน','เป้าในช่วง','เป้าถึงข้อมูล','ทำจริง','ผลต่าง','%'],1232);box(874,1244,1056,3,G);
- L.forEach((m,i)=>{const Y=1232+(i+1)*rh;if(i%2)box(874,Y-rh*.72,1056,rh,'#eef0f4');row([mname(m.k),fm(m.full),m.has?fm(m.due):'–',m.has?fm(m.a):'–',m.has?sg(m.a-m.due):'–',m.has?pct(m.a,m.due):'–'],Y,m.has?(m.a<m.due?RED:OK):null)});
-
- panel(1974,1144,476,580,'สาเหตุที่บันทึกล่าสุด');
- const CS=done.filter(r=>r.cause).slice(-5).reverse();let Y=1240;
- CS.forEach(r=>{tx(th(r.d),1996,Y,21,'#8a5a00','left');x.font='600 20px Prompt,sans-serif';let s='',n=0;
-  for(const ch of r.cause){if(x.measureText(s+ch).width>430&&!/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)){tx(s,1996,Y+30+n*27,20,N,'left');s='';if(++n==2)break}s+=ch}
-  if(n<2)tx(s,1996,Y+30+n*27,20,N,'left');Y+=94});
- if(!CS.length)tx('ไม่มีสาเหตุที่บันทึกไว้',2212,1420,24,GR);
+ tx('หมายเหตุ: แถบสีเทา = ช่วงที่เป้าเป็น 0 ระหว่างแผน  เทรนด์ 7 วัน = ค่าเฉลี่ยย้อนหลัง 7 วัน (นับรวมวันที่ทำจริง = 0)',30,1728,22,GR,'left',1400);
+ const why=done.filter(r=>r.cause).at(-1);if(why)tx(`สาเหตุ (${dm(why.d)}) : ${why.cause}`,2450,1728,26,'#8a5a00','right',940);
+ }
 
  const u=c.toDataURL('image/png');if(!$('prsout'))return;
  const pages=[],DM=MS;
@@ -277,7 +298,7 @@ async function prsDraw(ALL,IN){
     if(has){const Y=Math.min(y(a),base)-7;g.lineWidth=5;g.strokeStyle='#fff';g.font='600 17px Prompt,sans-serif';g.textAlign='center';g.strokeText(fm(a),X+w/2,Y);T(fm(a),X+w/2,Y,17,a<r.plan?RED:N)}else T('–',X+w/2,base-8,20,GR)})})
   pages.push(k.toDataURL('image/png'))}
  const cut=(X,Y,W,H)=>{const k=document.createElement('canvas');k.width=W;k.height=H;k.getContext('2d').drawImage(c,X,Y,W,H,0,0,W,H);return k.toDataURL('image/png')};
- const phone=`<div class="ph"><img src="${cut(0,0,1240,168)}" alt=""><div class="ph2">${[0,1,2,3,4].map(i=>`<img src="${cut(30+i*486,190,476,220)}" alt="">`).join('')}${[0,1,2,3,4].map(i=>`<img src="${cut(30+i*486,428,476,128)}" alt="">`).join('')}</div><small>ปัดกราฟไปด้านข้างเพื่อดูทั้งหมด</small>${[[30,580,1510,540],[1564,580,886,540],[30,1144,800,580],[854,1144,1096,580],[1974,1144,476,580]].map(q=>`<div class="sw"><img src="${cut(...q)}" alt="" style="height:${q[2]<500?360:280}px"></div>`).join('')}</div>`;
+ const phone=`<div class="ph"><img src="${cut(0,0,2480,170)}" alt=""><div class="ph2">${[0,1,2,3].map(i=>`<img src="${cut(80+i*590,192,550,140)}" alt="">`).join('')}</div><small>ปัดกราฟไปด้านข้างเพื่อดูทั้งหมด</small>${[[0,350,2480,750],[0,1100,1470,590],[1500,1100,980,500]].map(q=>`<div class="sw"><img src="${cut(...q)}" alt="" style="height:${q[2]>2000?420:320}px"></div>`).join('')}</div>`;
  $('prsout').innerHTML=`<p><button class="p" id="s3p">พิมพ์ / บันทึก PDF (A3 แนวนอน)</button> <a download="PRS_A3_${site}_${LAST}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="s3i" src="${u}" alt="PRS A3" style="width:100%;border:1px solid #ddd">${phone}${pages.map((q,i)=>`<div class="sw dp"><img src="${q}" alt="รายวันหน้า ${i+1}"></div><p><a download="PRS_A3_${site}_${LAST}_รายวัน${i+1}.png" href="${q}">ดาวน์โหลดหน้ารายวัน ${i+1}</a></p>`).join('')}`;
  $('s3p').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A3 landscape;margin:0}body{margin:0}img{display:block;width:420mm;max-height:296mm;break-after:page}img:last-child{break-after:auto}</style>${[u,...pages].map(q=>`<img src="${q}" onload="window.n=(window.n||0)+1;if(n==${pages.length+1})print()">`).join('')}`);q.document.close()};
 }
