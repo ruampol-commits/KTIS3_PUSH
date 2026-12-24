@@ -179,58 +179,87 @@ function build(){
  $('tsel').onchange=e=>oneMonth(e.target.value);
  dayChart();monthChart();
 }
-function trendPage(){
- DAYS=sum().R;END=-1;DAYS.forEach((r,i)=>{if(r.actual>0)END=i});
- if(!DAYS.length)return;
- const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d');
- const N='#0f2a55',G='#eaa900',RED='#d92d32';
- const box=(X,Y,W,H,f)=>{x.fillStyle=f;x.fillRect(X,Y,W,H)},tx=(t,X,Y,s=20,col=N,al='center',max)=>{x.font=`600 ${s}px Prompt,sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y,max)};
- const line=(P,col,w,dash=[])=>{x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash);x.beginPath();let pen=false;P.forEach(p=>{if(!p){pen=false;return}pen?x.lineTo(...p):x.moveTo(...p);pen=true});x.stroke();x.setLineDash([])};
- const head=(t,Y)=>{box(14,Y,1212,42,N);tx(t,32,Y+29,23,'#fff','left')};
- const legend=(Y,L)=>{let X=1212;[...L].reverse().forEach(([t,col])=>{x.font='600 17px Prompt,sans-serif';X-=x.measureText(t).width;tx(t,X,Y+27,17,'#fff','left');X-=26;box(X,Y+17,20,9,col);X-=18})};
- const axis=(Y,H,max)=>{const step=10**Math.floor(Math.log10(max/4||1)),s=Math.ceil(max/4/step)*step||1,top=s*4,y=v=>Y+H-v/top*H;
-  for(let i=0;i<=4;i++){box(150,y(s*i),1070,1,'#dde0e8');tx(fm(s*i),140,y(s*i)+6,16,N,'right')}return y};
- const xlab=(Y,L,w)=>{const k=Math.ceil(L.length/14);L.forEach((t,i)=>{if(i%k==0)tx(t,150+(i+.5)*w,Y,16)})};
- const MS=months(),P=DAYS.reduce((s,r,i)=>s+(i<=END?r.plan:0),0),A=DAYS.reduce((s,r)=>s+(r.actual||0),0),full=DAYS.reduce((s,r)=>s+r.plan,0);
-
- box(0,0,1240,1754,'#fff');box(14,12,1212,130,N);
- tx('สรุปเทรนการขายไฟให้กับ EGAT',620,68,42,'#fff');tx(`${$('site').value} ช่วง ${th($('from').value)} – ${th($('to').value)}`,620,116,26,'#ffd451');
- [['เป้าถึงวันที่มีข้อมูล (kWh)',fm(P)],['ทำจริง (kWh)',fm(A)],['ผลต่าง (kWh)',sg(A-P)],['% เทียบเป้าถึงวันที่มีข้อมูล',pct(A,P)]].forEach(([t,v],i)=>{const X=14+i*306;box(X,154,294,100,'#fff5d6');tx(t,X+147,188,18);tx(v,X+147,234,34,i==2&&A<P?RED:N,'center',280)});
- tx(`เป้าทั้งช่วง ${fm(full)} kWh  ข้อมูลขายล่าสุด ${END<0?'ยังไม่มี':th(DAYS[END].d)}`,620,282,18);
-
- const n=DAYS.length,w=1070/n,px=i=>150+(i+.5)*w;
- head('เทรนรายวันเทียบเป้า',298);legend(298,[['เป้าหมาย',RED],['ทำจริง',G],['เฉลี่ย 7 วัน','#7db4ff']]);
- let y=axis(358,240,Math.max(1,...DAYS.map(r=>Math.max(r.plan,r.actual||0))));
- DAYS.forEach((r,i)=>{if(i<=END&&r.actual>0)box(150+i*w+w*.15,y(r.actual),Math.max(1,w*.7),y(0)-y(r.actual),G)});
- line(DAYS.map((r,i)=>[px(i),y(r.plan)]),RED,2,[8,5]);
- line(DAYS.map((r,i)=>{if(i>END)return null;const s=DAYS.slice(Math.max(0,i-6),i+1);return[px(i),y(s.reduce((t,q)=>t+(q.actual||0),0)/s.length)]}),'#1f5fbf',3);
- xlab(620,DAYS.map(r=>short(r.d)),w);
-
- head('เทรนสะสมเทียบเป้า',640);legend(640,[['เป้าสะสม',RED],['ทำจริงสะสม',G]]);
- y=axis(700,210,Math.max(1,full,A));let p=0,a=0;
- line(DAYS.map((r,i)=>[px(i),y(p+=r.plan)]),RED,3,[8,5]);
- line(DAYS.map((r,i)=>i>END?null:[px(i),y(a+=r.actual||0)]),G,5);
- xlab(932,DAYS.map(r=>short(r.d)),w);
-
- const L=MS.slice(-12),mw=1070/L.length,bw=Math.min(36,mw*.35);
- head('เทรนรายเดือนเทียบเป้า',952);legend(952,[['เป้าทั้งเดือน','#f2a0a2'],['ทำจริง',G]]);
- y=axis(1012,190,Math.max(1,...L.map(m=>Math.max(m.full,m.a))));
- L.forEach((m,i)=>{const X=150+(i+.5)*mw;box(X-bw,y(m.full),bw,y(0)-y(m.full),'#f2a0a2');if(m.has)box(X,y(m.a),bw,y(0)-y(m.a),G);tx(mname(m.k),X,1226,16)});
-
- head('ตารางรายเดือน'+(MS.length>12?' (12 เดือนล่าสุดของช่วง)':''),1246);
- const col=[90,285,495,705,910,1125],row=(v,Y,color)=>v.forEach((t,i)=>tx(t,col[i],Y,18,i==4&&color||N));
- box(14,1294,1212,34,G);row(['เดือน','เป้าทั้งเดือน','เป้าถึงวันที่มีข้อมูล','ทำจริง','ผลต่าง','% เทียบเป้าถึงวันที่'],1318);
- L.forEach((m,i)=>{const Y=1354+i*32,z=m.a-m.due;if(i%2)box(14,Y-22,1212,32,'#eef0f4');
-  row([mname(m.k),fm(m.full),m.has?fm(m.due):'–',m.has?fm(m.a):'–',m.has?sg(z):'–',m.has?pct(m.a,m.due):'–'],Y,m.has&&z<0?RED:null)});
-
- const u=c.toDataURL('image/png');
- $('view').insertAdjacentHTML('beforeend',`<div class="pn" id="tpr" style="max-width:820px;margin:14px auto"><h3>ใบ PR เทรนรวม (A4)</h3><p><button class="p" id="tpp">พิมพ์ / บันทึก PDF (A4)</button> <a download="PR_เทรน_${$('site').value}_${$('to').value}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="tpi" src="${u}" alt="ใบ PR เทรนรวม" style="width:100%;border:1px solid #ddd"></div>`);
- $('tpp').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A4;margin:0}body{margin:0}img{display:block;width:210mm;max-height:296mm}</style><img src="${u}" onload="print()">`);q.document.close()};
+TABS.prs='PRS ผู้บริหาร (A3)';
+let SEL=null,SELSITE='';
+function prsPage(){
+ const site=$('site').value,ALL=rows(site,'0000','9999'),v=$('view');
+ if(!ALL.length){v.innerHTML='<div class="pn">ยังไม่มีข้อมูล ไปที่ “นำเข้าข้อมูล” หรือ “กรอกข้อมูล”</div>';return}
+ const keys=[...new Set(ALL.map(r=>r.d.slice(0,7)))];
+ if(!SEL||SELSITE!=site){SEL=new Set(keys);SELSITE=site}
+ v.innerHTML=`<div class="pn"><h3>เลือกเดือนที่จะออก PRS</h3><p style="display:flex;gap:6px;flex-wrap:wrap">${keys.map(k=>`<label style="border:1px solid #ddd;border-radius:10px;padding:5px 10px"><input type="checkbox" value="${k}" ${SEL.has(k)?'checked':''}> ${mname(k)}</label>`).join('')}</p>
+ <p><button id="sa">เลือกทุกเดือน</button> <button id="sd">เฉพาะเดือนที่มียอดขาย</button> <button id="sn">ล้างที่เลือก</button></p></div><div class="pn" id="prsout"></div>`;
+ v.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.value):SEL.delete(c.value);prsDraw(ALL)});
+ const pickM=a=>{SEL=new Set(a);prsPage()};
+ $('sa').onclick=()=>pickM(keys);$('sn').onclick=()=>pickM([]);
+ $('sd').onclick=()=>pickM(keys.filter(k=>ALL.some(r=>r.d.startsWith(k)&&r.actual>0)));
+ prsDraw(ALL);
 }
-const basePr=pr;
-pr=async function(){await basePr();if(V=='pr'&&!$('tpr'))trendPage()};
+async function prsDraw(ALL){
+ await document.fonts.ready;
+ const out=$('prsout'),site=$('site').value;if(!out)return;
+ const R=ALL.filter(r=>SEL.has(r.d.slice(0,7)));
+ if(!R.length){out.innerHTML='เลือกอย่างน้อย 1 เดือน';return}
+ const c=document.createElement('canvas');c.width=2480;c.height=1754;const x=c.getContext('2d');
+ const N='#0f2a55',G='#eaa900',RED='#d92d32',OK='#14804a',GR='#5d6b85';
+ const box=(X,Y,W,H,f,r=0)=>{x.fillStyle=f;x.beginPath();x.roundRect(X,Y,W,H,r);x.fill()};
+ const tx=(t,X,Y,s=24,col=N,al='center',max)=>{x.font=`600 ${s}px Prompt,sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y,max)};
+ const line=(P,col,w,dash=[])=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.setLineDash(dash);x.beginPath();let pen=false;P.forEach(p=>{if(!p){pen=false;return}pen?x.lineTo(...p):x.moveTo(...p);pen=true});x.stroke();x.setLineDash([])};
+ const panel=(X,Y,W,H,t,leg=[])=>{box(X,Y,W,H,'#fff',18);box(X,Y,W,56,N,[18,18,0,0]);tx(t,X+22,Y+38,27,'#fff','left');
+  let E=X+W-18;[...leg].reverse().forEach(([n,col])=>{x.font='600 20px Prompt,sans-serif';E-=x.measureText(n).width;tx(n,E,Y+36,20,'#fff','left');E-=32;box(E,Y+23,24,11,col);E-=22})};
+ const axis=(X,Y,W,H,max)=>{const step=10**Math.floor(Math.log10(max/4||1)),s=Math.ceil(max/4/step)*step||1,y=n=>Y+H-n/(s*4)*H;
+  for(let i=0;i<=4;i++){const n=s*i;box(X,y(n),W,1,'#dde1ea');tx(n>=1e6?+(n/1e6).toFixed(2)+' ล.':fm(n),X-10,y(n)+7,19,GR,'right')}return y};
+ const xlab=(X,Y,w,L,max)=>{const k=Math.ceil(L.length/max);L.forEach((t,i)=>{if(i%k==0)tx(t,X+(i+.5)*w,Y,18,GR)})};
+
+ const sold=ALL.filter(r=>r.actual>0),LAST=sold.length?sold.at(-1).d:'';
+ const done=R.filter(r=>r.d<=LAST),P=done.reduce((s,r)=>s+r.plan,0),A=done.reduce((s,r)=>s+(r.actual||0),0),FULL=R.reduce((s,r)=>s+r.plan,0);
+ const allA=sold.reduce((s,r)=>s+r.actual,0),left=Math.max(0,goal()-allA),daysLeft=ALL.filter(r=>r.d>LAST&&r.plan>0).length;
+ const planDays=done.filter(r=>r.plan>0),hit=planDays.filter(r=>(r.actual||0)>=r.plan).length;
+ const best=done.filter(r=>r.actual>0).sort((a,b)=>b.actual-a.actual)[0],last7=done.slice(-7),avg=L=>L.length?L.reduce((s,r)=>s+(r.actual||0),0)/L.length:null;
+ const MS=Object.values(R.reduce((o,r)=>{const m=o[r.d.slice(0,7)]||={k:r.d.slice(0,7),full:0,due:0,a:0,has:false};m.full+=r.plan;if(r.d<=LAST){m.due+=r.plan;m.a+=r.actual||0;m.has=true}return o},{}));
+
+ box(0,0,2480,1754,'#eef1f7');box(0,0,2480,160,N);box(0,160,2480,8,G);
+ tx('รายงานผู้บริหาร: การขายไฟฟ้าให้ EGAT',40,78,54,'#fff','left');
+ tx(`${site}  เดือนที่เลือก ${MS.length} เดือน (${mname(MS[0].k)} – ${mname(MS.at(-1).k)})`,40,130,30,'#ffd451','left');
+ tx('ข้อมูลขายล่าสุด '+th(LAST),2440,78,32,'#fff','right');tx('เป้าใหญ่ '+fm(goal())+' kWh',2440,130,28,'#ffd451','right');
+
+ [['ทำจริง เดือนที่เลือก',fm(A),'kWh',N],['เป้าถึงวันที่มีข้อมูล',fm(P),'kWh',N],['ผลต่างจากเป้า',sg(A-P),'kWh',A<P?RED:OK],['% เทียบเป้าถึงวันที่มีข้อมูล',pct(A,P),'เป้าทั้งช่วง '+fm(FULL)+' kWh',A<P?RED:OK],['ความคืบหน้าเป้าใหญ่',p2(allA,goal()),'สะสมทั้งหมด '+fm(allA)+' kWh','#8a5a00']].forEach(([t,val,u,col],i)=>{const X=30+i*486;box(X,190,476,220,'#fff',18);box(X,190,476,10,col,[18,18,0,0]);tx(t,X+238,248,27,GR);tx(val,X+238,336,70,col,'center',450);tx(u,X+238,388,23,GR,'center',450)});
+ [['ทำจริงเฉลี่ยต่อวัน',fm(avg(done))+' kWh'],['เฉลี่ย 7 วันล่าสุดในช่วง',fm(avg(last7))+' kWh'],['วันที่ทำได้ถึงเป้า',planDays.length?`${hit} จาก ${planDays.length} วัน`:'–'],['วันที่ขายสูงสุด',best?`${fm(best.actual)} (${short(best.d)})`:'–'],['ต้องได้เฉลี่ยต่อวัน เพื่อถึงเป้าใหญ่',daysLeft?fm(left/daysLeft)+' kWh':'–']].forEach(([t,val],i)=>{const X=30+i*486;box(X,428,476,128,'#fff5d6',16);tx(t,X+238,472,23,GR,'center',450);tx(val,X+238,528,40,N,'center',450)});
+
+ panel(30,580,1510,540,'เทรนรายวันเทียบเป้า',[['เป้าหมาย',RED],['ทำจริง',G],['เฉลี่ย 7 วัน','#4d9bff']]);
+ if(done.length){const w=1350/done.length,px=i=>160+(i+.5)*w,y=axis(160,670,1350,390,Math.max(1,...done.map(r=>Math.max(r.plan,r.actual||0))));
+  done.forEach((r,i)=>{if(r.actual>0)box(160+i*w+w*.15,y(r.actual),Math.max(1,w*.7),y(0)-y(r.actual),G)});
+  line(done.map((r,i)=>[px(i),y(r.plan)]),RED,3,[10,7]);line(done.map((r,i)=>[px(i),y(avg(done.slice(Math.max(0,i-6),i+1)))]),'#1f5fbf',4);
+  xlab(160,1096,w,done.map(r=>short(r.d)),14)}else tx('เดือนที่เลือกยังไม่มียอดขาย',785,870,30,GR);
+
+ panel(1564,580,886,540,'เทรนสะสมเทียบเป้า',[['เป้า',RED],['ทำจริง',G]]);
+ {const w=720/R.length,px=i=>1700+(i+.5)*w,y=axis(1700,670,720,390,Math.max(1,FULL,A));let p=0,a=0;
+  line(R.map((r,i)=>[px(i),y(p+=r.plan)]),RED,4,[10,7]);line(R.map((r,i)=>r.d>LAST?null:[px(i),y(a+=r.actual||0)]),G,8);
+  xlab(1700,1096,w,R.map(r=>short(r.d)),5)}
+
+ const L=MS.slice(-14),rh=Math.min(36,480/(L.length+1));
+ panel(30,1144,800,580,'เทรนรายเดือน',[['เป้า','#f2a0a2'],['ทำจริง',G]]);
+ {const w=650/L.length,bw=Math.min(42,w*.4),y=axis(150,1240,650,420,Math.max(1,...L.map(m=>Math.max(m.full,m.a))));
+  L.forEach((m,i)=>{const X=150+(i+.5)*w;box(X-bw,y(m.full),bw,y(0)-y(m.full),'#f2a0a2');if(m.has)box(X,y(m.a),bw,y(0)-y(m.a),G)});
+  xlab(150,1696,w,L.map(m=>mname(m.k)),8)}
+
+ panel(854,1144,1096,580,'สรุปรายเดือน'+(MS.length>14?' (14 เดือนล่าสุด)':''));
+ const cx=[934,1110,1330,1530,1710,1870],row=(a,Y,col)=>a.forEach((t,i)=>tx(t,cx[i],Y,21,i>3&&col||N));
+ row(['เดือน','เป้าทั้งเดือน','เป้าถึงข้อมูล','ทำจริง','ผลต่าง','%'],1232);box(874,1244,1056,3,G);
+ L.forEach((m,i)=>{const Y=1232+(i+1)*rh;if(i%2)box(874,Y-rh*.72,1056,rh,'#eef0f4');row([mname(m.k),fm(m.full),m.has?fm(m.due):'–',m.has?fm(m.a):'–',m.has?sg(m.a-m.due):'–',m.has?pct(m.a,m.due):'–'],Y,m.has?(m.a<m.due?RED:OK):null)});
+
+ panel(1974,1144,476,580,'สาเหตุที่บันทึกล่าสุด');
+ const CS=done.filter(r=>r.cause).slice(-5).reverse();let Y=1240;
+ CS.forEach(r=>{tx(th(r.d),1996,Y,21,'#8a5a00','left');x.font='600 20px Prompt,sans-serif';let s='',n=0;
+  for(const ch of r.cause){if(x.measureText(s+ch).width>430&&!/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)){tx(s,1996,Y+30+n*27,20,N,'left');s='';if(++n==2)break}s+=ch}
+  if(n<2)tx(s,1996,Y+30+n*27,20,N,'left');Y+=94});
+ if(!CS.length)tx('ไม่มีสาเหตุที่บันทึกไว้',2212,1420,24,GR);
+
+ const u=c.toDataURL('image/png');if(!$('prsout'))return;
+ $('prsout').innerHTML=`<p><button class="p" id="s3p">พิมพ์ / บันทึก PDF (A3 แนวนอน)</button> <a download="PRS_A3_${site}_${LAST}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="s3i" src="${u}" alt="PRS A3" style="width:100%;border:1px solid #ddd">`;
+ $('s3p').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A3 landscape;margin:0}body{margin:0}img{display:block;width:420mm;max-height:296mm}</style><img src="${u}" onload="print()">`);q.document.close()};
+}
 const base=render;
-render=function(){base();build()};
+render=function(){base();build();if(V=='prs'){kill('c1');kill('c2');prsPage()}};
 ['site','from','to','base'].forEach(i=>$(i).onchange=render);
 render();
 })();
