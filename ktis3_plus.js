@@ -6,7 +6,11 @@ const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();r
 const iso=t=>new Date(t+252e5).toISOString().slice(0,10),th=d=>new Date(d+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
 const db=()=>{const m=MODS.find(x=>S[x.id]?.user);return m&&S[m.id].sb};
 const ok=r=>{if(r.error)throw r.error;return r.data};
-const run=async f=>{try{await f()}catch(e){pop('ทำรายการไม่สำเร็จ',esc(e.message),null,'!')}};
+const ld=el('<div class="ld" role="status" hidden><div><div class="road"><span>🚚</span></div><b>กำลังโหลดข้อมูล</b><p><i></i><i></i><i></i></p></div></div>');document.body.append(ld);
+let waits=0,showT,killT;
+const busyOn=()=>{if(waits++)return;showT=setTimeout(()=>ld.hidden=false,200);killT=setTimeout(()=>{waits=0;ld.hidden=true},20000)};
+const busyOff=()=>{if(waits&&--waits)return;clearTimeout(showT);clearTimeout(killT);ld.hidden=true};
+const run=async f=>{busyOn();try{await f()}catch(e){pop('ทำรายการไม่สำเร็จ',esc(e.message),null,'!')}finally{busyOff()}};
 document.head.append(el(`<style>
 :root{--blue:#1456b8}
 .pop{position:fixed;inset:0;z-index:50;background:#0b132066;backdrop-filter:blur(5px);display:grid;place-items:center;padding:14px}
@@ -32,7 +36,7 @@ select{font:inherit;border:1px solid var(--bd);border-radius:9px;padding:6px}
 ${[1,2,3,4,5,6,7,8].map(i=>`.stg[data-bg="${i}"]{background-image:linear-gradient(#ffffffd9,#ffffffb3),url(img/bg-${i}.jpg)!important}`).join('')}
 </style>`));
 function pop(title,html,act,icon='✓',label='ตกลง',wide){const p=el(`<div class="pop ${wide?'wide':''}"><div role="dialog" aria-modal="true"><div class="i">${icon}</div><h2>${title}</h2><div>${html}</div><p><button class="b">${label}</button> ${act?'<button class="x">ปิด</button>':''}</p></div></div>`);
- document.body.append(p);p.querySelector('.b').onclick=async()=>{if(!act)return p.remove();try{if(await act(p)!==false)p.remove()}catch(e){pop('ทำรายการไม่สำเร็จ',esc(e.message),null,'!')}};
+ document.body.append(p);p.querySelector('.b').onclick=async()=>{if(!act)return p.remove();busyOn();try{if(await act(p)!==false)p.remove()}catch(e){pop('ทำรายการไม่สำเร็จ',esc(e.message),null,'!')}finally{busyOff()}};
  p.querySelector('.x')?.addEventListener('click',()=>p.remove())}
 
 /* เมนูรับอ้อย: อยู่ใต้รถตัดอ้อย ใช้ล็อกอินเดียวกัน */
@@ -121,7 +125,8 @@ const excel=(name,rows)=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_s
 
 /* จัดการข้อมูล */
 let T,pg=0,sc;
-async function every(q){let out=[];for(let i=0;;i+=1000){const d=ok(await q().range(i,i+999));out=out.concat(d);if(d.length<1000)return out}}
+async function every(q){let out=ok(await q().range(0,999));if(out.length<1000)return out;
+ for(let i=1;;i+=5){const pages=await Promise.all([0,1,2,3,4].map(async j=>ok(await q().range((i+j)*1000,(i+j)*1000+999))));for(const d of pages){out=out.concat(d);if(d.length<1000)return out}}}
 async function dataPage(){const sb=db();if(!sb){page.innerHTML='<div class="box">เข้าสู่ระบบที่หน้าหลักก่อน</div>';shown='';return}
  sc=ok(await sb.rpc('ktis3_schema'));if(!sc){page.innerHTML='<div class="box err">ใช้ได้เฉพาะผู้ใช้ admin หรือ editor</div>';return}
  const g={};sc.filter(x=>!x.t.startsWith('ktis3_')).forEach(x=>(g[Object.keys(GROUP).find(k=>GROUP[k].test(x.t))]??=[]).push(x));
@@ -231,9 +236,9 @@ async function inPlace(f){const w=f.contentWindow,d=f.contentDocument,id=f.id.sl
   const a=d.querySelector('#from'),b=d.querySelector('#to'),av=a.value,bv=b.value;await w.load();if(a.dataset.user)a.value=av;if(b.dataset.user)b.value=bv;w.render()}
  else{const btn=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('รีเฟรช')&&x.offsetParent);if(!btn)return false;btn.click()}
  w.scrollTo(0,y);return true}
-async function liveHome(){const home=$('#home'),y=home.scrollTop,first=b=>b.firstChild?.textContent??'',was=[...dashEl.querySelectorAll('.blk strong,.blk b,.sec b')].map(first),open=!!dashEl.querySelector('#rank details')?.open,qy=dashEl.querySelector('.qt')?.scrollTop||0;
+async function liveHome(){const home=$('#home'),y=home.scrollTop,first=b=>b.firstChild?.textContent??'',was=[...dashEl.querySelectorAll('.blk strong,.blk .cells b')].map(first),open=!!dashEl.querySelector('#rank details')?.open,qy=dashEl.querySelector('.qt')?.scrollTop||0;
  await(old.open?report():dash());if(open)dashEl.querySelector('#rank details')?.setAttribute('open','');const q=dashEl.querySelector('.qt');if(q)q.scrollTop=qy;home.scrollTop=y;
- [...dashEl.querySelectorAll('.blk strong,.blk b,.sec b')].forEach((b,i)=>{const n=b.firstChild;if(was[i]==null||!n||was[i]==n.textContent)return;b.classList.add('moved');
+ [...dashEl.querySelectorAll('.blk strong,.blk .cells b')].forEach((b,i)=>{const n=b.firstChild;if(was[i]==null||!n||was[i]==n.textContent)return;b.classList.add('moved');
   const m=n.textContent.match(/^([\d,]+(\.\d+)?)(.*)$/),from=parseFloat(was[i].replace(/,/g,''));if(n.nodeType!=3||!m||isNaN(from))return;
   const to=parseFloat(m[1].replace(/,/g,'')),dp=m[2]?m[2].length-1:0,t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1200));n.textContent=num(from+(to-from)*k,dp)+m[3];if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 async function refresh(manual){if(busy||document.hidden||document.querySelector('.pop')||(!manual&&typing(document)))return;const h=location.hash.slice(1),f=document.getElementById('f_'+h);
@@ -279,23 +284,31 @@ document.head.append(el(`<style>#old>summary{cursor:pointer;padding:12px;font-we
 .blk a{text-decoration:none;color:inherit}.blk .mn{display:block;padding:10px 14px 4px}.blk .mn span{color:var(--mu);font-size:13px}.blk .mn strong{display:block;font-size:34px;line-height:1.25;color:var(--c)}
 .cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;padding:0 10px}.cells a{background:color-mix(in srgb,var(--c) 8%,#fff);border-radius:10px;padding:6px 8px}.cells span{display:block;font-size:11px;color:var(--mu)}.cells b{font-size:16px;overflow-wrap:anywhere}
 .blk .days{margin:auto 10px 10px;padding-top:10px;height:80px}.blk .days small{display:none}.blk .days button{font-size:10px}.blk>.err{margin:8px 14px}
+
+.blk header{position:relative;overflow:hidden;justify-content:flex-start}.blk header .tt{flex:1}.blk header button{position:relative;z-index:1}
+.blk header::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+.ic{font-style:normal;font-size:32px;display:inline-block;animation:bob 1.6s ease-in-out infinite alternate}.i_cutter{animation:drv 2.4s ease-in-out infinite alternate}.i_power{animation:zap 1.3s infinite}.i_leaf,.i_cane{transform-origin:bottom;animation:sway 2s ease-in-out infinite alternate}
+.enter .blk{animation:rise .6s backwards}.enter .blk:nth-child(2){animation-delay:.08s}.enter .blk:nth-child(3){animation-delay:.16s}.enter .blk:nth-child(4){animation-delay:.24s}.enter .blk:nth-child(5){animation-delay:.32s}.enter .blk:nth-child(6){animation-delay:.4s}.enter .blk:nth-child(7){animation-delay:.48s}.enter .blk:nth-child(8){animation-delay:.56s}
+.enter .days i{animation:growh 1.1s .4s cubic-bezier(.2,.9,.3,1.2) both}.blk .days button:last-child i{animation:glow 1.4s ease-in-out infinite alternate}.cells a{transition:.2s}.cells a:hover{transform:scale(1.05)}
+@keyframes shine{0%,55%{left:-40%}100%{left:130%}}@keyframes drv{from{transform:translateX(-4px)}to{transform:translateX(8px)}}@keyframes zap{0%,100%{transform:scale(1)}10%{transform:scale(1.35);filter:drop-shadow(0 0 8px #ffe34d)}20%{transform:scale(1)}}@keyframes sway{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}@keyframes growh{from{height:0}}@keyframes glow{to{filter:brightness(1.5);box-shadow:0 0 10px var(--c)}}
 @media(max-width:1100px){.blks{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.blks{grid-template-columns:1fr}.blk.wide{grid-column:auto}}
 @media(max-width:600px){.big{grid-column:1/-1}.row4,.flow6{grid-template-columns:1fr 1fr}.sec .days button small{display:none}}</style>`));
 const nf=(v,d=0)=>v==null?'–':num(v,d),total=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
 const perDay=(a,dc,f)=>{const m={};a.forEach(r=>m[r[dc]]=(m[r[dc]]||0)+(+f(r)||0));return Object.entries(m).sort()};
 const limit=()=>{try{return +localStorage.getItem('ktis3_mlimit')||10}catch(e){return 10}};
-const imgs={};
-async function photo(id,file){if(id in imgs)return imgs[id];imgs[id]='';
+const imgs={},imgs_={};
+async function photo(id,file){return imgs[id]??=(async()=>{
  const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(src);i.onerror=()=>r('');i.src=src});
  let src=await load(`img/${id}.jpg`);
  if(!src&&file)try{const found=(await (await fetch(file)).text()).match(/data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]{30000,}/g);if(found)src=found.sort((a,b)=>b.length-a.length)[0]}catch(e){}
- return imgs[id]=src}
-let secs=[],dseq=0,mix,names_,tab='ทั้งหมด',qf='',span='วัน';
+ return src})()}
+let flight,secs=[],dseq=0,mix,names_,tab='ทั้งหมด',qf='',span='วัน';
 const day_=(sb,d)=>every(()=>sb.from('cane_ticket').select('weigh_date,weigh_docc,dumpn_docc,dumpn_time,farmr_code,truck_code,truck_numb,weigh_tmin,weigh_tmou,weigh_cane,cane_type,has_chem,ccs,sweet_cane').eq('weigh_date',d).order('weigh_docc',{ascending:false}));
-async function farmers_(sb){if(names_)return names_;const m={};
+let fp;
+function farmers_(sb){return fp??=(async()=>{const m={};
  try{(await every(()=>sb.from('ktis3_dbf_row').select('data').not('data->>FARMR_SNAM','is',null).order('dataset').order('row_key'))).forEach(({data:x})=>m[x.FARMR_CODE]=[x.FARMR_FNAM,x.FARMR_SNAM,x.FARMR_LNAM].filter(Boolean).join(' '))}catch(e){}
  try{(await every(()=>sb.from('cane_farmer').select('code,name').order('code'))).forEach(x=>m[x.code]=x.name)}catch(e){}
- return names_=m}
+ return names_=m})()}
 const ST={'รอชั่งเข้า':['#b91c1c','⏳',0],'รอดัมพ์':['#c2410c','⏳',2],'รอชั่งออก':['#1456b8','⏳',3],'ชั่งออกแล้ว':['#15803d','✔',4]};
 const stat=r=>r.weigh_tmou?'ชั่งออกแล้ว':r.dumpn_time?'รอชั่งออก':r.weigh_tmin?'รอดัมพ์':'รอชั่งเข้า';
 const kname=v=>{const x=String(v??'').trim();return /ไหม้/.test(x)?'อ้อยไฟไหม้':/สด/.test(x)?'อ้อยสด':x?'ประเภท '+x:'ไม่ระบุ'};
@@ -317,9 +330,15 @@ function caneView(s,i){if(s.err)return head(i,s,'โหลดไม่สำเ�
  <div class="flow6">${cards.map(([nm,a,c])=>`<button class="st" data-tab="${nm}" style="--k:${c}"><span>${nm}</span><b>${nf(n(a))}<small> คัน</small></b>${bar_(split(a),'คัน')}</button>`).join('')}</div><div id="queue"></div>`}
 
 const MAIN={cane:1,cutter:1,leaf:1,moist:0,byproduct:1,env:0,power:1,north3:1},WIDE=['cane','cutter','power','north3'];
+const ICO={cane:'🎋',cutter:'🚜',leaf:'🍃',moist:'💧',byproduct:'📦',env:'🤝',power:'⚡',north3:'📈'};
+let entered=false;
+function enter(){const g=dashEl.querySelector('.blks');if(!g)return;g.classList.add('enter');
+ g.querySelectorAll('.mn strong,.cells b').forEach(b=>{const n=b.firstChild,full=b.dataset.v??=n?.textContent||'',m=full.match(/^([\d,]+(\.\d+)?)(.*)$/);if(n?.nodeType!=3||!m)return;
+  const to=parseFloat(m[1].replace(/,/g,'')),dp=m[2]?m[2].length-1:0,t0=performance.now(),step=t=>{if(!n.isConnected)return;const k=Math.min(1,Math.max(0,(t-t0)/1400));n.textContent=k<1?num(to*(1-(1-k)**3),dp)+m[3]:full;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+addEventListener('hashchange',()=>{if(!location.hash.slice(1).replace('home',''))setTimeout(enter,50)});
 function block(s,i){const k=MAIN[s.id],m=s.stats[k]||['','–'],rest=s.stats.filter((_,j)=>j!=k);
  if(s.id=='cane'&&!s.err)rest.splice(1,0,['CCS เฉลี่ยสะสม',nf(s.ccsAll,2)]);
- return`<article class="blk ${WIDE.includes(s.id)?'wide':''}" style="--c:${s.color}"><header style="background-image:linear-gradient(100deg,${s.color} 40%,${s.color}88)${s.img?`,url('${s.img}')`:''}"><div><h2>${s.name}</h2><small>${s.d?'ข้อมูล '+th(s.d):'ยังไม่มีข้อมูล'}</small></div><button data-pr="${i}">ใบ PR</button></header>
+ return`<article class="blk ${WIDE.includes(s.id)?'wide':''}" style="--c:${s.color}"><header style="background-image:linear-gradient(100deg,${s.color} 40%,${s.color}88)${s.img?`,url('${s.img}')`:''}"><i class="ic i_${s.id}">${ICO[s.id]}</i><div class="tt"><h2>${s.name}</h2><small>${s.d?'ข้อมูล '+th(s.d):'ยังไม่มีข้อมูล'}</small></div><button data-pr="${i}">ใบ PR</button></header>
  ${s.err?`<p class="err">โหลดไม่สำเร็จ: ${esc(s.err)}</p>`:''}<a class="mn" href="${link(s.id)}"><span>${m[0]}</span><strong>${m[1]}</strong></a>
  <div class="cells">${rest.map(([n,v])=>`<a href="${link(s.id)}" ${n.startsWith('เกณฑ์')?'data-lim':''}><span>${n}</span><b>${v}</b></a>`).join('')}</div>${chart_(s)}</article>`}
 function caneMore(s){if(!s.tk)return'';const T=s.tk,cards=[['รอชั่งเข้า',T.filter(r=>!r.weigh_tmin),'#b91c1c'],['ชั่งเข้าแล้ว',T.filter(r=>r.weigh_tmin),'#1456b8'],['รอดัมพ์',T.filter(r=>stat(r)=='รอดัมพ์'),'#c2410c'],['ดัมพ์แล้ว',T.filter(r=>r.dumpn_time),'#c28a0e'],['รอชั่งออก',T.filter(r=>stat(r)=='รอชั่งออก'),'#0d9488'],['ชั่งออกแล้ว',T.filter(r=>r.weigh_tmou),'#15803d']];
@@ -356,10 +375,8 @@ async function collect(sb){const td=iso(Date.now()),yd=iso(Date.now()-864e5);
  const jobs=[
  ['cane','รับอ้อย','#15803d','cane_receive.html',async()=>{const D=await get('cane_match_daily','d,weigh_rows,weigh_tons','d'),days=perDay(D,'d',r=>r.weigh_tons),[d,v]=last(days);
   const N=await every(()=>sb.from('cane_ticket').select('weigh_docc,truck_code,weigh_cane').eq('weigh_date',td).order('weigh_docc'));
-  let tk=await day_(sb,td),tkd=td;if(!tk.length&&d){tk=await day_(sb,d);tkd=d}
-  if(!mix||mix.yd!=yd||Date.now()-mix.at>6e5)mix={yd,at:Date.now(),rows:await get('cane_weigh','cane_type,weigh_cane,weigh_date,weigh_docc','weigh_date','weigh_docc')};
-  const R=await get('cane_receive_daily','work_date,tons,avg_sweet_cane','work_date'),ccs=a=>total(a,r=>r.tons)?total(a,r=>r.avg_sweet_cane*r.tons)/total(a,r=>r.tons):null;
-  return{tk,tkd,names:await farmers_(sb),mix:mix.rows,ccsAll:ccs(R),ccsDay:ccs(on(R,d,'work_date')),tonDay:v,tonAll:total(D,r=>r.weigh_tons),trips:total(on(D,d),r=>r.weigh_rows),d,days,stats:[['ประจำวัน (ตัน)',nf(v,2)],['สะสมถึงเมื่อวาน (ตัน)',nf(total(D,r=>r.weigh_tons),2)],['เที่ยวประจำวัน',nf(total(on(D,d),r=>r.weigh_rows))],['🔴 วันนี้ เรียลไทม์ (ตัน)',N.length?nf(total(N,r=>r.weigh_cane),2):'รอข้อมูล'],['🔴 รถเข้าวันนี้ (คัน)',nf(new Set(N.map(r=>r.truck_code)).size)],['🔴 เที่ยววันนี้',nf(N.length)]]}}],
+    const R=await get('cane_receive_daily','work_date,tons,avg_sweet_cane','work_date'),ccs=a=>total(a,r=>r.tons)?total(a,r=>r.avg_sweet_cane*r.tons)/total(a,r=>r.tons):null;
+  return{ccsAll:ccs(R),ccsDay:ccs(on(R,d,'work_date')),tonDay:v,tonAll:total(D,r=>r.weigh_tons),trips:total(on(D,d),r=>r.weigh_rows),d,days,stats:[['ประจำวัน (ตัน)',nf(v,2)],['สะสมถึงเมื่อวาน (ตัน)',nf(total(D,r=>r.weigh_tons),2)],['เที่ยวประจำวัน',nf(total(on(D,d),r=>r.weigh_rows))],['🔴 วันนี้ เรียลไทม์ (ตัน)',N.length?nf(total(N,r=>r.weigh_cane),2):'รอข้อมูล'],['🔴 รถเข้าวันนี้ (คัน)',nf(new Set(N.map(r=>r.truck_code)).size)],['🔴 เที่ยววันนี้',nf(N.length)]]}}],
  ['cutter','ยอดรถตัดอ้อย','#c2410c','index1.html',async()=>{const D=await get('cutter_day','d,cutter,trips,tons,fuel','d','cutter'),days=perDay(D,'d',r=>r.tons),[d,v]=last(days),x=on(D,d),fu=total(x,r=>r.fuel);
   const M=await every(()=>sb.from('cutter_master').select('cutter,driver,dist,daily_target,norm').order('cutter'));
   return{rows:D,master:M,d,days,stats:[['ตันประจำวัน',nf(v,2)],['ตันสะสม',nf(total(D,r=>r.tons),2)],['รถที่วิ่ง (คัน)',nf(x.filter(r=>+r.trips>0).length)],['เที่ยว',nf(total(x,r=>r.trips))],['น้ำมัน (ลิตร)',nf(fu)],['ลิตร/ตัน',v?nf(fu/v,2):'–']]}}],
@@ -376,20 +393,26 @@ async function collect(sb){const td=iso(Date.now()),yd=iso(Date.now()-864e5);
   return{d,days,unit:'kWh',stats:[['RPBP ประจำวัน (kWh)',nf(v)],['RPBP สะสม (kWh)',nf(total(a,r=>r.actual))],['% ของเป้ารายวัน',x&&+x.plan?nf(v/x.plan*100,1)+'%':'–'],['KTIS3 ล่าสุด (kWh)',nf(kd?.actual)],['KTIS3 สะสม (kWh)',nf(total(k,r=>r.actual))]]}}],
  ['north3','อ้อยเขตเหนือ 2','#1456b8','mill.html',async()=>{const D=await get('bp_mill','d,rows','d'),tot=x=>(x.rows||[]).find(r=>r.mill?.startsWith('รวมภาค'))||{},days=D.map(x=>[x.d,+tot(x).cane||0]),[d]=last(days),t=D.length?tot(D[D.length-1]):{};
   return{d,days,stats:[['รวมภาคประจำวัน (ตัน)',nf(t.cane,2)],['รวมภาคสะสม (ตัน)',nf(t.cane_cum,2)],['CCS ประจำวัน',nf(t.ccs,2)],['CCS สะสม',nf(t.ccs_cum,2)],['% น้ำตาลสะสม',nf(t.sugar_cum,2)]]}}]];
- return Promise.all(jobs.map(async([id,name,color,file,fn])=>{const base_={id,name,color,img:await photo(id,file),stats:[],days:[]};try{return{...base_,...await fn()}}catch(e){return{...base_,err:e.message}}}))}
+ return Promise.all(jobs.map(async([id,name,color,file,fn])=>{const base_={id,name,color,file,img:imgs_[id]||'',stats:[],days:[]};try{return{...base_,...await fn()}}catch(e){return{...base_,err:e.message}}}))}
 const link=id=>id!='env'?'#'+id:([...$('#nav').querySelectorAll('a')].find(a=>a.textContent.includes('มวลชน'))?.hash||'#home');
 const prId=h=>secs.find(s=>link(s.id)=='#'+h);
 function dayPop(d){const rows=secs.map(s=>[s,s.days.find(x=>x[0]==d)]).map(([s,x])=>`<p class="hist"><b style="color:${s.color}">${s.name}</b><span>${x?nf(x[1],2)+' '+(s.unit||'ตัน'):'ไม่มีข้อมูล'}</span></p>`).join('');pop('ข้อมูลทุกเมนู '+th(d),rows,null,'🔗')}
-async function dash(){const sb=db(),n=++dseq;old.open=!sb;if(!sb){dashEl.innerHTML='<div class="box">เข้าสู่ระบบด้านล่างเพื่อดูแดชบอร์ด</div>';return}
+function dash(){return flight??=(async()=>{const first=!secs.length&&!!db()&&!location.hash.slice(1).replace('home','');if(first)busyOn();try{await dash_()}finally{if(first)busyOff();flight=null}})()}
+async function dash_(){const sb=db(),n=++dseq;if(!sb){old.open=true;dashEl.innerHTML='<div class="box">เข้าสู่ระบบด้านล่างเพื่อดูแดชบอร์ด</div>';return}
  const r=await collect(sb);if(n!=dseq)return;secs=r;const cane_=r[0],cut=r[1],c=cane_.days.find(x=>x[0]==cut.d);
  if(c&&c[1])cut.note=`วันที่ ${th(cut.d)} อ้อยจากรถตัดคิดเป็น ${nf(cut.days.at(-1)[1]/c[1]*100,1)}% ของอ้อยเข้าชั่ง`;
- dashEl.innerHTML=`<div class="blks">${r.map(block).join('')}</div>${caneMore(r[0])}${cutterMore(r[1])}`;
- queue();rank();dashEl.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;queue();$('#queue').scrollIntoView({behavior:'smooth'})});
+ dashEl.innerHTML=`<div class="blks">${r.map(block).join('')}</div>${cutterMore(r[1])}`;
+ queue();rank();
+ if(!entered){entered=true;enter()}
+
+ secs.forEach((x,i)=>photo(x.id,x.file).then(src=>{const h=dashEl.querySelectorAll('.blk header')[i];if(!src||!h)return;imgs_[x.id]=x.img=src;h.style.backgroundImage=`linear-gradient(100deg,${x.color} 40%,${x.color}88),url('${src}')`}));
+dashEl.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;queue();$('#queue').scrollIntoView({behavior:'smooth'})});
  dashEl.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dashEl.querySelectorAll('.sec')[b.dataset.j].scrollIntoView({behavior:'smooth'}));
  dashEl.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>dayPop(b.dataset.d));
  dashEl.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>run(()=>prSheet(secs[b.dataset.pr])));
  dashEl.querySelectorAll('[data-lim]').forEach(a=>a.onclick=e=>{e.preventDefault();pop('เกณฑ์ความชื้น (%)',`<input type="number" step="0.1" value="${limit()}">`,p=>{try{localStorage.setItem('ktis3_mlimit',p.querySelector('input').value)}catch(x){}dash()},'💧','บันทึก')})}
-const oldReport=report;report=async()=>{const p=dash().catch(e=>dashEl.innerHTML=`<div class="box err">${esc(e.message)}</div>`);await oldReport();await p};$('#go').onclick=()=>report();
+const oldReport=report;report=async()=>{const p=dash().catch(e=>dashEl.innerHTML=`<div class="box err">${esc(e.message)}</div>`);if(!db()||old.open)await oldReport();await p};
+old.addEventListener('toggle',()=>{if(old.open&&db())run(oldReport)});$('#go').onclick=()=>report();
 
 async function prSheet(s){await document.fonts.ready;const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
  const text=(t,x,y,size,color='#10233f',w=600,max=960)=>{g.font=`${w} ${size}px Prompt,sans-serif`;g.fillStyle=color;g.fillText(t,x,y,max)};
@@ -405,5 +428,16 @@ prBtn.onclick=()=>run(async()=>{if(!secs.length)await dash();const one=prId(loca
  pop('เลือกใบ PR',secs.map((s,i)=>`<p><button data-i="${i}">${s.name}</button></p>`).join(''),null,'🖼️','ปิด');document.querySelectorAll('.pop [data-i]').forEach(b=>b.onclick=()=>{b.closest('.pop').remove();run(()=>prSheet(secs[b.dataset.i]))})});
 
 
-sync();
+function onePage(){const h=location.hash.slice(1)||'home',v=$('#view'),frame=document.getElementById('f_'+h),target=PAGES[h]?page:frame||(h=='home'?$('#home'):null);
+ [...v.children].forEach(c=>{const mine=c==page||c.id=='home'||/^f_/.test(c.id);const off=target?c!=target:mine;if(c.classList.contains('off')!=off)c.classList.toggle('off',off)})}
+new MutationObserver(r=>{onePage();r.forEach(x=>x.addedNodes.forEach(f=>{if(f.tagName!='IFRAME'||f.id!='f_'+location.hash.slice(1))return;busyOn();let done=false;const end=()=>{if(!done){done=true;busyOff()}};
+  f.addEventListener('load',()=>{let n=0;const t=setInterval(()=>{let wait=false;try{wait=/กำลังโหลด/.test(f.contentDocument.body.innerText)}catch(e){}if(!wait||++n>40){clearInterval(t);end()}},300)});setTimeout(end,15000)}))}).observe($('#view'),{childList:true});
+addEventListener('hashchange',()=>setTimeout(onePage));new MutationObserver(()=>queueMicrotask(onePage)).observe($('#nav'),{childList:true});
+document.head.append(el(`<style>#view>.off{display:none!important}
+.ld{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0b132055;backdrop-filter:blur(4px)}.ld[hidden]{display:none}
+.ld>div{background:#fff;border-radius:24px;padding:22px 34px;text-align:center;box-shadow:0 20px 60px #0b132055;animation:rise .35s both}.ld b{color:#1456b8;font-size:17px}
+.road{width:190px;height:52px;overflow:hidden;position:relative;border-bottom:4px dashed #c9d3e6;margin-bottom:10px}.road span{position:absolute;bottom:0;font-size:36px;animation:drive 1.5s linear infinite}.road span::after{content:''}
+@keyframes drive{from{left:190px}to{left:-50px}}
+.ld p{display:flex;gap:7px;justify-content:center;margin:8px 0 0}.ld i{width:10px;height:10px;border-radius:50%;background:#1456b8;animation:hop .7s ease-in-out infinite alternate}.ld i:nth-child(2){animation-delay:.15s;background:#f15a1c}.ld i:nth-child(3){animation-delay:.3s;background:#22a366}@keyframes hop{to{transform:translateY(-8px);opacity:.5}}</style>`));
+sync();onePage();
 })();
