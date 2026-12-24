@@ -302,7 +302,7 @@ rw=c=>`<tr><td class="lb" style="--c:${c[3]}" rowspan="2">${c[2]}</td><th>คั
 dr=(l,g,f,u)=>`<tr class="sm"><td class="lb2" colspan="2">${l}</td>${SL.map((_,s)=>`<td data-x="${g}|${f}|${s}"></td>`).join('')}<td class="tt" data-x="${g}|${f}|T"></td><td>${u}</td></tr>`,
 hd=`<tr><th colspan="2">เวลา</th>${SL.map(s=>`<th>${s}</th>`).join('')}<th class="y2">รวม</th><th></th></tr>`,w=sm(D.hr.filter(x=>x.d==d&&x.cat=='WAIT'),'trips');
 $('#mn').innerHTML=`<h2>🚛 รายงานรถขนใบอ้อย / ชั่วโมง</h2><div class="c"><div class="fr"><label>📅 วันที่<input type="date" id="hdt" value="${d}"></label><label>⏳ รถใบอ้อยรอลง (คัน)<input type="number" min="0" id="hw" value="${w||''}" ${ed?'':'disabled'}></label>${ed?'<button class="b" id="hsv">💾 บันทึกรายงานวันนี้</button>':'<span class="mu">ดูอย่างเดียว</span>'}</div><p class="mu" style="margin:8px 0 0">กรอกจำนวนคันและน้ำหนัก (ตัน) ตามช่วงเวลา ระบบรวมยอดให้อัตโนมัติ · น้ำหนักสะสมชาวไร่ <b id="hcum" class="y3"></b> ตัน</p></div>
-<div class="c tw" style="margin-top:14px"><table class="hg" id="hg"><tbody>${hd}<tr class="sec"><td colspan="12">🌾 ชาวไร่</td></tr>${CT.slice(0,3).map(rw).join('')}${dr('รวมสุทธิ ชาวไร่','F','tons','ตัน')}${dr('จำนวนคัน ชาวไร่','F','trips','คัน')}${hd}<tr class="sec"><td colspan="12">🚛 ผู้รับเหมา</td></tr>${CT.slice(3).map(rw).join('')}${dr('รวมใบอ้อยเข้าเชรดโรงไฟฟ้า (คัน)','S','trips','คัน')}${dr('รวมใบอ้อยเข้าเชรดโรงไฟฟ้า (ตัน)','S','tons','ตัน')}</tbody></table></div>`;
+<div class="c tw" style="margin-top:14px"><table class="hg" id="hg"><tbody>${hd}<tr class="sec"><td colspan="12">🌾 ชาวไร่</td></tr>${CT.filter(c=>c[1]=='ชาวไร่').map(rw).join('')}${dr('รวมสุทธิ ชาวไร่','F','tons','ตัน')}${dr('จำนวนคัน ชาวไร่','F','trips','คัน')}${hd}<tr class="sec"><td colspan="12">🚛 ผู้รับเหมา</td></tr>${CT.filter(c=>c[1]!='ชาวไร่').map(rw).join('')}${dr('รวมใบอ้อยเข้าเชรดโรงไฟฟ้า (คัน)','S','trips','คัน')}${dr('รวมใบอ้อยเข้าเชรดโรงไฟฟ้า (ตัน)','S','tons','ตัน')}</tbody></table></div>`;
 document.querySelectorAll('#hg input').forEach(i=>i.oninput=calcH);$('#hdt').onchange=e=>{window.HD=e.target.value;hrv()};if(ed)$('#hsv').onclick=saveH;calcH()}
 function calcH(){const V=(c,s,f)=>+((document.querySelector(`#hg input[data-c="${c}"][data-s="${s}"][data-f="${f}"]`)||{}).value)||0,G={F:FC,C:CC,S:SH};
 document.querySelectorAll('#hg [data-t]').forEach(e=>{const[c,f]=e.dataset.t.split('|');e.textContent=fm(SL.reduce((a,_,s)=>a+V(c,s,f),0),f=='tons'?3:0)});
@@ -426,5 +426,99 @@ li=[`ที่มาของสต๊อกเก่า (ไว้ตรวจ�
 if(Math.abs(ou-oS(y))>.01)li.push(`⚠️ ใบอ้อยเก่ากลับเชรด ${fm(oS(y),2)} ตัน แต่เบิกรายล็อค ${fm(ou,2)} ตัน ไม่เท่ากัน สต๊อกเก่าจึงลดไม่ตรง Excel (นำเข้าไฟล์ประจำวัน หรือเลือกล็อคตัดสต๊อกในฟอร์มกรอก)`);
 if(fi||dn)li.push(`ใบอ้อยใหม่เข้าสต๊อก (เฟส 1) ตามไฟล์ ${fm(fi,2)} ตัน · รับเข้า − เข้าเชรด = ${fm(dn,2)} ตัน ${Math.abs(fi-dn)>.01?'⚠️ ไม่เท่ากัน':'✓ ตรงกัน'}`);if(mi>0||mo>0)li.push(`⚠️ วันนี้มีรายการรับเข้า/ออกรายกอง (ใบอ้อยเก่า) รับ ${fm(mi,2)} ออก ${fm(mo,2)} ตัน ถ้าเป็นใบอ้อยใหม่ให้บันทึกเป็นชนิด "ใบอ้อยใหม่"`);
 return h.replace('</ul>',li.map(t=>`<li>${t}</li>`).join('')+'</ul>')};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.5/tesseract.min.js"></script>
+<style>
+.live{color:#e53935;font-weight:700;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.3}}
+.ocr input{width:60px;text-align:right;padding:4px 5px}.ocr input.fl{background:#fff1a8;color:#000;border-color:#e6a700}.ocr th{font-size:12px;text-align:center;padding:4px}.ocr td{padding:3px}
+</style>
+<script>
+/* ===== v8 : รายงานส่งเมล (.xls) แผ่น รายงานใบอ้อย / รายงานใบอ้อยทีมเชรด + รูป PNG + เรียลไทม์รายชั่วโมง ===== */
+D.h24=[];let LIVE=true,IM={},WK=null;
+CT.splice(0,CT.length,['F_KC','ชาวไร่','ใบอ้อยก้อน / คลองจัน','#4fc3f7'],['F_SH','ชาวไร่','ใบอ้อยก้อน / โรงไฟฟ้า / เชรด','#1e88e5'],['F_L3','ชาวไร่','ใบอ้อยก้อน / ลาน 3','#7e57c2'],['F_SC','ชาวไร่','ใบอ้อยก้อนลงโรงไฟฟ้ากระจาย','#26a69a'],['C_OLD','ผู้รับเหมา','คลองจัน / โรงไฟฟ้า / เชรด (เก่า)','#ffb300'],['C_NEW','ผู้รับเหมา','คลองจัน / โรงไฟฟ้า / เชรด (ใหม่)','#43a047'],['C_LB','ผู้รับเหมา','คลองจัน / โรงไฟฟ้า / เชรด / ใบแตก (ใหม่)','#8bc34a']);
+FC.push('F_SC');CC.push('C_LB');SH.push('C_LB');WG.splice(3,0,['live','⏱ รถชั่งน้ำหนักรายชั่วโมง (เรียลไทม์)']);
+/* --- อ่านแผ่น "รายงานใบอ้อย" (ช่วงละ 3 ชม.) --- */
+const dOf=a=>{for(const r of a.slice(0,4))for(const c of r){const m=String(c).match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);if(m)return pd(m[1])}return null};
+function pHr3(ws){const a=grid(ws),d=dOf(a),rows=[];
+const cat=l=>{l=l.replace(/\s+/g,'');if(/คลองจันท\/โรงไฟฟ้า\/กระจาย/.test(l))return'';if(/ก้อน\/คลองจัน/.test(l))return'F_KC';if(/ก้อน\/โรงไฟฟ้า\/เชรด/.test(l))return'F_SH';if(/ก้อน\/ลาน3/.test(l))return'F_L3';if(/ก้อนลงโรงไฟฟ้ากระจาย/.test(l))return'F_SC';if(/^ใบอ้อยคลองจัน.*เชรด/.test(l))return/ใบแตก/.test(l)?'C_LB':/\(เก่า\)/.test(l)?'C_OLD':/\(ใหม่\)/.test(l)?'C_NEW':'';return''};
+a.forEach((r,i)=>{const A=String(r[0]).trim(),c=cat(A),n=a[i+1];
+if(c&&n&&String(n[0]).trim()=='น้ำหนัก'){for(let s=0;s<8;s++){const t=Math.round(num(r,s+1)),w=num(n,s+1);if(t||w)rows.push({d,slot:s,cat:c,trips:t,tons:w})}}
+else if(/^รถใบอ้อยรอลง/.test(A)){const v=[...r.slice(1,9),...(n?n.slice(1,9):[])].map(x=>parseFloat(String(x))).find(x=>x>0);if(v)rows.push({d,slot:0,cat:'WAIT',trips:Math.round(v),tons:0})}});
+return{d,rows}}
+/* --- อ่านแผ่น "รายงานใบอ้อยทีมเชรด" (รายชั่วโมง 01.00-24.00) --- */
+function pHr24(ws){const a=grid(ws),d=dOf(a),rows=[];let ctx='',hrs={};
+const put=(cat,r,n)=>{Object.entries(hrs).forEach(([j,h])=>{const t=Math.round(num(r,+j)),w=num(n,+j);if(t||w)rows.push({d,hour:h,cat,trips:t,tons:w})})},
+cum=(cat,r,n)=>{const i=r.findIndex(c=>String(c).trim()=='สะสม'),k=n?n.findIndex(c=>String(c).trim()=='สะสม'):-1;if(i>=0)rows.push({d,hour:0,cat:cat+'_CUM',trips:Math.round(num(r,i+1)),tons:k>=0?num(n,k+1):0})};
+a.forEach((r,i)=>{const A=String(r[0]).trim(),B=String(r[1]).trim(),n=a[i+1];
+if(/^ใบอ้อยเชรดโรงไฟฟ้า/.test(A))ctx='SHED';else if(/^ใบอ้อยชาวไร่\s+\d/.test(A))ctx='F';
+if(A=='เวลา'){hrs={};r.forEach((c,j)=>{const h=String(c).match(/^(\d{1,2})\.00/);if(h)hrs[j]=+h[1]})}
+else if(ctx=='SHED'&&A=='จำนวนคัน'&&n&&String(n[0]).trim()=='น้ำหนัก')put('SHED',r,n);
+else if(ctx=='F'&&/^ใบอ้อยชาวไร่\/(คลองจัน|โรงไฟฟ้า)/.test(A)&&B=='จำนวนคัน'&&n&&String(n[1]).trim()=='น้ำหนัก')put(/คลองจัน/.test(A)?'FK':'FS',r,n);
+else if(/^(รวม)?ใบอ้อยชาวไร่\/(คลองจัน|โรงไฟฟ้า)/.test(A)&&r.some(c=>String(c).trim()=='สะสม'))cum(/คลองจัน/.test(A)?'FK':'FS',r,n)});
+return{d,rows}}
+const parse3=parse;parse=function(wb){const S=wb.SheetNames,s3=S.find(n=>n.trim()=='รายงานใบอ้อย'),s24=S.find(n=>n.trim()=='รายงานใบอ้อยทีมเชรด');if(!s3&&!s24)return parse3(wb);
+const r3=s3?pHr3(wb.Sheets[s3]):{rows:[]},r24=s24?pHr24(wb.Sheets[s24]):{rows:[]},d=r3.d||r24.d;if(!d)throw new Error('อ่านวันที่จากรายงานไม่พบ');
+ST={kind:'hr',d,r3:r3.rows,r24:r24.rows};const t=(rs,cs,f)=>sm(rs.filter(x=>cs.includes(x.cat)&&!(x.hour===0)),f),w=r3.rows.find(x=>x.cat=='WAIT');
+return`รายงานส่งเมล วันที่ ${fd(d)} · ช่วงละ 3 ชม.: ชาวไร่ ${fm(t(r3.rows,FC,'trips'))} คัน ${fm(t(r3.rows,FC,'tons'),2)} ตัน · ผู้รับเหมา ${fm(t(r3.rows,CC,'trips'))} คัน ${fm(t(r3.rows,CC,'tons'),2)} ตัน · เข้าเชรด ${fm(t(r3.rows,SH,'trips'))} คัน ${fm(t(r3.rows,SH,'tons'),2)} ตัน · รอลง ${w?w.trips:0} คัน | รายชั่วโมง: ชาวไร่/คลองจัน ${fm(t(r24.rows,['FK'],'trips'))} คัน ${fm(t(r24.rows,['FK'],'tons'),2)} ตัน · ชาวไร่/โรงไฟฟ้า ${fm(t(r24.rows,['FS'],'trips'))} คัน ${fm(t(r24.rows,['FS'],'tons'),2)} ตัน · เชรดรวม ${fm(t(r24.rows,['SHED'],'trips'))} คัน ${fm(t(r24.rows,['SHED'],'tons'),2)} ตัน`};
+const push3=push;push=async function(){const s=ST;if(s.kind=='hr'){if(s.r3.length){ck(await sb.from('leaf_hourly').delete().eq('d',s.d));ck(await sb.from('leaf_hourly').insert(s.r3))}if(s.r24.length){ck(await sb.from('leaf_hr24').delete().eq('d',s.d));ck(await sb.from('leaf_hr24').insert(s.r24))}AS=s.d;return load()}
+if(s.kind=='img'){for(const g of s.sets){ck(await sb.from('leaf_hr24').delete().eq('d',s.d).in('cat',g.cats));if(g.rows.length)ck(await sb.from('leaf_hr24').insert(g.rows))}AS=s.d;return load()}return push3()};
+/* --- โหลดข้อมูล / วันที่ --- */
+load=async function(){const g=async t=>ck(await sb.from(t).select('*').range(0,9999)).data;[D.piles,D.lots,D.day,D.out,D.move,D.plan,D.al,D.ct,D.hr,D.h24]=await Promise.all(['leaf_pile','leaf_lot','leaf_daily','leaf_out','leaf_move','leaf_plan','leaf_plan_alloc','leaf_contract','leaf_hourly','leaf_hr24'].map(g));setDates();render()};
+setDates=function(){const ds=[...new Set([...dts(),...D.h24.map(x=>x.d)])].sort();if(!AS||!ds.includes(AS))AS=ds[ds.length-1]||TD();$('#as').innerHTML=(ds.length?ds:[AS]).map(d=>`<option value="${d}" ${d==AS?'selected':''}>${fd(d)}</option>`).join('')};
+/* --- แดชบอร์ด: รายชั่วโมงเรียลไทม์ --- */
+function liveBlock(){const d=AS,L=D.h24.filter(x=>x.d==d&&x.hour>0),T=(c,f)=>sm(L.filter(x=>x.cat==c),f),cm=c=>D.h24.find(x=>x.d==d&&x.cat==c+'_CUM')||{},lh=Math.max(0,...L.filter(x=>+x.trips||+x.tons).map(x=>x.hour)),w=sm(D.hr.filter(x=>x.d==d&&x.cat=='WAIT'),'trips'),
+tl=[['🚜 ชาวไร่ → คลองจัน (เก็บกอง)','FK','#1e88e5'],['🏭 ชาวไร่ → โรงไฟฟ้า (เข้าเชรดตรง)','FS','#43a047'],['🔥 เชรดโรงไฟฟ้ารวม (ชาวไร่+ผู้รับเหมา)','SHED','#f5a300']];
+return`<section class="pn2" id="lv"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">⏱ รถชั่งน้ำหนักรายชั่วโมง · ${fd(d)}${L.length?' · ถึง '+String(lh).padStart(2,'0')+'.00 น':''}</h3><span><span class="live">● LIVE</span> <small class="mu">อัปเดต ${new Date().toLocaleTimeString('th-TH')}</small> <button class="b s" onclick="LIVE=!LIVE;this.textContent=LIVE?'⏸ หยุดอัตโนมัติ':'▶ รีเฟรชอัตโนมัติ';if(LIVE)liveRefresh()">${LIVE?'⏸ หยุดอัตโนมัติ':'▶ รีเฟรชอัตโนมัติ'}</button> <button class="b s" onclick="liveRefresh()">⟳</button></span></div>${L.length?'':'<p class="mu" style="margin:8px 0 0">ยังไม่มีข้อมูลรายชั่วโมงของวันนี้ นำเข้ารายงานส่งเมล (.xls) หรือรูป PNG ที่เมนู นำเข้าไฟล์</p>'}
+<div class="g k" style="margin-top:12px">${tl.map(t=>{const c=cm(t[1]);return`<div class="ht" style="--c:${t[2]}"><small class="mu">${t[0]}</small><div class="n">${fm(T(t[1],'tons'),3)} <u>ตัน</u></div><small>${fm(T(t[1],'trips'))} คัน${+c.trips||+c.tons?` · สะสม ${fm(c.trips)} คัน ${fm(c.tons,2)} ตัน`:''}</small></div>`}).join('')}<div class="ht" style="--c:#e53935"><small class="mu">⏳ รถใบอ้อยรอลง</small><div class="n">${fm(w)} <u>คัน</u></div><small>ชาวไร่รวม ${fm(T('FK','trips')+T('FS','trips'))} คัน ${fm(T('FK','tons')+T('FS','tons'),3)} ตัน</small></div></div>
+<div class="g two" style="margin-top:12px"><div class="ch"><canvas id="lc"></canvas></div><div class="ch"><canvas id="lc2"></canvas></div></div></section>`}
+function liveChart(){if(!$('#lc'))return;const d=AS,H=Array.from({length:24},(_,i)=>i+1),v=(c,f)=>H.map(h=>sm(D.h24.filter(x=>x.d==d&&x.cat==c&&x.hour==h),f)),lb=H.map(h=>String(h).padStart(2,'0')),xs=t=>({title:{display:true,text:t}});
+chart('lc',{type:'bar',data:{labels:lb,datasets:[{label:'ชาวไร่→คลองจัน (ตัน)',data:v('FK','tons'),backgroundColor:'#1e88e5',borderRadius:3},{label:'ชาวไร่→โรงไฟฟ้า (ตัน)',data:v('FS','tons'),backgroundColor:'#43a047',borderRadius:3},{type:'line',label:'เชรดโรงไฟฟ้ารวม (ตัน)',data:v('SHED','tons'),borderColor:'#f5a300',tension:.3,pointRadius:2}]},options:{scales:{x:{...xs('ชั่วโมง'),stacked:true},y:{...xs('ตัน'),stacked:true}}}});
+chart('lc2',{type:'bar',data:{labels:lb,datasets:[{label:'ชาวไร่→คลองจัน (คัน)',data:v('FK','trips'),backgroundColor:'#1e88e5',borderRadius:3},{label:'ชาวไร่→โรงไฟฟ้า (คัน)',data:v('FS','trips'),backgroundColor:'#43a047',borderRadius:3},{label:'เชรดรวม (คัน)',data:v('SHED','trips'),backgroundColor:'#f5a300',borderRadius:3}]},options:{scales:{x:xs('ชั่วโมง'),y:xs('คัน')}}})}
+async function liveRefresh(){if(!sb||!USER||!AS)return;try{const g=t=>sb.from(t).select('*').eq('d',AS),[a,b]=await Promise.all([g('leaf_hr24'),g('leaf_hourly')]);ck(a);ck(b);D.h24=D.h24.filter(x=>x.d!=AS).concat(a.data);D.hr=D.hr.filter(x=>x.d!=AS).concat(b.data);const s=$('#lv');if(s&&V=='dash'){s.outerHTML=liveBlock();liveChart();applyW()}}catch(e){}}
+setInterval(()=>{if(LIVE&&V=='dash'&&!document.hidden&&$('#lv'))liveRefresh()},30000);
+function liveSub(){try{if(window.LCH||!sb)return;window.LCH=sb.channel('lv').on('postgres_changes',{event:'*',schema:'public',table:'leaf_hr24'},()=>liveRefresh()).on('postgres_changes',{event:'*',schema:'public',table:'leaf_hourly'},()=>liveRefresh()).subscribe()}catch(e){}}
+const dash5=dash;dash=function(){dash5();const a=$('#sr')||$('#on')||$('#mn .hero');if(a){a.insertAdjacentHTML('afterend',liveBlock());liveChart()}applyW();liveSub()};
+const applyW1=applyW;applyW=function(){applyW1();const s=$('#lv');if(s)s.style.display=wo('live')?'':'none'};
+RS.push(['h24','รถชั่งน้ำหนักรายชั่วโมง (01.00-24.00)']);
+RB.h24=(a,b)=>{const d=b,c=(x,f,h)=>sm(D.h24.filter(y=>y.d==d&&y.cat==x&&y.hour==h),f);return[{t:'รถชั่งน้ำหนักรายชั่วโมง วันที่ '+fd(d),s:[1,2,3,4,5,6],h:['ชั่วโมง','ชาวไร่/คลองจัน คัน','ตัน','ชาวไร่/โรงไฟฟ้า คัน','ตัน','เชรดรวม คัน','ตัน'],r:Array.from({length:24},(_,i)=>[String(i+1).padStart(2,'0')+'.00 น',c('FK','trips',i+1),c('FK','tons',i+1),c('FS','trips',i+1),c('FS','tons',i+1),c('SHED','trips',i+1),c('SHED','tons',i+1)])}]};
+/* --- อ่านรูป PNG (ครอปจากรายงานรายชั่วโมง 2 แบบ: ชาวไร่ / เชรดโรงไฟฟ้า) ทีละช่องตาราง --- */
+function geoPx(px,W,H){const g=new Uint8Array(W*H),cs=new Float64Array(W),rs=new Float64Array(H);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4,v=Math.round(.299*px[k]+.587*px[k+1]+.114*px[k+2]);g[y*W+x]=v;if(v<110){cs[x]++;rs[y]++}}
+const runs=(a,n,th)=>{const o=[];let s=-1,p=-1;for(let i=0;i<a.length;i++)if(a[i]/n>th){if(s<0)s=p=i;else if(i-p<=1)p=i;else{o.push((s+p)>>1);s=p=i}}if(s>=0)o.push((s+p)>>1);return o};
+let cl=runs(cs,H,.30);if(!cl.length)return null;const ed=cl[cl.length-1]>=W-25;cl=cl.slice(ed?-13:-12);if(!ed)cl.push(W-1);const cols=cl.slice(0,-1).map((x,i)=>[x,cl[i+1]]),rl=runs(rs,W,.40),rows=[];
+for(let i=0;i<rl.length-1;i++)if(rl[i+1]-rl[i]>18)rows.push([rl[i],rl[i+1]]);
+const kinds=rows.map(([a,b])=>{let n=0,y=0;for(let r=a+3;r<b-3;r++)for(let c=cols[0][0]+3;c<cols[cols.length-1][1]-3;c++){const k=(r*W+c)*4,R=px[k],G=px[k+1],B=px[k+2];n++;if(R>200&&G>190&&B<R-40)y++}return n&&y/n>.5?'H':'D'});
+return{cols,rows,kinds,gray:g,W,H}}
+function cellCv(G,x0,y0,x1,y1,sc){const w=x1-x0,h=y1-y0,c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d'),id=cx.createImageData(w,h);
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=G.gray[(y0+y)*G.W+x0+x],k=(y*w+x)*4;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255}cx.putImageData(id,0,0);
+const W2=w*sc,H2=h*sc,o=document.createElement('canvas');o.width=W2+60;o.height=H2+60;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.imageSmoothingQuality='high';ox.drawImage(c,30,30,W2,H2);
+const d=ox.getImageData(30,30,W2,H2),n=W2*H2,hist=new Array(256).fill(0);for(let i=0;i<n;i++)hist[d.data[i*4]]++;
+let sum=0,sB=0,wB=0,mx=-1,th=0;for(let i=0;i<256;i++)sum+=i*hist[i];for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>mx){mx=v;th=i}}
+let m=0;for(let i=0;i<n;i++){const v=d.data[i*4]>th?255:0;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;m+=v}if(m/n<127)for(let i=0;i<n;i++){const v=255-d.data[i*4];d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v}
+ox.putImageData(d,30,30);return o}
+async function ocrImg(file,say){if(typeof Tesseract=='undefined')throw new Error('อ่านรูปได้เมื่อเปิดไฟล์ .html ในเบราว์เซอร์ที่ออนไลน์ (หน้า artifact ใช้อ่านรูปไม่ได้)');
+const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('เปิดรูปไม่ได้'));i.src=URL.createObjectURL(file)}),c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+const G=geoPx(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(!G||G.cols.length<12)throw new Error('ไม่พบตารางรายชั่วโมง 12 คอลัมน์ในรูป (ครอปให้เห็นช่องเวลาและตัวเลขครบ)');
+const hs=G.kinds.map((k,i)=>k=='H'?i:-1).filter(i=>i>=0);if(!hs.length)throw new Error('ไม่พบแถวหัวตาราง (ช่องเวลาสีเหลือง)');const n=hs.length>1?hs[1]-hs[0]-1:2;if(n!=2&&n!=4)throw new Error('รูปแบบตารางไม่ตรง (ต้องเป็นแบบชาวไร่ 4 แถว หรือเชรดโรงไฟฟ้า 2 แถว ต่อช่วง 12 ชม.)');
+if(!WK){WK=await Tesseract.createWorker('eng');await WK.setParameters({tessedit_char_whitelist:'0123456789.',tessedit_pageseg_mode:'7'})}
+const total=hs.length*n*12*2;let done=0;const band=[];
+for(const h of hs){const bd=[];for(let r=1;r<=n;r++){const[a,b]=G.rows[h+r],row=[];for(const[x0,x1]of G.cols){const v=[];for(const sc of[2,4]){v.push(((await WK.recognize(cellCv(G,x0+3,a+3,x1-3,b-3,sc))).data.text||'').trim());say(++done,total)}row.push(v)}bd.push(row)}band.push(bd)}
+const fmt=n==4?'F':'S',cells=[];for(let r=0;r<n;r++)cells.push(Array.from({length:24},(_,i)=>{const[s2,s4]=band[Math.floor(i/12)]?band[Math.floor(i/12)][r][i%12]:['',''];return{v:s4!==''?s4:s2,fl:s2!==s4||!/^\d+(\.\d+)?$/.test(s4||s2)||(r%2==0&&/\./.test(s4||s2))}}));
+for(let i=0;i<24;i++)for(let r=0;r<n;r+=2){const t=+cells[r][i].v,w=+cells[r+1][i].v;if((t>0)!=(w>0)||(t>0&&(w/t>45||w/t<5))){cells[r][i].fl=cells[r+1][i].fl=true}}
+IM[fmt]={fmt,n,cells}}
+const LB={F:['ชาวไร่/คลองจัน คัน','น้ำหนัก (ตัน)','ชาวไร่/โรงไฟฟ้า คัน','น้ำหนัก (ตัน)'],S:['เชรดโรงไฟฟ้า คัน','น้ำหนัก (ตัน)']};
+function imgReview(){const d0=window.IMD||AS||TD();$('#im').innerHTML=`<div class="fr"><label>📅 วันที่ของรายงาน<input type="date" id="imd" value="${d0}"></label><span class="mu">อ่านจากรูปด้วย OCR · ช่องสีเหลืองคือช่องที่ไม่แน่ใจ ตรวจ/แก้ก่อนบันทึก</span></div>${Object.values(IM).map(s=>`<h3 style="margin:14px 0 6px">${s.fmt=='F'?'🚜 ใบอ้อยชาวไร่ (คลองจัน / โรงไฟฟ้า)':'🔥 ใบอ้อยเชรดโรงไฟฟ้า'}</h3><div class="tw ocr"><table><thead><tr><th></th>${Array.from({length:24},(_,i)=>`<th>${String(i+1).padStart(2,'0')}</th>`).join('')}</tr></thead><tbody>${s.cells.map((r,ri)=>`<tr><td style="white-space:nowrap">${LB[s.fmt][ri]}</td>${r.map((c,i)=>`<td><input data-f="${s.fmt}" data-r="${ri}" data-h="${i+1}" value="${esc(c.v)}" class="${c.fl?'fl':''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}<p><button class="b" id="imok">⬇ ดึงข้อมูลเข้าระบบ</button> <span class="mu">ถ้ามีรูปอีกแบบ ลากมาเพิ่มได้ ระบบจะรวมให้</span></p>`;
+$('#imok').onclick=async e=>{const d=$('#imd').value;if(!d)return toast('เลือกวันที่',1);e.target.disabled=true;const sets=[];
+for(const s of Object.values(IM)){const cats=s.fmt=='F'?['FK','FS']:['SHED'],rows=[];cats.forEach((cat,k)=>{for(let h=1;h<=24;h++){const g=r=>+(document.querySelector(`#im input[data-f="${s.fmt}"][data-r="${r}"][data-h="${h}"]`)||{}).value||0,t=Math.round(g(k*2)),w=g(k*2+1);if(t||w)rows.push({d,hour:h,cat,trips:t,tons:w})}});sets.push({cats,rows})}
+ST={kind:'img',d,sets};try{await push();$('#im').innerHTML='<span class="ok">✓ ดึงข้อมูลเข้าระบบแล้ว</span>';toast('บันทึกรายชั่วโมงแล้ว ✓')}catch(x){e.target.disabled=false;$('#im').innerHTML+='<p class="bad">✗ '+esc(x.message)+'</p>'}}}
+/* --- หน้านำเข้า: รับ .xlsx/.xls และรูป (เลือก ลาก หรือวาง Ctrl+V) --- */
+const imp1=imp;imp=function(){imp1();const dz=$('#dz'),fi=$('#fi');if(!dz)return;fi.accept='.xlsx,.xls,image/*';fi.multiple=true;
+dz.innerHTML='ลากไฟล์มาวาง คลิกเลือก หรือกด Ctrl+V วางรูป<br><small class="mu">รองรับ ① งานใบอ้อยประจำวัน ② แผนจัดเก็บ ③ รายงานส่งเมล .xls (แผ่น รายงานใบอ้อย / รายงานใบอ้อยทีมเชรด) ④ รูป PNG ครอปจากรายงานรายชั่วโมง 2 แบบ (ชาวไร่ / เชรดโรงไฟฟ้า) เลือกได้หลายรูปพร้อมกัน</small>';
+const go=async fs=>{const im=fs.filter(f=>/^image\//.test(f.type));
+if(im.length){IM={};try{for(const f of im){await ocrImg(f,(a,b)=>$('#im').innerHTML=`<span class="mu">⏳ กำลังอ่านรูป ${f.name||''} ${a}/${b}</span>`)}imgReview()}catch(e){$('#im').innerHTML='<span class="bad">✗ '+esc(e.message)+'</span>'}return}
+const f=fs[0];if(!f)return;try{const t=parse(XLSX.read(await f.arrayBuffer(),{type:'array'}));$('#im').innerHTML=`<span class="ok">✓ อ่านไฟล์แล้ว: ${esc(t)}</span><p><button class="b" id="pb">⬇ ดึงข้อมูลเข้าระบบ</button> <span class="mu">ยังไม่บันทึกจนกว่าจะกดปุ่มนี้</span></p>`;
+$('#pb').onclick=async e=>{e.target.disabled=true;e.target.textContent='กำลังบันทึก...';try{await push();$('#im').innerHTML='<span class="ok">✓ ดึงข้อมูลเข้าระบบแล้ว</span>';setTimeout(imp,1000)}catch(x){$('#im').innerHTML='<span class="bad">✗ '+esc(x.message)+'</span>'}}}catch(e){$('#im').innerHTML='<span class="bad">✗ '+esc(e.message)+'</span>'}};
+window.GOIMP=go;fi.onchange=()=>go([...fi.files]);dz.ondrop=e=>{e.preventDefault();go([...e.dataTransfer.files])}};
+document.addEventListener('paste',e=>{if(V!='imp'||!window.GOIMP||!$('#dz'))return;const f=[...((e.clipboardData||{}).files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();window.GOIMP(f)}});
 </script>
 </body></html>
