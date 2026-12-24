@@ -1,6 +1,6 @@
 (()=>{
 const GROUP={'รถตัดอ้อย':/^(cutter|fuel)/,'ใบอ้อย':/^(leaf_(?!moist)|pile|weigh_slip)/,'ความชื้น':/moist/,'By Product':/^(bp_(?!mill)|by_product)/,'โรงงานข้างเคียง':/^bp_mill/,'อ้อย / ชั่งอ้อย':/^cane/,'มวลชนสัมพันธ์':/^(env_(?!prof)|complaints)/,'ระบบ':/./};
-const DAILY={cutter:[['cutter_day','d'],['fuel_issue','d']],leaf:[['leaf_daily','d']],moist:[['leaf_moist','d']],byproduct:[['bp_report','d'],['bp_trip','d']],north3:[['bp_mill','d']]};
+const DAILY={cane:[['cane_receive','work_date']],cutter:[['cutter_day','d'],['fuel_issue','d']],leaf:[['leaf_daily','d']],moist:[['leaf_moist','d']],byproduct:[['bp_report','d'],['bp_trip','d']],north3:[['bp_mill','d']]};
 const PAGES={data:'จัดการข้อมูล',rpt:'รายงานพร้อมเซ็น'};
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const iso=t=>new Date(t+252e5).toISOString().slice(0,10),th=d=>new Date(d+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
@@ -35,13 +35,23 @@ function pop(title,html,act,icon='✓',label='ตกลง',wide){const p=el(`<d
  document.body.append(p);p.querySelector('.b').onclick=async()=>{if(!act)return p.remove();try{if(await act(p)!==false)p.remove()}catch(e){pop('ทำรายการไม่สำเร็จ',esc(e.message),null,'!')}};
  p.querySelector('.x')?.addEventListener('click',()=>p.remove())}
 
+/* เมนูรับอ้อย: อยู่ใต้รถตัดอ้อย ใช้ล็อกอินเดียวกัน */
+const cane={id:'cane',name:'รับอ้อย',icon:'🎋',file:'cane_receive.html',
+ async report(sb,from,to){const D=ok(await sb.from('cane_receive_daily').select('*').gte('work_date',from).lte('work_date',to).order('work_date'));
+  const t=k=>sum(D,r=>r[k]),tons=t('tons'),w=k=>tons?num(D.reduce((a,r)=>a+(+r[k]||0)*r.tons,0)/tons,2):'–';
+  return{kpis:[['อ้อยรับเข้า (ตัน)',num(tons,2)],['ใบรับ',num(t('tickets'))],['CCS เฉลี่ย',w('avg_sweet_cane')],['Purity เฉลี่ย',w('avg_purity')],['ค่าอ้อย (บาท)',num(t('cane_amount'),2)],['ค่าบรรทุก (บาท)',num(t('truck_amount'),2)],['ค่าตัด (บาท)',num(t('cut_amount'),2)]],
+   chart:{label:'อ้อยรับเข้า (ตัน)',x:D.map(r=>r.work_date),y:D.map(r=>+r.tons)},
+   sheets:[{name:'รายวัน',head:['วันที่','ใบรับ','ชาวไร่','ตัน','CCS','Purity','ค่าอ้อย','ค่าบรรทุก','ค่าตัด'],rows:D.map(r=>[r.work_date,+r.tickets,+r.farmers,+r.tons,+r.avg_sweet_cane,+r.avg_purity,+r.cane_amount,+r.truck_amount,+r.cut_amount])}]}}};
+if(!MODS.some(m=>m.id=='cane')){S.cane={sb:S.cutter.sb};MODS.splice(MODS.findIndex(m=>m.id=='cutter')+1,0,cane);who(cane).catch(()=>{}).then(route)}
+IC.cane='<path d="M8 22V4M16 22V7M8 9c-2 0-4-1-5-4M8 14c2 0 4-1 4-4M16 12c2 0 4-1 5-4M16 17c-2 0-3-1-4-3"/>';
+
 /* ซ่อนแท็บข้าง + ตัดแถบชื่อซ้ำในหน้าเมนูย่อย */
 document.body.classList.add('hide');
 $('#nav').addEventListener('click',()=>document.body.classList.add('hide'));
 const dedupe=f=>{try{const m=MODS.find(x=>'f_'+x.id==f.id),doc=f.contentDocument,mail=S[m.id].user?.email;if(!mail)return;
  const go=()=>doc.querySelectorAll('span,div,small,b,p').forEach(e=>{if(e.closest('td,.pop')||e.children.length>2||e.textContent.length>70||!e.textContent.includes(mail))return;e.style.display='none';e.parentElement.querySelectorAll('button').forEach(b=>{if(/^ออก(จากระบบ)?$/.test(b.textContent.trim()))b.style.display='none'})});
  go();new MutationObserver(go).observe(doc.body,{childList:true,subtree:true})}catch(e){}};
-new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(f=>{if(f.tagName=='IFRAME')f.addEventListener('load',()=>dedupe(f))}))).observe($('#view'),{childList:true});
+new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(f=>{if(f.tagName=='IFRAME')f.addEventListener('load',()=>{dedupe(f);if(f.id=='f_cane')f.contentDocument.head.append(el('<style>.slip header b{display:block!important}</style>'))})}))).observe($('#view'),{childList:true});
 
 /* เมนูใหม่ */
 Object.assign(IC,{data:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.600 3 8 3s8-1.300 8-3V5M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/>',rpt:'<path d="M6 2h9l5 5v15H6zM14 2v6h6M9 17c2-4 3 2 6-2"/>'});
@@ -52,7 +62,7 @@ function sync(){const h=location.hash.slice(1),nav=$('#nav');
  page.style.display=PAGES[h]?'block':'none';
  if(PAGES[h]){$('#home').style.display='none';$('#title').textContent=PAGES[h];if(shown!=h){shown=h;run(h=='data'?dataPage:rptPage)}}else{shown='';remind(h)}}
 new MutationObserver(sync).observe($('#nav'),{childList:true});addEventListener('hashchange',()=>setTimeout(sync));
-new MutationObserver(()=>document.querySelectorAll('.stg:not([data-bg])').forEach((e,i)=>e.dataset.bg=[...document.querySelectorAll('.stg')].indexOf(e)+1)).observe($('#rep'),{childList:true,subtree:true});
+new MutationObserver(()=>document.querySelectorAll('.stg:not([data-bg])').forEach((e,i)=>{e.dataset.bg=[...document.querySelectorAll('.stg')].indexOf(e)+1;if(/อ้อยรับเข้า|ชั่งอ้อย/.test(e.textContent))e.href='#cane'})).observe($('#rep'),{childList:true,subtree:true});
 
 /* แจ้งเตือนวันที่ไม่มีข้อมูล (30 วันล่าสุด ไม่รวมวันนี้) */
 let miss;
@@ -201,7 +211,8 @@ let busy=false,at=Date.now();
 const typing=d=>/^(INPUT|SELECT|TEXTAREA)$/.test(d.activeElement?.tagName);
 async function refresh(manual){if(busy||(!manual&&(document.hidden||document.querySelector('.pop')||typing(document))))return;busy=true;at=Date.now();
  try{const h=location.hash.slice(1),f=document.getElementById('f_'+h);
-  if(f){const d=f.contentDocument,b=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('รีเฟรช')&&x.offsetParent);
+  if(f&&h=='cane'&&f.contentWindow.range){const d=f.contentDocument;if(d.querySelector('#md')?.style.display=='block'||d.querySelector('#nv .on')?.dataset.v=='imp'||(!manual&&typing(d)))return;await f.contentWindow.range()}
+  else if(f){const d=f.contentDocument,b=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('รีเฟรช')&&x.offsetParent);
    if(!manual&&typing(d))return;
    if(b)b.click();else if(!f.dataset.dirty)f.contentWindow.location.reload();else if(manual)pop('โหลดหน้านี้ใหม่หรือไม่','ข้อมูลที่กรอกค้างไว้และยังไม่บันทึกจะหาย',()=>f.contentWindow.location.reload(),'?','โหลดใหม่')}
   else if(h=='data')await page.reload?.();
