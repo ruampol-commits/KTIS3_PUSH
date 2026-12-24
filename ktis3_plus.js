@@ -223,5 +223,75 @@ async function refresh(manual){if(busy||(!manual&&(document.hidden||document.que
 rf.firstChild.onclick=()=>refresh(true);rf.lastChild.onchange=e=>{at=Date.now();e.target.blur()};
 setInterval(()=>{const s=+rf.lastChild.value;if(s&&Date.now()-at>=s*1000)refresh()},5000);
 new MutationObserver(r=>r.forEach(x=>x.addedNodes.forEach(f=>{if(f.tagName=='IFRAME')f.addEventListener('load',()=>{delete f.dataset.dirty;f.contentDocument.addEventListener('input',()=>f.dataset.dirty=1)})}))).observe($('#view'),{childList:true});
+/* แดชบอร์ดใหม่ + ใบ PR */
+const home=$('#home'),dashEl=el('<div id="dash">กำลังโหลด...</div>'),old=el('<details id="old"><summary>ตารางละเอียดและกราฟเดิม (เลือกช่วงวันที่)</summary></details>');
+old.append(home.querySelector('.bar'),$('#rep'));home.append(dashEl,old);
+document.head.append(el(`<style>#old>summary{cursor:pointer;padding:12px;font-weight:600}
+.jump{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.jump button{white-space:nowrap;border-radius:99px;background:#fff;border:1px solid var(--bd)}
+.sec{--c:#1456b8;background:#fff;border:1px solid var(--bd);border-radius:20px;overflow:hidden;margin-bottom:16px}
+.sec .top{min-height:130px;color:#fff;padding:16px 18px;background-size:cover;background-position:center;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.sec .top h2{margin:0}.sec .top button{background:#fff;color:#10233f}
+.sec .body{padding:14px}.sec .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.sec .kp a{text-decoration:none;color:inherit;border:1px solid var(--bd);border-left:5px solid var(--c);border-radius:14px;padding:10px 12px}.sec .kp a:hover{box-shadow:0 6px 18px #10233f22}.sec .kp small{display:block;color:var(--mu)}.sec .kp b{font-size:25px;color:var(--c)}
+.days{display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:12px}.days button{flex:1;min-width:0;height:100%;padding:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;font-size:11px}.days i{display:block;background:var(--c);border-radius:6px 6px 0 0;min-height:3px}
+.link{margin:10px 0 0;padding:6px 12px;border-radius:10px;background:#eef4fd}</style>`));
+const nf=(v,d=0)=>v==null?'–':num(v,d),total=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
+const perDay=(a,dc,f)=>{const m={};a.forEach(r=>m[r[dc]]=(m[r[dc]]||0)+(+f(r)||0));return Object.entries(m).sort()};
+const limit=()=>{try{return +localStorage.getItem('ktis3_mlimit')||10}catch(e){return 10}};
+const imgs={};
+async function photo(id,file){if(id in imgs)return imgs[id];imgs[id]='';
+ const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(src);i.onerror=()=>r('');i.src=src});
+ let src=await load(`img/${id}.jpg`);
+ if(!src&&file)try{const found=(await (await fetch(file)).text()).match(/data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]{30000,}/g);if(found)src=found.sort((a,b)=>b.length-a.length)[0]}catch(e){}
+ return imgs[id]=src}
+let secs=[],dseq=0;
+async function collect(sb){const td=iso(Date.now()),yd=iso(Date.now()-864e5);
+ const get=(t,c,dc,o)=>every(()=>{let q=sb.from(t).select(c).lte(dc,yd).order(dc);if(o)q=q.order(o);return q});
+ const last=a=>a.length?a[a.length-1]:[null,null],on=(a,d,dc='d')=>a.filter(r=>r[dc]==d);
+ const jobs=[
+ ['cane','รับอ้อย','#15803d','cane_receive.html',async()=>{const D=await get('cane_match_daily','d,weigh_rows,weigh_tons','d'),days=perDay(D,'d',r=>r.weigh_tons),[d,v]=last(days);
+  const N=await every(()=>sb.from('cane_ticket').select('weigh_docc,truck_code,weigh_cane').eq('weigh_date',td).order('weigh_docc'));
+  return{d,days,stats:[['ประจำวัน (ตัน)',nf(v,2)],['สะสมถึงเมื่อวาน (ตัน)',nf(total(D,r=>r.weigh_tons),2)],['เที่ยวประจำวัน',nf(total(on(D,d),r=>r.weigh_rows))],['🔴 วันนี้ เรียลไทม์ (ตัน)',N.length?nf(total(N,r=>r.weigh_cane),2):'รอข้อมูล'],['🔴 รถเข้าวันนี้ (คัน)',nf(new Set(N.map(r=>r.truck_code)).size)],['🔴 เที่ยววันนี้',nf(N.length)]]}}],
+ ['cutter','ยอดรถตัดอ้อย','#c2410c','index1.html',async()=>{const D=await get('cutter_day','d,cutter,trips,tons,fuel','d','cutter'),days=perDay(D,'d',r=>r.tons),[d,v]=last(days),x=on(D,d),fu=total(x,r=>r.fuel);
+  return{d,days,stats:[['ตันประจำวัน',nf(v,2)],['ตันสะสม',nf(total(D,r=>r.tons),2)],['รถที่วิ่ง (คัน)',nf(x.filter(r=>+r.trips>0).length)],['เที่ยว',nf(total(x,r=>r.trips))],['น้ำมัน (ลิตร)',nf(fu)],['ลิตร/ตัน',v?nf(fu/v,2):'–']]}}],
+ ['leaf','ใบอ้อยรวม','#4d7c0f','leaf_dashboard.html',async()=>{const D=await get('leaf_daily','d,farm_tons,canal_tons,new_left,old_left','d'),O=await get('leaf_out','d,tons,phase,lot_code','d','lot_code'),f=r=>+r.farm_tons+ +r.canal_tons,days=perDay(D,'d',f),[d,v]=last(days),x=on(D,d)[0];
+  return{d,days,stats:[['รับเข้าประจำวัน (ตัน)',nf(v,2)],['รับเข้าสะสม (ตัน)',nf(total(D,f),2)],['คลองจันประจำวัน (ตัน)',nf(x?.canal_tons,2)],['จ่ายออกประจำวัน (ตัน)',nf(total(on(O,d),r=>r.tons),2)],['คงเหลือ (ตัน)',x?nf(+x.new_left+ +x.old_left,2):'–']]}}],
+ ['moist','ความชื้นใบอ้อย','#0369a1','leaf_moisture_dashboard.html',async()=>{const D=await every(()=>sb.from('leaf_moist').select('d,seq,plate,moisture').lte('d',td).not('moisture','is',null).order('d').order('seq'));
+  const L=limit(),over=a=>new Set(a.filter(r=>+r.moisture>L).map(r=>r.plate||r.seq)).size,x=on(D,td),days=[...new Set(D.map(r=>r.d))].map(k=>[k,over(on(D,k))]),[d]=last(days);
+  return{d,days,unit:'คันเกินเกณฑ์',stats:[['วันนี้ เกินเกณฑ์ (คัน)',x.length?nf(over(x)):'รอข้อมูล'],['วันนี้ ตรวจแล้ว (คัน)',nf(new Set(x.map(r=>r.plate||r.seq)).size)],['วันนี้ เฉลี่ย %',x.length?nf(total(x,r=>r.moisture)/x.length,2):'–'],['เกณฑ์ (%) กดเพื่อแก้',nf(L,2)],...(x.length?[]:[[`ล่าสุด ${d?th(d):''} เกินเกณฑ์ (คัน)`,d?nf(over(on(D,d))):'–']])]}}],
+ ['byproduct','By Product','#7c3aed','byproduct.html',async()=>{const D=await get('bp_trip','d,seq,product,trips,tons','d','seq'),days=perDay(D,'d',r=>r.tons),[d,v]=last(days),top=perDay(on(D,d),'product',r=>r.tons).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return{d,days,stats:[['ประจำวัน (ตัน)',nf(v,2)],['สะสม (ตัน)',nf(total(D,r=>r.tons),2)],['เที่ยวประจำวัน',nf(total(on(D,d),r=>r.trips))],...top.map(([n,t])=>[esc(n),nf(t,2)])]}}],
+ ['env','มวลชนสัมพันธ์','#be185d','',async()=>{const D=await every(()=>sb.from('env_complaints').select('id,report_date,status,category').order('report_date').order('id')),c=s=>nf(D.filter(r=>r.status==s).length),days=perDay(D,'report_date',()=>1);
+  return{d:last(days)[0],days,unit:'เรื่อง',stats:[['เรื่องทั้งหมด',nf(D.length)],['รอดำเนินการ',c('pending')],['ลงพื้นที่',c('onsite')],['ติดตามผล',c('monitoring')],['ปิดแล้ว',c('closed')],['รับแจ้งวันนี้',nf(on(D,td,'report_date').length)]]}}],
+ ['north3','อ้อยเขตเหนือ 2','#1456b8','mill.html',async()=>{const D=await get('bp_mill','d,rows','d'),tot=x=>(x.rows||[]).find(r=>r.mill?.startsWith('รวมภาค'))||{},days=D.map(x=>[x.d,+tot(x).cane||0]),[d]=last(days),t=D.length?tot(D[D.length-1]):{};
+  return{d,days,stats:[['รวมภาคประจำวัน (ตัน)',nf(t.cane,2)],['รวมภาคสะสม (ตัน)',nf(t.cane_cum,2)],['CCS ประจำวัน',nf(t.ccs,2)],['CCS สะสม',nf(t.ccs_cum,2)],['% น้ำตาลสะสม',nf(t.sugar_cum,2)]]}}]];
+ return Promise.all(jobs.map(async([id,name,color,file,fn])=>{const base_={id,name,color,img:await photo(id,file),stats:[],days:[]};try{return{...base_,...await fn()}}catch(e){return{...base_,err:e.message}}}))}
+const link=id=>id!='env'?'#'+id:([...$('#nav').querySelectorAll('a')].find(a=>a.textContent.includes('มวลชน'))?.hash||'#home');
+const prId=h=>secs.find(s=>link(s.id)=='#'+h);
+function dayPop(d){const rows=secs.map(s=>[s,s.days.find(x=>x[0]==d)]).map(([s,x])=>`<p class="hist"><b style="color:${s.color}">${s.name}</b><span>${x?nf(x[1],2)+' '+(s.unit||'ตัน'):'ไม่มีข้อมูล'}</span></p>`).join('');pop('ข้อมูลทุกเมนู '+th(d),rows,null,'🔗')}
+async function dash(){const sb=db(),n=++dseq;old.open=!sb;if(!sb){dashEl.innerHTML='<div class="box">เข้าสู่ระบบด้านล่างเพื่อดูแดชบอร์ด</div>';return}
+ const r=await collect(sb);if(n!=dseq)return;secs=r;const cane_=r[0],cut=r[1],c=cane_.days.find(x=>x[0]==cut.d);
+ if(c&&c[1])cut.note=`วันที่ ${th(cut.d)} อ้อยจากรถตัดคิดเป็น ${nf(cut.days.at(-1)[1]/c[1]*100,1)}% ของอ้อยเข้าชั่ง`;
+ dashEl.innerHTML=`<div class="jump">${r.map((s,i)=>`<button data-j="${i}">${i+1}. ${s.name}</button>`).join('')}</div>`+r.map((s,i)=>{const max=Math.max(...s.days.slice(-10).map(x=>x[1]),1);
+  return`<section class="sec" style="--c:${s.color}"><div class="top" style="background-image:linear-gradient(90deg,${s.color}f2,${s.color}55)${s.img?`,url('${s.img}')`:''}"><div><h2>${i+1}. ${s.name}</h2><span>${s.d?'ข้อมูลวันที่ '+th(s.d):'ยังไม่มีข้อมูล'}</span></div><button data-pr="${i}">ออกใบ PR</button></div><div class="body">${s.err?`<p class="err">โหลดไม่สำเร็จ: ${esc(s.err)}</p>`:''}<div class="kp">${s.stats.map(([k,v])=>`<a href="${link(s.id)}" ${k.startsWith('เกณฑ์')?'data-lim':''}><small>${k}</small><b>${v}</b></a>`).join('')}</div>
+  <div class="days">${s.days.slice(-10).map(([d,v])=>`<button data-d="${d}" title="${nf(v,2)}"><i style="height:${v/max*75}%"></i>${th(d).replace(/ \d+$/,'')}</button>`).join('')}</div>${s.note?`<p class="link">🔗 ${s.note}</p>`:''}</div></section>`}).join('');
+ dashEl.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dashEl.querySelectorAll('.sec')[b.dataset.j].scrollIntoView({behavior:'smooth'}));
+ dashEl.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>dayPop(b.dataset.d));
+ dashEl.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>run(()=>prSheet(secs[b.dataset.pr])));
+ dashEl.querySelectorAll('[data-lim]').forEach(a=>a.onclick=e=>{e.preventDefault();pop('เกณฑ์ความชื้น (%)',`<input type="number" step="0.1" value="${limit()}">`,p=>{try{localStorage.setItem('ktis3_mlimit',p.querySelector('input').value)}catch(x){}dash()},'💧','บันทึก')})}
+const oldReport=report;report=async()=>{const p=dash().catch(e=>dashEl.innerHTML=`<div class="box err">${esc(e.message)}</div>`);await oldReport();await p};$('#go').onclick=()=>report();
+
+async function prSheet(s){await document.fonts.ready;const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
+ const text=(t,x,y,size,color='#10233f',w=600,max=960)=>{g.font=`${w} ${size}px Prompt,sans-serif`;g.fillStyle=color;g.fillText(t,x,y,max)};
+ const unesc=t=>new DOMParser().parseFromString(String(t),'text/html').body.textContent;
+ g.fillStyle='#f3f6fb';g.fillRect(0,0,1080,1350);g.fillStyle=s.color;g.fillRect(0,0,1080,460);
+ if(s.img){const im=new Image();im.src=s.img;await im.decode();const k=Math.max(1080/im.width,460/im.height);g.save();g.beginPath();g.rect(0,0,1080,460);g.clip();g.drawImage(im,(1080-im.width*k)/2,(460-im.height*k)/2,im.width*k,im.height*k);g.restore();g.fillStyle=s.color+'b0';g.fillRect(0,0,1080,460)}
+ text('KTIS 3',60,100,44,'#fff',700);text(s.name,60,310,76,'#fff',700);text(s.d?'ข้อมูลวันที่ '+th(s.d):'',60,390,40,'#fff',500);
+ s.stats.slice(0,6).forEach(([k,v],i)=>{const x=50+(i%2)*500,y=500+Math.floor(i/2)*250;g.fillStyle='#fff';g.beginPath();g.roundRect(x,y,480,225,28);g.fill();g.fillStyle=s.color;g.fillRect(x+28,y+40,10,145);text(unesc(k).replace('🔴 ',''),x+60,y+75,32,'#5b6b85',500,400);text(unesc(v),x+60,y+165,66,s.color,700,400)});
+ text('พิมพ์เมื่อ '+new Date().toLocaleString('th-TH'),60,1310,28,'#5b6b85',400);
+ const url=c.toDataURL('image/png');pop('ใบ PR',`<img src="${url}" alt="ใบ PR ${s.name}" style="width:100%;border-radius:12px">`,()=>{const a=document.createElement('a');a.href=url;a.download=`PR_${s.id}_${s.d||iso(Date.now())}.png`;a.click();return false},'🖼️','บันทึกรูป',true)}
+const prBtn=el('<button id="prb">🖼️ ใบ PR</button>');$('#clk').before(prBtn);
+prBtn.onclick=()=>run(async()=>{if(!secs.length)await dash();const one=prId(location.hash.slice(1));if(one)return prSheet(one);
+ pop('เลือกใบ PR',secs.map((s,i)=>`<p><button data-i="${i}">${s.name}</button></p>`).join(''),null,'🖼️','ปิด');document.querySelectorAll('.pop [data-i]').forEach(b=>b.onclick=()=>{b.closest('.pop').remove();run(()=>prSheet(secs[b.dataset.i]))})});
+
+
 sync();
 })();
