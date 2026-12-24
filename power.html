@@ -111,7 +111,7 @@ sb?.auth.getSession().then(r=>r.data.session&&signed(r.data.session.user));
 const css=document.createElement('style');
 css.textContent=`.tr .bt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tr .bt button.on{background:#d99500;color:#fff;border-color:#d99500}.tr .cv{position:relative;height:380px}.tr canvas{touch-action:pan-y;cursor:grab}
 .tr.full{position:fixed;inset:0;z-index:20;margin:0;border-radius:0;overflow:auto}.tr.full .cv{height:calc(100vh - 150px);min-height:260px}.tr.full canvas{touch-action:none}`;
-css.textContent+=`.ph{display:none}
+css.textContent+=`.ph{display:none}.dp img{width:100%;border:1px solid #ddd;margin-top:10px}@media(max-width:700px){.dp img{width:1100px;max-width:none}}
 @media(max-width:700px){#s3i{display:none}.ph{display:block}.ph>img{width:100%}.ph2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.ph2 img{width:100%;border-radius:8px}.ph2 img:nth-child(5),.ph2 img:nth-child(10){grid-column:1/-1;width:50%;justify-self:center}.sw{overflow-x:auto;margin-bottom:10px}.sw img{display:block;max-width:none}
 header{position:static;padding:8px 10px}header b{border:0}header .sp{display:none}nv,#nv{display:flex;overflow-x:auto;width:100%;order:3}#nv button{white-space:nowrap}
 main{padding:8px}.fr{display:grid;grid-template-columns:1fr 1fr}.fr label{display:flex;flex-direction:column;min-width:0}.fr select,.fr input{width:100%!important;min-width:0;font-size:16px}
@@ -133,7 +133,7 @@ function dayChart(){
  CH.t1=new Chart($('t1'),{data:{labels:DAYS.map(r=>short(r.d)),datasets:set},options:{maintainAspectRatio:false,animation:false,
   interaction:{mode:'index',intersect:false},
   onClick:(e,x)=>{if(x.length&&!document.querySelector('.tr.full'))pop('d',DAYS[x[0].index].d)},
-  scales:{x:{ticks:{maxRotation:45,autoSkip:true}},y:{beginAtZero:true,ticks:{callback:v=>fm(v)}}},
+  scales:{x:{ticks:{maxRotation:90,autoSkip:true,autoSkipPadding:0,font:{size:10}}},y:{beginAtZero:true,ticks:{callback:v=>fm(v)}}},
   plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+fm(c.raw)}},
    zoom:{limits:{x:{min:0,max:DAYS.length-1,minRange:Math.min(6,DAYS.length-1)}},pan:{enabled:true,mode:'x'},
     zoom:{mode:'x',pinch:{enabled:true},wheel:{enabled:true,modifierKey:'ctrl'}}}}}});
@@ -260,10 +260,25 @@ async function prsDraw(ALL,IN){
  if(!CS.length)tx('ไม่มีสาเหตุที่บันทึกไว้',2212,1420,24,GR);
 
  const u=c.toDataURL('image/png');if(!$('prsout'))return;
+ const pages=[],DM=MS.filter(m=>m.has);
+ for(let p=0;p<DM.length;p+=4){
+  const k=document.createElement('canvas');k.width=2480;k.height=1754;const g=k.getContext('2d');
+  const B=(X,Y,W,H,f)=>{g.fillStyle=f;g.fillRect(X,Y,W,H)},T=(t,X,Y,z=20,col=N,al='center')=>{g.font=`600 ${z}px Prompt,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(t,X,Y)};
+  B(0,0,2480,1754,'#fff');B(0,0,2480,120,N);B(0,120,2480,6,G);
+  T(`ขายไฟรายวันทุกวัน  ${site}`,40,76,44,'#fff','left');T(`หน้า ${p/4+1} จาก ${Math.ceil(DM.length/4)}  แท่งทอง = ทำจริง  เส้นประแดง = เป้าหมาย (kWh)`,2440,76,28,'#ffd451','right');
+  DM.slice(p,p+4).forEach((m,j)=>{const top=145+j*400,base=top+340,D=R.filter(r=>r.d.startsWith(m.k)),mx=Math.max(1,...D.map(r=>Math.max(r.plan,r.actual||0))),y=n=>base-n/mx*255,w=2420/31;
+   B(30,top,2420,42,'#fff5d6');T(`${mname(m.k)}   ทำจริง ${fm(m.a)}   เป้าถึงข้อมูล ${fm(m.due)}   ผลต่าง ${sg(m.a-m.due)}   ${pct(m.a,m.due)}`,46,top+30,25,N,'left');
+   B(30,base,2420,2,'#c5cad6');
+   D.forEach(r=>{const d=+r.d.slice(8),X=30+(d-1)*w,has=r.d<=LAST,a=r.actual||0;
+    if(has&&a>0)B(X+10,y(a),w-20,base-y(a),G);
+    if(r.plan>0){g.strokeStyle=RED;g.lineWidth=3;g.setLineDash([9,6]);g.beginPath();g.moveTo(X,y(r.plan));g.lineTo(X+w,y(r.plan));g.stroke();g.setLineDash([])}
+    T(d,X+w/2,base+26,21,GR);
+    if(has){const Y=Math.min(y(a),base)-7;g.lineWidth=5;g.strokeStyle='#fff';g.font='600 17px Prompt,sans-serif';g.textAlign='center';g.strokeText(fm(a),X+w/2,Y);T(fm(a),X+w/2,Y,17,a<r.plan?RED:N)}else T('–',X+w/2,base-8,20,GR)})})
+  pages.push(k.toDataURL('image/png'))}
  const cut=(X,Y,W,H)=>{const k=document.createElement('canvas');k.width=W;k.height=H;k.getContext('2d').drawImage(c,X,Y,W,H,0,0,W,H);return k.toDataURL('image/png')};
  const phone=`<div class="ph"><img src="${cut(0,0,1240,168)}" alt=""><div class="ph2">${[0,1,2,3,4].map(i=>`<img src="${cut(30+i*486,190,476,220)}" alt="">`).join('')}${[0,1,2,3,4].map(i=>`<img src="${cut(30+i*486,428,476,128)}" alt="">`).join('')}</div><small>ปัดกราฟไปด้านข้างเพื่อดูทั้งหมด</small>${[[30,580,1510,540],[1564,580,886,540],[30,1144,800,580],[854,1144,1096,580],[1974,1144,476,580]].map(q=>`<div class="sw"><img src="${cut(...q)}" alt="" style="height:${q[2]<500?360:280}px"></div>`).join('')}</div>`;
- $('prsout').innerHTML=`<p><button class="p" id="s3p">พิมพ์ / บันทึก PDF (A3 แนวนอน)</button> <a download="PRS_A3_${site}_${LAST}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="s3i" src="${u}" alt="PRS A3" style="width:100%;border:1px solid #ddd">${phone}`;
- $('s3p').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A3 landscape;margin:0}body{margin:0}img{display:block;width:420mm;max-height:296mm}</style><img src="${u}" onload="print()">`);q.document.close()};
+ $('prsout').innerHTML=`<p><button class="p" id="s3p">พิมพ์ / บันทึก PDF (A3 แนวนอน)</button> <a download="PRS_A3_${site}_${LAST}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="s3i" src="${u}" alt="PRS A3" style="width:100%;border:1px solid #ddd">${phone}${pages.map((q,i)=>`<div class="sw dp"><img src="${q}" alt="รายวันหน้า ${i+1}"></div><p><a download="PRS_A3_${site}_${LAST}_รายวัน${i+1}.png" href="${q}">ดาวน์โหลดหน้ารายวัน ${i+1}</a></p>`).join('')}`;
+ $('s3p').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A3 landscape;margin:0}body{margin:0}img{display:block;width:420mm;max-height:296mm;break-after:page}img:last-child{break-after:auto}</style>${[u,...pages].map(q=>`<img src="${q}" onload="window.n=(window.n||0)+1;if(n==${pages.length+1})print()">`).join('')}`);q.document.close()};
 }
 const base=render;
 render=function(){base();build();if(V=='prs'){kill('c1');kill('c2');prsPage()}};
