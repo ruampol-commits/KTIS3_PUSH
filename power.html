@@ -303,8 +303,74 @@ async function prsDraw(ALL,IN){
  $('prsout').innerHTML=`<p><button class="p" id="s3p">พิมพ์ / บันทึก PDF (A3 แนวนอน)</button> <a download="PRS_A3_${site}_${LAST}.png" href="${u}">ดาวน์โหลด PNG</a></p><img id="s3i" src="${u}" alt="PRS A3" style="width:100%;border:1px solid #ddd">${phone}${pages.map((q,i)=>`<div class="sw dp"><img src="${q}" alt="รายวันหน้า ${i+1}"></div><p><a download="PRS_A3_${site}_${LAST}_รายวัน${i+1}.png" href="${q}">ดาวน์โหลดหน้ารายวัน ${i+1}</a></p>`).join('')}`;
  $('s3p').onclick=()=>{const q=open('');if(!q)return say('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป',1);q.document.write(`<style>@page{size:A3 landscape;margin:0}body{margin:0}img{display:block;width:420mm;max-height:296mm;break-after:page}img:last-child{break-after:auto}</style>${[u,...pages].map(q=>`<img src="${q}" onload="window.n=(window.n||0)+1;if(n==${pages.length+1})print()">`).join('')}`);q.document.close()};
 }
+/* ===== daily Excel / manual entry is the primary source; master plan file is history ===== */
+const isMaster=f=>String(f.kind).includes('แผน'),key=r=>r.site+'|'+r.d;
+const toNum=v=>{if(typeof v=='number')return v;const t=String(v??'').replace(/,/g,'').trim();return t!==''&&!isNaN(+t)?+t:null};
+const baseRead=read;
+read=function(wb){
+ if(wb.Sheets.RPBP)return baseRead(wb);
+ const s=wb.Sheets[wb.SheetNames[0]],v=a=>s[a]?.v,title=String(v('A1')??'');
+ const F=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+ let d=null,x=title.match(/(\d{1,2})\s+([ก-๙.]+)\s+(\d{4})/);
+ if(x&&F.includes(x[2]))d=iso(+x[3],F.indexOf(x[2])+1,+x[1]);
+ else if(x=title.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/))d=iso(+x[3],+x[2],+x[1]);
+ if(!d||toNum(v('A3'))==null)throw Error('ไม่ใช่รูปแบบไฟล์ขายไฟที่รองรับ');
+ return{kind:'daily',out:[put(title.includes('(KTIS3)')?'KTIS3':'RPBP',d,{plan:toNum(v('A3')),actual:toNum(v('C3')),cumPlan:toNum(v('A6')),cumActual:toNum(v('C6')),cause:String(v('A8')??'').replace(/^\s*สาเหตุ\s*:\s*/,'').replace(/^-$/,'')})]};
+};
+merge=function(reset){
+ DB={};
+ [...FILES].sort((a,b)=>isMaster(b)-isMaster(a)).forEach(f=>f.rows.forEach(r=>{DB[key(r)]={plan:0,actual:null,cause:'',...r}}));
+ const a=Object.values(DB).map(r=>r.d).sort(),s=Object.values(DB).filter(r=>r.actual>0).map(r=>r.d).sort();
+ if(reset){$('from').value=a[0]||'';$('to').value=s.pop()||a.at(-1)||''}render();
+};
+/* cumulative figures: taken from the day's Excel report, otherwise added up from the season start */
+const baseSum=sum;
+sum=function(to=$('to').value){
+ const S=baseSum(to),U=rows($('site').value,'0000',to),r=DB[$('site').value+'|'+to];
+ S.calcP=U.reduce((t,x)=>t+x.plan,0);S.calcA=U.reduce((t,x)=>t+(x.actual||0),0);
+ S.P=r?.cumPlan??S.calcP;S.A=r?.cumActual??S.calcA;return S;
+};
+/* replace, never add: remove the same date from older files of the same type */
+const baseDump=dump;
+dump=async function(list){
+ const seen=new Set();
+ list=[...list].reverse().map(f=>isMaster(f)?f:{...f,rows:f.rows.filter(r=>!seen.has(key(r))&&seen.add(key(r)))}).reverse().filter(f=>f.rows.length);
+ const old=[...FILES];
+ await baseDump(list);
+ if(FILES.length<=old.length)return;
+ let failed=0;
+ for(const f of old){
+  const dup=new Set(list.filter(n=>isMaster(n)==isMaster(f)).flatMap(n=>n.rows.map(key)));
+  const keep=f.rows.filter(r=>!dup.has(key(r)));
+  if(keep.length==f.rows.length)continue;
+  const ds=keep.map(r=>r.d).sort(),patch={rows:keep,date_from:ds[0],date_to:ds.at(-1)};
+  if(f.id){
+   const q=keep.length?sb.from('power_files').update(patch):sb.from('power_files').delete();
+   const{data,error}=await q.eq('id',f.id).select();
+   if(error||!data?.length){failed++;continue}
+  }
+  if(keep.length)Object.assign(f,patch);else FILES.splice(FILES.indexOf(f),1);
+ }
+ merge(false);
+ const one=list.length==1&&list[0].rows.length==1?list[0].rows[0]:null;
+ if(one){$('site').value=one.site;$('to').value=one.d;render()}
+ if(failed)say(`บันทึกข้อมูลใหม่แล้ว แต่ลบข้อมูลวันซ้ำเก่าในฐานข้อมูลไม่ได้ ${failed} รายการ (บัญชีอาจไม่มีสิทธิ์) หน้าจอใช้ค่าล่าสุด ไม่บวกซ้ำ`,1);
+};
+const baseEntry=entry;
+entry=function(){const r=DB[$('site').value+'|'+$('ed').value];
+ if(r&&(r.actual>0||r.cumActual!=null)&&!confirm('วันที่ '+th(r.d)+' มีข้อมูลอยู่แล้ว ต้องการแทนที่ด้วยค่าใหม่?'))return;
+ baseEntry()};
+function dashNote(){
+ if(V!='dash')return;
+ const d=$('to').value,r=DB[$('site').value+'|'+d],S=sum(),out=[];
+ const last=Object.values(DB).filter(x=>x.site==$('site').value&&x.actual>0).map(x=>x.d).sort().at(-1);
+ if(!r||r.actual==null||(last&&d>last&&r.cumActual==null))out.push(`ยังไม่มีข้อมูลทำจริงของวันที่ ${th(d)} กรุณานำเข้าไฟล์รายวันหรือกรอกข้อมูล`);
+ if(r?.cumActual!=null&&Math.abs(r.cumActual-S.calcA)>1)out.push(`ทำจริงสะสมใน Excel ${fm(r.cumActual)} ไม่ตรงกับผลรวมรายวันในระบบ ${fm(S.calcA)} กรุณาตรวจว่ามีวันที่ขาดหรือกรอกผิด`);
+ if(r?.cumPlan!=null&&Math.abs(r.cumPlan-S.calcP)>1)out.push(`เป้าสะสมใน Excel ${fm(r.cumPlan)} ไม่ตรงกับผลรวมรายวันในระบบ ${fm(S.calcP)}`);
+ if(out.length)$('view').insertAdjacentHTML('afterbegin',`<div class="pn bad" role="status">${out.map(esc).join('<br>')}</div>`);
+}
 const base=render;
-render=function(){base();build();if(V=='prs'){kill('c1');kill('c2');prsPage()}};
+render=function(){base();build();dashNote();if(V=='prs'){kill('c1');kill('c2');prsPage()}};
 ['site','from','to','base'].forEach(i=>$(i).onchange=render);
 render();
 })();
