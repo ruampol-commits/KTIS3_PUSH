@@ -3,6 +3,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--g:#15803d;--g2:#65a30d;--bg:#f0f5f1;--bd:#dbe7de;--tx:#10281a}
@@ -46,8 +47,23 @@ mark{background:#fef08a;color:inherit;border-radius:4px;padding:0 2px}.chip{font
 @media(max-width:700px){.slip .grid,.slip .cols{grid-template-columns:1fr}.slip section+section{border-left:0}.slip .no{position:static;text-align:center}}
 @media print{body.pm>header,body.pm>main,body.pm #cx,body.pm .tabs{display:none}body.pm #md{position:static;background:none;padding:0}body.pm #md>div{box-shadow:none;border:0;animation:none;padding:0}body.pm .slip{box-shadow:none;animation:none;zoom:.85}}
 @media print{body>header,.np{display:none}.tw{max-height:none;overflow:visible}}
+.prw{overflow-x:auto}#sh{width:900px;margin:auto;background:#fff;padding:14px;color:#0f3d22}.ph{background:#0b4a27;color:#fff;border-radius:16px;text-align:center;padding:14px}.ph h1{margin:0;font-size:32px}.ph h2{margin:2px 0;font-size:22px}.ph em{color:#fde047;font-style:normal;font-weight:600}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.bx2{border:2px solid #eab308;background:#fefce8;border-radius:14px;text-align:center;padding:10px}.bx2 small{display:block;font-weight:600;font-size:15px}.bx2 b{display:block;font-size:34px;color:#166534}
+#sh h3{background:#0b4a27;color:#fff;border-radius:10px;padding:7px 16px;margin:12px 0 6px}#sh .tw{max-height:none;overflow:visible}#sh th{background:#eab308;color:#0b3d1f;position:static;text-align:center}#sh td,#sh td:first-child{text-align:center;padding:4px 6px}.why{background:#fde047;border-radius:10px;text-align:center;font-weight:700;padding:10px;margin-top:10px}
+@media print{#sh{width:100%;zoom:.8}.prw{overflow:visible}#sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media screen and (max-width:760px){
+header{position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}header>b{grid-column:1/-1;text-align:center;border:0;padding:0}header>span{grid-column:1/-1}header>span[style]{display:none}
+#nv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#nv button{padding:8px 2px;font-size:13px;border-radius:12px;white-space:nowrap}
+header>label{font-size:12px;min-width:0}header>label input{display:block;width:100%;min-width:0;padding:7px 8px;border-radius:12px}
+#pre{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}#pre button{padding:7px 4px;font-size:13px;border-radius:12px}#who{font-size:11px;text-align:center;opacity:.7}
+main{padding:10px}.c{padding:11px 12px}
+.duo{gap:8px;margin-bottom:8px}.hero{min-height:150px!important;padding:14px 16px}.hero .n{font-size:38px!important}.hero small{font-size:13px}
+.duo .live{padding:10px 12px}.duo:has(.live){grid-template-columns:1fr 1fr}.live .n{font-size:22px}.live small{font-size:11px}
+.g{grid-template-columns:1fr 1fr;gap:8px}.g>.c:last-child:nth-child(odd){grid-column:1/-1}.g .n{font-size:clamp(17px,5.6vw,26px)}.g small{font-size:11.5px}
+.who{padding:12px;gap:10px}.av{width:48px;height:48px;font-size:22px}.who b{font-size:18px}#md{padding:8px 6px}#md>div{padding:10px}
+}
 </style></head><body>
-<header><b>KTIS 3 <span>รับอ้อย</span></b><span id="nv"><button data-v="dash">แดชบอร์ด</button> <button data-v="truck">ทะเบียนรถ</button> <button data-v="list">ใบรับอ้อย</button> <button data-v="rep">รายงาน</button> <button data-v="match">จับคู่</button> <button data-v="imp">นำเข้าข้อมูล</button></span><span style="flex:1"></span>
+<header><b>KTIS 3 <span>รับอ้อย</span></b><span id="nv"><button data-v="dash">แดชบอร์ด</button> <button data-v="truck">ทะเบียนรถ</button> <button data-v="list">ใบรับอ้อย</button> <button data-v="rep">รายงาน</button> <button data-v="match">จับคู่</button> <button data-v="pr">ใบ PR</button> <button data-v="imp">นำเข้าข้อมูล</button></span><span style="flex:1"></span>
 <label>จาก <input type="date" id="a"></label><label>ถึง <input type="date" id="b"></label><span id="pre"><button data-p="1">ตัดยอดเมื่อวาน</button> <button data-p="7">7 วัน</button> <button data-p="0">ทั้งหมด</button></span><span id="who"></span></header>
 <main id="m">กำลังโหลด...</main><div id="md"></div>
 <script>
@@ -194,8 +210,25 @@ async function match(){$('#m').textContent='กำลังโหลด...';try{
 $('#m').innerHTML=`<div class="c"><h3>จับคู่ไฟล์ชั่งกับไฟล์รับอ้อย (วันที่ + เลขใบชั่ง)</h3>${table(['วันที่','ชั่ง (ใบ)','ชั่ง (ตัน)','รับ (ใบ)','รับ (ตัน)','ตรงกัน','ไม่ตรง','ไม่มีคู่','By Product (ตัน)',''],D.map(x=>tr([th(x.d),f(x.weigh_rows,0),f(x.weigh_tons),f(x.daily_rows,0),f(x.daily_tons),f(x.matched,0),f(x.differ,0),f(x.unpaired,0),BP[x.d]==null?'–':f(BP[x.d]),`<button data-d="${x.d}">ดูรายการ</button>`])).join(''))}</div><div id="md2"></div><div id="fmx"></div>`;farmMatch();
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{try{const d=b.dataset.d,a=await all(()=>sb.from('cane_match').select('*').eq('d',d).neq('status','ตรงกัน').order('weigh_docc'));
 $('#md2').innerHTML=`<div class="c"><h3>${th(d)} รายการที่ต้องตรวจ ${f(a.length,0)} ใบ</h3>${a.length?table(['ใบชั่ง','สถานะ','ชาวไร่','ทะเบียน','ตันไฟล์ชั่ง','ตันไฟล์รับ'],a.slice(0,500).map(r=>tr([esc(r.weigh_docc),r.status,esc(r.farmr_code),esc(r.truck_code),r.weigh_tons==null?'–':f(r.weigh_tons),r.daily_tons==null?'–':f(r.daily_tons)])).join('')):'ตรงกันทุกใบ'}</div>`}catch(e){alert(e.message)}})}catch(e){$('#m').textContent=e.message}}
+function pr(){const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+$('#m').innerHTML=`<p class="np"><label>เป้าต่อวัน (ตัน) <input id="pt" type="number" min="0" value="${esc(get('pr_day'))}"></label> <label>เป้าทั้งฤดู (ตัน) <input id="ps" type="number" min="0" value="${esc(get('pr_season'))}"></label></p><p class="np"><input id="pn" size="60" placeholder="สาเหตุ / หมายเหตุ (ถ้ามี)"> <button class="p" id="png">บันทึกรูป PNG</button> <button id="pp">พิมพ์ / PDF</button></p><div class="prw"><div id="sh"></div></div>`;
+const draw=()=>{CH.forEach(c=>c.destroy());CH=[];const td=+$('#pt').value||0,ts=+$('#ps').value||0,days=[...group(T,r=>r.weigh_date)].sort(),[b,day]=days[days.length-1],tot=sum(T,'weigh_cane'),dt=sum(day,'weigh_cane'),ccs=a=>a.some(r=>r.ccs!=null)?f(wavg(a,'ccs')):'–';
+const all=merged().filter(r=>r.d<=b),zs=[...ZN,'ไม่ระบุ'].map(z=>({z,d:sum(all.filter(r=>r.d==b&&r.zone==z),'tons'),c:sum(all.filter(r=>r.zone==z),'tons')})).filter(x=>x.z!='ไม่ระบุ'||x.c);
+const diff=v=>`<span class="${v<0?'bad':'ok'}">${v>0?'+':''}${f(v)}</span>`,box=(t,v,u='')=>`<div class="bx2"><small>${t}</small><b>${v}</b>${u}</div>`,bar=t=>`<h3>${t}</h3>`,note=$('#pn').value.trim();
+let cum=0;const rows=days.map(([d,a])=>{const v=sum(a,'weigh_cane');cum+=v;return tr([th(d),...(td?[f(td)]:[]),f(v),...(td?[diff(v-td)]:[]),f(a.length,0),f(uniq(a,'truck_code'),0),ccs(a),f(cum)])}).slice(-31).join('');
+$('#sh').innerHTML=`<div class="ph"><h1>🌱 รายงานการรับอ้อยเข้าโรงงาน</h1><h2>KTIS สาขา 3 · ประจำวันที่ ${th(b)}</h2><div>สะสม ${th(days[0][0])} – ${th(b)} · ${days.length} วัน</div>${ts?`<em>เป้าฤดู ${f(ts,0)} ตัน · ทำได้ ${f(tot/ts*100)}%</em>`:''}</div>
+<div class="three">${box('อ้อยประจำวัน',f(dt),'ตัน')}${box('อ้อยสะสม',f(tot),'ตัน')}${ts?box('% ของเป้าฤดู',f(tot/ts*100)+'%'):box('CCS ประจำวัน',ccs(day))}</div>
+<div class="three">${box('เที่ยวประจำวัน',f(day.length,0),'เที่ยว')}${box('รถประจำวัน',f(uniq(day,'truck_code'),0),'คัน')}${box('CCS สะสม',ccs(T))}</div>
+${note?`<div class="why">สาเหตุ : ${esc(note)}</div>`:''}
+${bar('อ้อยแยกโซน (ตัน)')}${table(['โซน','ประจำวัน','สะสม','สัดส่วนสะสม'],zs.map(x=>tr([x.z,f(x.d),f(x.c),f(tot?x.c/tot*100:0,1)+'%'])).join(''))}
+${bar('ข้อมูลรายวัน'+(days.length>31?' (31 วันล่าสุด)':''))}${table(['วันที่',...(td?['เป้าหมาย']:[]),'ตันอ้อย',...(td?['ผลต่าง']:[]),'เที่ยว','คัน','CCS','สะสม (ตัน)'],rows)}
+${bar('ปริมาณอ้อยรายวัน'+(td?'เทียบเป้าหมาย':''))}<div class="ch"><canvas id="pc"></canvas></div>
+${td?`${bar('สรุป')}<div class="three">${box('เป้าต่อวัน',f(td),'ตัน')}${box('ทำได้ประจำวัน',f(dt),'ตัน')}${box('ผลต่างประจำวัน',diff(dt-td),'ตัน')}</div><div class="three">${box('เป้าสะสม',f(td*days.length),'ตัน')}${box('ทำได้สะสม',f(tot),'ตัน')}${box('ผลต่างสะสม',diff(tot-td*days.length),'ตัน')}</div>`:''}`;
+CH.push(new Chart($('#pc'),{type:'bar',data:{labels:days.map(x=>th(x[0]).slice(0,5)),datasets:[...(td?[{type:'line',label:'เป้าหมาย',data:days.map(()=>td),borderColor:'#dc2626',borderDash:[8,5],pointRadius:0}]:[]),{label:'ตันอ้อย',data:days.map(x=>sum(x[1],'weigh_cane')),backgroundColor:'#16a34a',borderRadius:4}]},options:{animation:false,responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}}))};
+draw();$('#pt').onchange=e=>{set('pr_day',e.target.value);draw()};$('#ps').onchange=e=>{set('pr_season',e.target.value);draw()};$('#pn').onchange=draw;$('#pp').onclick=()=>print();
+$('#png').onclick=async()=>{await document.fonts.ready;const c=await html2canvas($('#sh'),{scale:2,backgroundColor:'#ffffff'}),a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='PR_รับอ้อย_'+$('#b').value+'.png';a.click()}}
 function render(){CH.forEach(c=>c.destroy());CH=[];document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));
-if(V!='imp'&&V!='match'&&!T.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลในช่วงนี้ ไปที่เมนู นำเข้าข้อมูล</div>';return}({dash,truck,list,rep,imp,match})[V]()}
+if(V!='imp'&&V!='match'&&!T.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลในช่วงนี้ ไปที่เมนู นำเข้าข้อมูล</div>';return}({dash,truck,list,rep,imp,match,pr})[V]()}
 document.querySelectorAll('#nv button').forEach(b=>b.onclick=()=>{V=b.dataset.v;render()});$('#a').onchange=$('#b').onchange=range;document.querySelectorAll('#pre button').forEach(b=>b.onclick=()=>preset(+b.dataset.p));
 async function start(){try{const{data:{session}}=await sb.auth.getSession();
 if(!session){$('#m').innerHTML='<div class="c" style="max-width:380px;margin:auto"><h3>เข้าสู่ระบบ</h3><p><input id="em" placeholder="อีเมล"></p><p><input id="pw" type="password" placeholder="รหัสผ่าน"></p><button class="p" id="lg">เข้าสู่ระบบ</button></div>';
