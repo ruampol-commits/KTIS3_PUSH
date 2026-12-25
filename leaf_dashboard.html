@@ -585,4 +585,51 @@ async function prPng(){if(typeof html2canvas=='undefined')return toast('บั�
 const render3=render;render=function(){if(V=='pr'){document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));return prv()}render3()};
 $('#nv').insertAdjacentHTML('beforeend','<button data-v="pr">🖼 ใบ PR</button>');$('#nv [data-v=pr]').onclick=()=>{V='pr';render()};
 </script>
+<style>
+/* KTIS-3 PR A4 daily report */
+#pr.pr-a4{width:210mm;min-height:297mm;height:297mm;max-width:none;background:#f8fbf6;border-radius:0;box-shadow:0 8px 25px #0002;color:#193b2c;font-family:Prompt,'Noto Sans Thai',sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.pr-a4 .pr-head{margin:11mm 11mm 4mm;background:linear-gradient(110deg,#12563d,#287c49 70%,#8eaa47);border:3px solid #c5a54b;color:white;border-radius:19px 7px 19px 7px;padding:13px 18px;text-align:center;box-shadow:0 4px 0 #dfebd9}
+.pr-a4 .pr-head h1{font-size:24px;line-height:1.4;margin:0;font-weight:700}.pr-a4 .pr-head small{font-size:12px;display:block}.pr-a4 .pr-sub{text-align:center;margin:-1mm auto 5mm;background:#236b4c;color:white;padding:5px 22px;border:2px solid #c5a54b;border-radius:25px;font-weight:600;font-size:13px}
+.pr-a4 .pr-content{padding:0 11mm;flex:1}.pr-a4 .pr-section{margin:0 0 5mm}.pr-a4 .pr-section h2{font-size:15px;color:#1c382c;margin:0 0 7px;font-weight:700}.pr-a4 .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr-a4 .pr-box{background:white;border:1.5px solid #9cb8a2;border-radius:12px;overflow:hidden;box-shadow:0 2px 4px #00000012}.pr-a4 .pr-box header{display:block!important;position:static!important;background:#e4f0e5;color:#1d4b35;padding:8px 12px;font-size:14px;font-weight:700;border:0;box-shadow:none}.pr-a4 .pr-box header.strong{background:linear-gradient(100deg,#166445,#6b9c4c);color:white}.pr-a4 .pr-rows{padding:9px 12px}.pr-a4 .pr-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px dashed #e4eae2}.pr-a4 .pr-row:last-child{border-bottom:0}.pr-a4 .pr-row b{font-size:14px;color:#193d2b;white-space:nowrap}.pr-a4 .pr-row .muted{color:#637a6a;font-size:11px}.pr-a4 .pr-full{grid-column:1/-1}.pr-a4 .pr-summary{background:#fffdf1;border:2px solid #c2a755;border-radius:13px;padding:10px 13px;display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.pr-a4 .pr-sumitem{border-bottom:1px solid #e5dcc0;padding:4px 6px}.pr-a4 .pr-sumitem small{display:block;font-size:11px}.pr-a4 .pr-sumitem b{font-size:21px;line-height:1.5;color:#164e35}.pr-a4 .pr-sumitem em{font-size:11px;font-style:normal}.pr-a4 .pr-foot{padding:8px 11mm;background:#e6efe4;color:#3c624b;font-size:10px;display:flex;justify-content:space-between;gap:10px}.pr-a4 .pr-note{font-size:10px;color:#63766a;margin-top:7px}.pr-a4 .pr-empty{background:#fff4da;color:#785c1e;border-radius:8px;padding:6px 10px;font-size:11px;margin-bottom:9px}
+@page{size:A4 portrait;margin:0}
+@media print{body:has(#pr.pr-a4) header:not(.pr-box header),body:has(#pr.pr-a4) #ak,body:has(#pr.pr-a4) #tt,body:has(#pr.pr-a4) .nop,body:has(#pr.pr-a4) body::before{display:none!important}body:has(#pr.pr-a4),body:has(#pr.pr-a4) main{margin:0!important;padding:0!important;background:white!important}body:has(#pr.pr-a4) .prw{padding:0!important;overflow:visible!important}#pr.pr-a4{width:210mm!important;height:297mm!important;min-height:297mm!important;box-shadow:none!important;margin:0!important;break-inside:avoid;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media screen and (max-width:850px){.prw:has(.pr-a4){overflow-x:auto}.pr-a4{margin-left:0!important}}
+</style>
+<script>
+/* PR v11: one selectable date, source data only, A4 portrait */
+function prv(){
+ const d=window.PR_DAY||AS||TD();
+ $('#mn').innerHTML=`<h2 class="nop">📄 ใบ PR รายงานใบอ้อย KTIS-3 (A4)</h2><div class="c nop" id="prc"><div class="fr"><label>เลือกวันที่รายงาน (เลือกได้อิสระ)<input type="date" id="prdate" value="${d}"></label><button type="button" class="b s" id="prtoday">วันที่ข้อมูลล่าสุด</button><span class="mu">ยอดประจำวันและยอดสะสมจะคำนวณถึงวันที่เลือก</span></div><p style="margin:12px 0 0"><button type="button" class="b" id="prpng">📥 บันทึก PNG</button> <button type="button" class="b s" id="prpr">🖨 พิมพ์ / บันทึก PDF ขนาด A4</button></p></div><div class="prw"><div id="pr" class="pr-a4"></div></div>`;
+ $('#prdate').addEventListener('input',prDraw);$('#prdate').addEventListener('change',prDraw);
+ $('#prtoday').onclick=()=>{$('#prdate').value=AS||TD();prDraw()};$('#prpng').onclick=prPng;$('#prpr').onclick=()=>window.print();prDraw();
+}
+function prDraw(){
+ const d=$('#prdate')?.value;if(!d)return;window.PR_DAY=d;window.PA=d;window.PB=d;
+ const rows=D.day.filter(x=>x.d<=d),today=D.day.filter(x=>x.d===d),has=today.length>0,day=today[0]||{};
+ const newDay=sm(today.map(nIn)),oldDay=oInR(d,d),inDay=newDay+oldDay;
+ const newCum=sm(rows.map(nIn)),oldCum=oInR('0000-00-00',d),inCum=newCum+oldCum;
+ const shredDay=sm(today.map(x=>nS(x)+oS(x))),shredCum=sm(rows.map(x=>nS(x)+oS(x)));
+ const phases=[1,2].map(p=>{const {L}=calc(d),v=ps(L,p),lots=Object.values(L).filter(x=>+x.phase===p),daily=odt(d,p),inbound=lots.some(x=>x.dir==='in');return{p,stock:v.s,target:v.t,daily,inbound,configured:lots.length>0}});
+ const fmt=v=>fm(Number(v)||0,2),value=(v,known=true)=>known?fmt(v)+' ตัน':'–',
+ row=(label,v,known=true)=>`<div class="pr-row"><span>• ${label}</span><b>${value(v,known)}</b></div>`,
+ box=(title,body,strong=false)=>`<div class="pr-box"><header class="${strong?'strong':''}">${title}</header><div class="pr-rows">${body}</div></div>`,
+ totalStock=phases.reduce((a,x)=>a+x.stock,0),hasStock=phases.some(x=>x.configured),
+ dateText=fd(d),exists=has||D.out.some(x=>x.d===d)||D.move.some(x=>x.d===d);
+ $('#pr').innerHTML=`<div class="pr-head"><small>KTIS-3 | บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3</small><h1>รายงานใบอ้อย ประจำวันที่ ${dateText}</h1></div><div class="pr-sub">สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย</div><div class="pr-content">
+ ${!exists?'<div class="pr-empty">ไม่พบรายการเคลื่อนไหวในวันที่เลือก ข้อมูลรายวันแสดงเป็นขีด และยอดสะสม/คงเหลือคำนวณจากข้อมูลถึงวันดังกล่าว</div>':''}
+ <section class="pr-section"><h2>🌱 ใบอ้อยเข้าโรงงาน / การเชรด (KTIS-3)</h2><div class="pr-grid">
+ ${box('🚚 ใบอ้อยรับเข้า',row('รับเข้าประจำวัน',inDay,has||oldDay>0)+row('รับเข้าสะสม',inCum)+row('จากชาวไร่วันนี้',newDay,has)+row('จากรายการรับเข้าเก่าวันนี้',oldDay,oldDay>0),true)}
+ ${box('⚙️ การเชรดใบอ้อย',row('เชรดประจำวัน',shredDay,has)+row('เชรดสะสม',shredCum)+row('ใบอ้อยใหม่เข้าเชรด',nS(day),has)+row('ใบอ้อยเก่าเข้าเชรด',oS(day),has))}
+ </div></section>
+ <section class="pr-section"><h2>🏡 เข้าลานสต๊อกคลองจันทร์ (เฟส 1 และ เฟส 2)</h2><div class="pr-grid">${phases.map(x=>box('🏭 ลานสต๊อกคลองจันทร์ เฟส '+x.p,row(x.inbound?'รับเข้ากองวันนี้':'เบิกจากกองวันนี้',x.daily,x.configured&&exists)+row('สต๊อกคงเหลือสะสม',x.stock,x.configured)+row('ความจุเป้าหมาย',x.target,x.configured&&x.target>0),x.p===1)).join('')}</div><div class="pr-note">หมายเหตุ: รายการเคลื่อนไหวของเฟสแสดงตามประเภทกองที่บันทึกในระบบ (รับเข้าหรือเบิกออก) เฟส 3 ยังไม่แสดงตามที่กำหนด</div></section>
+ <section class="pr-section"><h2>📊 สรุปภาพรวมทั้งหมด</h2><div class="pr-summary">
+ <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,has||oldDay>0)}</b></div>
+ <div class="pr-sumitem"><small>🚚 รวมใบอ้อยรับเข้าสะสม</small><b>${value(inCum)}</b></div>
+ <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,has)}</b></div>
+ <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value(shredCum)}</b></div>
+ <div class="pr-sumitem pr-full"><small>🏡 คงเหลือลานสต๊อกคลองจันทร์ เฟส 1 + เฟส 2</small><b>${value(totalStock,hasStock)}</b></div>
+ </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
+}
+async function prPng(){if(typeof html2canvas==='undefined')return toast('ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก PNG',1);try{const c=await html2canvas($('#pr'),{scale:2,backgroundColor:'#f8fbf6',useCORS:true,logging:false});c.toBlob(blob=>{if(!blob)return toast('สร้างรูปไม่สำเร็จ',1);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`KTIS3_PR_${window.PR_DAY}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('บันทึกใบ PR แล้ว ✓')})}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}}
+</script>
 </body></html>
