@@ -594,6 +594,16 @@ $('#nv').insertAdjacentHTML('beforeend','<button data-v="pr">🖼 ใบ PR</but
 @page{size:A4 portrait;margin:0}
 @media print{body:has(#pr.pr-a4) header:not(.pr-box header),body:has(#pr.pr-a4) #ak,body:has(#pr.pr-a4) #tt,body:has(#pr.pr-a4) .nop,body:has(#pr.pr-a4) body::before{display:none!important}body:has(#pr.pr-a4),body:has(#pr.pr-a4) main{margin:0!important;padding:0!important;background:white!important}body:has(#pr.pr-a4) .prw{padding:0!important;overflow:visible!important}#pr.pr-a4{width:210mm!important;height:297mm!important;min-height:297mm!important;box-shadow:none!important;margin:0!important;break-inside:avoid;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media screen and (max-width:850px){.prw:has(.pr-a4){overflow-x:auto}.pr-a4{margin-left:0!important}}
+
+/* Additional PR-only charts; isolated from other views. */
+.pr-a4 .pr-chart-section{margin-bottom:2mm}
+.pr-a4 .pr-chart-section h2{margin-bottom:4px}
+.pr-a4 .pr-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pr-a4 .pr-chart-card{min-width:0;background:#fff;border:1px solid #b9cfc1;border-radius:8px;padding:4px 6px}
+.pr-a4 .pr-chart-card>b{display:block;color:#27563b;font-size:11px;text-align:center}
+.pr-a4 .pr-chart-canvas{height:104px;position:relative}
+.pr-a4 .pr-chart-section .pr-note{margin-top:3px;font-size:9px}
+@media print{.pr-a4 .pr-chart-canvas{height:100px!important}}
 </style>
 <script>
 /* PR v11: one selectable date, source data only, A4 portrait */
@@ -628,7 +638,30 @@ function prDraw(){
  <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,has)}</b></div>
  <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value(shredCum)}</b></div>
  <div class="pr-sumitem pr-full"><small>🏡 คงเหลือลานสต๊อกคลองจันทร์ เฟส 1 + เฟส 2</small><b>${value(totalStock,hasStock)}</b></div>
- </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
+   </div></section>
+ <section class="pr-section pr-chart-section"><h2>📈 แนวโน้มรับเข้าและสต๊อกคงเหลือรายเฟส (7 วัน)</h2><div class="pr-chart-grid"><div class="pr-chart-card"><b>เฟส 1</b><div class="pr-chart-canvas"><canvas id="prtrend1"></canvas></div></div><div class="pr-chart-card"><b>เฟส 2</b><div class="pr-chart-canvas"><canvas id="prtrend2"></canvas></div></div></div><div class="pr-note">เส้น = รับเข้ากองรายวัน | แท่ง = สต๊อกคงเหลือ ณ สิ้นวัน (ตัน) | ไม่มีข้อมูลแสดงเป็นช่องว่าง</div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
+ prTrendDraw(d);
+}
+/* PR charts: read-only; no writes to Supabase or existing stock data. */
+function prTrendDraw(selected){
+ if(typeof Chart==='undefined')return;
+ const days=Array.from({length:7},(_,i)=>{const t=new Date(selected+'T12:00:00');t.setDate(t.getDate()-6+i);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')});
+ const labels=days.map(x=>{const [y,m,d]=x.split('-');return d+'/'+m});
+ for(const ph of [1,2]){
+  const lots=D.lots.filter(x=>+x.phase===ph);
+  const stock=days.map(day=>lots.length?ps(calc(day).L,ph).s:null);
+  const inbound=days.map(day=>{
+   const moves=D.move.filter(x=>+x.phase===ph&&x.d===day&&IO(x));
+   if(moves.length)return sm(moves,'in_tons');
+   const incomingLots=new Set(lots.filter(x=>x.dir==='in').map(x=>String(x.code)));
+   const entries=D.out.filter(x=>+x.phase===ph&&x.d===day&&(x.dir==='in'||incomingLots.has(String(x.lot_code))));
+   return entries.length?sm(entries,'tons'):null;
+  });
+  chart('prtrend'+ph,{type:'bar',data:{labels,datasets:[
+   {type:'bar',label:'คงเหลือ (ตัน)',data:stock,backgroundColor:ph===1?'#8bc9a5':'#9ac4e8',borderColor:ph===1?'#388b60':'#4d8fc1',borderWidth:1,borderRadius:3,order:2},
+   {type:'line',label:'รับเข้ารายวัน (ตัน)',data:inbound,borderColor:ph===1?'#d47722':'#b14b78',backgroundColor:ph===1?'#d47722':'#b14b78',borderWidth:2,pointRadius:2,spanGaps:false,tension:.2,order:1}
+  ]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:9}}}},scales:{x:{ticks:{font:{size:9}},grid:{display:false}},y:{beginAtZero:true,ticks:{font:{size:9},maxTicksLimit:4},title:{display:false}}}}});
+ }
 }
 async function prPng(){if(typeof html2canvas==='undefined')return toast('ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก PNG',1);try{const c=await html2canvas($('#pr'),{scale:2,backgroundColor:'#f8fbf6',useCORS:true,logging:false});c.toBlob(blob=>{if(!blob)return toast('สร้างรูปไม่สำเร็จ',1);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`KTIS3_PR_${window.PR_DAY}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('บันทึกใบ PR แล้ว ✓')})}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}}
 </script>
