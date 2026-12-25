@@ -790,4 +790,81 @@ for(const v of ['shdet','shred','prs'])$('#nv [data-v='+v+']').onclick=()=>{V=v;
 const oldLoadSh=load;load=async function(){await oldLoadSh();await shLoad();if(V==='pr'||V==='shdet'||V==='shred'||V==='prs')render()};
 shLoad().then(()=>{if(V==='pr'||V==='shdet'||V==='shred'||V==='prs')render()});
 </script>
-</body></html>
+<style>
+
+/* KTIS3 final PR and print adjustments */
+.pr-a4 .pr-summary{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;padding:6px!important}
+.pr-a4 .pr-summary .pr-sumitem{grid-column:auto!important;min-width:0;padding:4px!important}
+.pr-a4 .pr-summary .pr-sumitem small{font-size:9px!important;line-height:1.25!important}
+.pr-a4 .pr-summary .pr-sumitem b{font-size:13px!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere}
+.pr-a4 .pr-combined{height:195px!important;min-height:195px!important}
+.pr-a4 .pr-section{margin-bottom:3mm!important}.pr-a4 .pr-section h2{margin-bottom:4px!important}
+.pr-a4 .pr-row{padding:3px 0!important;font-size:11px!important}.pr-a4 .pr-row b{font-size:11px!important}
+.pr-a4 .pr-rows{padding:6px 9px!important}.pr-a4 .pr-head{margin-top:7mm!important;padding:9px 12px!important}.pr-a4 .pr-sub{margin-bottom:3mm!important}
+.ktis-bridge{background:#eff6ff;border:1px solid #a4c6e9;border-radius:14px;padding:15px;margin:14px 0;color:#163b6a}
+.ktis-bridge h3{margin:0 0 10px;color:#134a86}.ktis-bridge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ktis-bridge-grid>div{background:#fff;border-radius:10px;padding:11px;min-width:0}
+.ktis-bridge-grid small{display:block;color:#577b9c;font-size:11px}.ktis-bridge-grid b{display:block;color:#194d85;font-size:16px;overflow-wrap:anywhere}
+.ktis-bridge .ktis-note{font-size:11px;color:#5b7594;margin:8px 0 0}
+@media(max-width:780px){.ktis-bridge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#ktis-a4-print{display:none}
+@page ktis-a4-landscape{size:A4 landscape;margin:7mm}
+@media print{
+body:has(#ktis-a4-print)>*:not(#ktis-a4-print){display:none!important}
+body:has(#ktis-a4-print) #ktis-a4-print{display:block!important;position:static!important;background:white!important}
+.ktis-print-page{page:ktis-a4-landscape;box-sizing:border-box;width:277mm;min-height:185mm;padding:3mm;background:#fff;color:#173c68;font-family:Arial,'Noto Sans Thai',sans-serif;break-after:page;page-break-after:always}
+.ktis-print-page:last-child{break-after:auto;page-break-after:auto}
+.ktis-print-page h2{font-size:16px;margin:0 0 3mm}.ktis-print-page h3{font-size:11px;margin:3mm 0 1mm}.ktis-print-page p{font-size:10px;margin:0 0 2mm}
+.ktis-print-page table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5px}
+.ktis-print-page td,.ktis-print-page th{border:1px solid #9cb9d9;padding:3px 2px;text-align:right;overflow-wrap:anywhere}
+.ktis-print-page th{background:#dbeaff!important;color:#163b6a!important}
+.ktis-print-page td:first-child,.ktis-print-page th:first-child{text-align:left;width:22mm}
+.ktis-print-page footer{font-size:9px;margin-top:3mm;color:#5e7793}
+}
+
+</style><script>
+
+/* KTIS3 A4 print and cross-report display. Read-only; preserves existing data writes. */
+(function(){
+ const n=v=>Number(v)||0, f=v=>v==null?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function enhancePR(){const root=document.querySelector('#pr.pr-a4');if(!root)return;
+ const sect=[...root.querySelectorAll('.pr-section')].find(x=>x.querySelector('h2')?.textContent.includes('ใบอ้อยเข้าโรงงาน'));
+ const shred=sect?.querySelectorAll('.pr-box .pr-rows')[1];
+ if(shred){const a=window.PR_START||window.PR_DAY,b=window.PR_DAY;if(!a||!b)return;
+ const days=D.day.filter(x=>x.d>=a&&x.d<=b),all=D.day.filter(x=>x.d<=b);
+ const plans=D.plan.filter(x=>x.d>=a&&x.d<=b),allPlans=D.plan.filter(x=>x.d<=b);
+ const plan=plans.reduce((s,x)=>s+n(x.shed_plan),0),actual=days.reduce((s,x)=>s+n(x.new_shed)+n(x.old_shed),0);
+ const cum=all.reduce((s,x)=>s+n(x.new_shed)+n(x.old_shed),0),target=allPlans.reduce((s,x)=>s+n(x.shed_plan),0);
+ shred.innerHTML=`<div class="pr-row"><span>เป้าหมายเชรดในช่วง</span><b>${f(plan)} ตัน</b></div><div class="pr-row"><span>เชรดจริงในช่วง</span><b>${f(actual)} ตัน</b></div><div class="pr-row"><span>ผลต่างจริง − เป้า</span><b>${f(actual-plan)} ตัน</b></div><div class="pr-row"><span>เชรดสะสม / เป้าสะสม</span><b>${f(cum)} / ${f(target)}</b></div>`;}
+ const graph=root.querySelector('.pr-combined');if(graph&&typeof SH_CH!=='undefined'&&SH_CH.prCombined){SH_CH.prCombined.resize()}
+ }
+ if(typeof prDraw==='function'){const old=prDraw;prDraw=function(){old();enhancePR()};}
+ if(typeof prv==='function'){const old=prv;prv=function(){old();enhancePR()};}
+ function bridge(){const host=document.querySelector('#mn');if(!host||host.querySelector('#ktis-bridge'))return;
+ const d=AS,y=D.day.find(x=>x.d===d),p=D.plan.find(x=>x.d===d),l=typeof SHROWS!=='undefined'?SHROWS.find(x=>x.d===d):null;
+ const receive=y?n(y.farm_tons)+n(y.canal_tons):null;
+ const shred=l?n(l.new_daily)+n(l.old_daily):y?n(y.new_shed)+n(y.old_shed):null;
+ const target=p?n(p.shed_plan):null;
+ const L=calc(d).L,stock=ps(L,1).s+ps(L,2).s,capacity=ps(L,1).t+ps(L,2).t;
+ host.insertAdjacentHTML('afterbegin',`<section class="ktis-bridge" id="ktis-bridge"><h3>🔗 ตรวจสอบความสัมพันธ์ รับเข้า · เชรด · สต๊อก (${fd(d)})</h3><div class="ktis-bridge-grid">
+ <div><small>ใบอ้อยรับเข้าจริง</small><b>${f(receive)} ตัน</b><small>ข้อมูล leaf_daily</small></div>
+ <div><small>เชรดจริง / เป้าหมาย</small><b>${f(shred)} / ${f(target)} ตัน</b><small>${target?f(shred/target*100):'–'}% ของเป้า</small></div>
+ <div><small>สต๊อกเฟส 1+2 / ความจุ</small><b>${f(stock)} / ${f(capacity)} ตัน</b><small>คำนวณด้วยสูตรสต๊อกเดิม</small></div>
+ <div><small>รับเข้า − เชรดประจำวัน</small><b>${receive==null||shred==null?'–':f(receive-shred)} ตัน</b><small>ไม่ใช่ยอดสต๊อกสะสม</small></div></div>
+ <p class="ktis-note">แหล่งข้อมูล: leaf_daily · leaf_plan · leaf_shred_daily · ข้อมูลสต๊อกเดิม | ตรวจสอบตามกฎและแสดงที่มา ไม่ใช้ AI คาดเดาตัวเลข ไม่แก้ฐานข้อมูล</p></section>`);
+ }
+ if(typeof dash==='function'){const old=dash;dash=function(){old();bridge()};}
+ function printDetail(){const a=document.querySelector('#shdS')?.value,b=document.querySelector('#shdE')?.value;
+ if(!a||!b||a>b)return toast('กรุณาเลือกช่วงวันที่ให้ถูกต้อง',1);
+ const data=shdBuild().rows.filter(x=>x.d>=a&&x.d<=b),parts=[];for(let i=0;i<data.length;i+=13)parts.push(data.slice(i,i+13));
+ const td=x=>x==null?'–':f(x);
+ const pages=parts.map((rows,idx)=>`<section class="ktis-print-page"><h2>KTIS-3 | รายงานเชรดใบอ้อยประจำวัน</h2><p>วันที่ ${a} ถึง ${b} | หน้า ${idx+1}/${parts.length} | แผนเทียบจริง</p>
+ <h3>1. ยอดเชรดและเป้าหมาย</h3><table><thead><tr><th>วันที่</th><th>แผน</th><th>ใบใหม่</th><th>ใบเก่า</th><th>จริงรวม</th><th>ผลต่าง</th><th>แผนสะสม</th><th>จริงสะสม</th><th>ผลต่างสะสม</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.d}</td><td>${td(r.ps)}</td><td>${td(r.n)}</td><td>${td(r.o)}</td><td>${td(r.t)}</td><td>${r.t==null?'–':td(r.t-r.ps)}</td><td>${td(r.cumP)}</td><td>${td(r.cumA)}</td><td>${r.cumA==null?'–':td(r.cumA-r.cumP)}</td></tr>`).join('')}</tbody></table>
+ <h3>2. รับเข้า · คลองจันทร์ · คงเหลือ</h3><table><thead><tr><th>วันที่</th><th>แผนชาวไร่</th><th>รับจริง</th><th>ผลต่าง</th><th>แผนคลองจัน</th><th>รับจริง</th><th>ผลต่าง</th><th>คันรถ</th><th>คงเหลือ</th><th>ที่มาเชรด</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.d}</td><td>${td(r.pf)}</td><td>${td(r.fa)}</td><td>${r.fa==null?'–':td(r.fa-r.pf)}</td><td>${td(r.pk)}</td><td>${td(r.ka)}</td><td>${r.ka==null?'–':td(r.ka-r.pk)}</td><td>${r.trips==null?'–':r.trips}</td><td>${td(r.left)}</td><td>${r.src==='ledger'?'บันทึกเอง':r.src==='import'?'นำเข้า':'–'}${r.mismatch?' ⚠':''}</td></tr>`).join('')}</tbody></table><footer>ที่มา: leaf_plan · leaf_daily · leaf_move · leaf_shred_daily | ไม่มีการแก้ไขฐานข้อมูล</footer></section>`);
+ const box=document.createElement('div');box.id='ktis-a4-print';box.innerHTML=pages.join('')||'<section class="ktis-print-page">ไม่มีข้อมูลในช่วงที่เลือก</section>';document.body.appendChild(box);
+ const cleanup=()=>{box.remove();window.removeEventListener('afterprint',cleanup)};window.addEventListener('afterprint',cleanup);setTimeout(cleanup,60000);window.print();
+ }
+ if(typeof shdView==='function'){const old=shdView;shdView=function(){old();const btn=document.querySelector('#shdPrint');if(btn)btn.onclick=printDetail};}
+})();
+
+</script></body></html>
