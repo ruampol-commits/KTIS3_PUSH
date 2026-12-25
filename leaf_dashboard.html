@@ -636,6 +636,7 @@ async function prPng(){if(typeof html2canvas==='undefined')return toast('ต้�
 </script>
 
 <style>
+/* ===== PR / PRS / Shred : blue theme (additive; legacy screens untouched) ===== */
 #pr.pr-a4{background:#f1f6ff!important;color:#183a63!important}
 .pr-a4 .pr-head{background:linear-gradient(110deg,#102c59,#175ba7 65%,#4f9ce1)!important;border-color:#86b7ed!important}
 .pr-a4 .pr-sub{background:#1761a9!important;border-color:#8cbce9!important}
@@ -654,15 +655,36 @@ async function prPng(){if(typeof html2canvas==='undefined')return toast('ต้�
 .sh-status{font-size:12px;color:#4d6888;margin:12px 0}.sh-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .prs-card{background:#fff;border:1px solid #b7d0ed;border-radius:12px;padding:14px;margin-top:12px}.prs-plot{height:290px;position:relative}.prs-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.prs-kpis>div{background:#fff;border:1px solid #bad2eb;padding:14px;border-radius:10px}.prs-kpis strong{display:block;font-size:22px;color:#135394}
 @media(max-width:720px){.prs-kpis{grid-template-columns:1fr 1fr}}
+/* ===== Detailed daily shredding (plan vs actual) ===== */
+.shd-wrap{max-width:1500px;margin:auto;background:#edf5ff;padding:20px;border-radius:16px;color:#153d6f}
+.shd-quick{display:flex;gap:8px;flex-wrap:wrap}
+.shd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.shd-kpi{background:#fff;border:1px solid #a9c8ec;border-top:4px solid #2b7ccc;border-radius:10px;padding:12px;min-width:0}
+.shd-kpi small{display:block;color:#57718d;font-size:12px}.shd-kpi strong{display:block;font-size:22px;color:#123b72;margin-top:4px;overflow-wrap:anywhere}.shd-kpi em{display:block;font-style:normal;font-size:12px;margin-top:3px}
+.shd-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.shd-card{background:#fff;border:1px solid #bdd3ec;border-radius:12px;padding:12px;min-width:0}.shd-card h3{margin:0 0 8px;font-size:15px;color:#173e72}.shd-plot{height:270px;position:relative}
+.shd-scroll{overflow:auto;max-height:68vh;border:1px solid #b2cae6;border-radius:12px;background:#fff}
+.shd-table{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:1560px;width:100%}
+.shd-table th,.shd-table td{padding:7px 9px;border-bottom:1px solid #dce8f6;border-right:1px solid #e5eef9;text-align:right;white-space:nowrap}
+.shd-table thead th{height:31px;box-sizing:border-box;position:sticky;background:#dceaff;color:#123e77;z-index:2;text-align:center}
+.shd-table thead tr:first-child th{top:0;z-index:3}.shd-table thead tr:nth-child(2) th{top:31px}
+.shd-table .g1{background:#1d5fa8;color:#fff}.shd-table .g2{background:#3a86cc;color:#fff}.shd-table .g3{background:#5b9fda;color:#fff}.shd-table .g4{background:#7db4e6;color:#0f3563}.shd-table .g5{background:#9cc7ee;color:#0f3563}
+.shd-table td:first-child,.shd-table th:first-child{position:sticky;left:0;text-align:left;background:#f4f8fe;z-index:1;font-weight:600}
+.shd-table thead th:first-child{z-index:4;background:#1d4f8f;color:#fff}
+.shd-table tr.future td{opacity:.55}.shd-table tr.cur td{background:#fff6d6}.shd-table tr.cur td:first-child{background:#ffeaa6}
+.shd-table tfoot td{position:sticky;bottom:0;background:#e3eefb;font-weight:700;border-top:2px solid #8fb4de;z-index:2}.shd-table tfoot td:first-child{z-index:3}
+.shd-pos{color:#1d8f54;font-weight:600}.shd-neg{color:#d23b3b;font-weight:600}.shd-dim{color:#7a90a8}.shd-warn{color:#b26a00;font-weight:600}
+.shd-note{font-size:12px;color:#4d6888;margin:10px 0 0;line-height:1.55}
+@media(max-width:900px){.shd-kpis{grid-template-columns:1fr 1fr}.shd-charts{grid-template-columns:1fr}}
+@media print{.shd-wrap{padding:6mm;background:#fff}.shd-scroll{max-height:none;overflow:visible}.shd-table{min-width:0;font-size:8px}.shd-table th,.shd-table td{padding:2px 3px}.shd-plot{height:200px}}
 </style>
 <script>
-/* Additive reporting and shredding ledger; no change to legacy stock calculation. */
+/* Additive reporting layer; no change to legacy stock calculation. */
 let SHROWS=[];const SH_CH={};
 function shChart(id,cfg){const el=document.getElementById(id);if(!el||typeof Chart==='undefined')return;if(SH_CH[id])SH_CH[id].destroy();SH_CH[id]=new Chart(el,{...cfg,options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom'}},...cfg.options}})}
 function shDates(a,b,limit=1100){let z=[],t=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');for(let i=0;i<limit&&t<=end;i++,t.setDate(t.getDate()+1))z.push(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'));return z}
 function shNum(v){return Number(v)||0}
 function shRows(a,b){return SHROWS.filter(x=>x.d>=a&&x.d<=b)}
-function shTotals(a,b){const q=shRows(a,b);return{nd:sm(q,'new_daily'),od:sm(q,'old_daily'),nr:sm(q,'new_remaining'),or:sm(q,'old_remaining')}}
 function shLatest(d){return [...SHROWS].filter(x=>x.d<=d).sort((x,y)=>y.d.localeCompare(x.d))[0]}
 function prShredRows(a,d,row){const q=shRows(a,d),last=shLatest(d),has=q.length>0;const n=sm(q,'new_daily'),o=sm(q,'old_daily');const cn=last?shNum(last.new_cumulative):sm(D.day.filter(x=>x.d<=d).map(nS));const co=last?shNum(last.old_cumulative):sm(D.day.filter(x=>x.d<=d).map(oS));return row('ยอดเชรดใบอ้อยใหม่ ประจำวัน',has?n:sm(D.day.filter(x=>x.d>=a&&x.d<=d).map(nS)),has||D.day.some(x=>x.d>=a&&x.d<=d))+row('ยอดเชรดใบอ้อยใหม่ สะสม',cn)+row('ยอดเชรดใบอ้อยเก่า ประจำวัน',has?o:sm(D.day.filter(x=>x.d>=a&&x.d<=d).map(oS)),has||D.day.some(x=>x.d>=a&&x.d<=d))+row('ยอดเชรดใบอ้อยเก่า สะสม',co)+row('ยอดคงเหลือ ประจำวัน',last?shNum(last.new_remaining)+shNum(last.old_remaining):0,!!last)+row('ยอดคงเหลือ สะสม',last?shNum(last.new_remaining)+shNum(last.old_remaining):0,!!last)}
 function prTruckCount(a,b){const q=D.day.filter(x=>x.d>=a&&x.d<=b);if(q.some(x=>x.farm_trips!=null||x.canal_trips!=null))return q.reduce((t,x)=>t+shNum(x.farm_trips)+shNum(x.canal_trips),0);const r=shRows(a,b);return r.some(x=>x.truck_count!=null)?sm(r,'truck_count'):null}
@@ -675,9 +697,97 @@ function shCalc(){const d=$('#shDate').value,prev=SHROWS.filter(x=>x.d<d).sort((
 async function shSave(){const d=$('#shDate').value;if(!d)return;const fields=['shNew','shOld','shNewLeft','shOldLeft'];if(fields.some(k=>$('#'+k).value===''||!Number.isFinite(Number($('#'+k).value))||Number($('#'+k).value)<0)){toast('กรอกยอดประจำวันและคงเหลือให้ครบ โดยไม่ติดลบ',1);return}const t=$('#shTrucks').value;if(t!==''&&(!Number.isInteger(Number(t))||Number(t)<0)){toast('จำนวนคันรถต้องเป็นจำนวนเต็มไม่ติดลบ',1);return}const prev=SHROWS.filter(x=>x.d<d).sort((a,b)=>b.d.localeCompare(a.d))[0];const n=shNum($('#shNew').value),o=shNum($('#shOld').value);const rec={d,new_daily:n,old_daily:o,new_cumulative:(prev?shNum(prev.new_cumulative):0)+n,old_cumulative:(prev?shNum(prev.old_cumulative):0)+o,new_remaining:shNum($('#shNewLeft').value),old_remaining:shNum($('#shOldLeft').value),truck_count:t===''?null:Number(t),note:$('#shNote').value};$('#shSave').disabled=true;try{const {error}=await sb.from('leaf_shred_daily').upsert(rec,{onConflict:'d'});if(error)throw error;await shLoad();toast('บันทึกยอดเชรดแล้ว ✓');shFill()}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}finally{$('#shSave').disabled=false}}
 function prsView(){const end=window.PRS_B||AS||TD(),a=window.PRS_A||end.slice(0,4)+'-01-01';$('#mn').innerHTML=`<div class="sh-wrap"><div class="sh-title"><h2>📊 PRS | วิเคราะห์ใบอ้อยระยะยาว</h2><div>สรุปแนวโน้มรายวัน รายเดือน และสะสม</div></div><div class="sh-controls"><label>ตั้งแต่วันที่<input type="date" id="prsA" value="${a}"></label><label>ถึงวันที่<input type="date" id="prsB" value="${end}"></label><button class="b" id="prsGo">แสดงรายงาน</button><button class="b s" id="prsPrint">พิมพ์ / PDF</button></div><div class="prs-kpis" id="prsKpis"></div><div class="prs-card"><h3>รับเข้าใบอ้อยรายวัน และเส้นเฉลี่ย 7 วัน</h3><div class="prs-plot"><canvas id="prsDaily"></canvas></div></div><div class="prs-card"><h3>รับเข้าและเชรดรายเดือน</h3><div class="prs-plot"><canvas id="prsMonth"></canvas></div></div><div class="prs-card"><h3>รับเข้าสะสมและเชรดสะสม</h3><div class="prs-plot"><canvas id="prsCum"></canvas></div></div><div class="prs-card"><h3>สต๊อกคงเหลือรายเดือน เฟส 1 / เฟส 2</h3><div class="prs-plot"><canvas id="prsStock"></canvas></div></div></div>`;$('#prsGo').onclick=prsDraw;$('#prsPrint').onclick=()=>window.print();prsDraw()}
 function prsDraw(){const a=$('#prsA').value,b=$('#prsB').value;if(!a||!b||a>b){toast('ช่วงวันที่ไม่ถูกต้อง',1);return}window.PRS_A=a;window.PRS_B=b;const ds=shDates(a,b),byDay=new Map(D.day.map(x=>[x.d,x])),daily=ds.map(d=>{const x=byDay.get(d)||{};return{d,i:nIn(x)+oInR(d,d),s:nS(x)+oS(x)}}),tot=k=>daily.reduce((t,x)=>t+x[k],0),groups={};daily.forEach(x=>{const k=x.d.slice(0,7);if(!groups[k])groups[k]={i:0,s:0,last:x.d};groups[k].i+=x.i;groups[k].s+=x.s;groups[k].last=x.d});const months=Object.keys(groups).sort(),labs=months.map(m=>m.slice(5)+'/'+m.slice(0,4));$('#prsKpis').innerHTML=[['รับเข้าในช่วง',tot('i')],['เชรดในช่วง',tot('s')],['คงเหลือเฟส 1',ps(calc(b).L,1).s],['คงเหลือเฟส 2',ps(calc(b).L,2).s]].map(([k,v])=>`<div><small>${k}</small><strong>${fm(v,2)} ตัน</strong></div>`).join('');const avg=daily.map((x,i)=>daily.slice(Math.max(0,i-6),i+1).reduce((t,x)=>t+x.i,0)/Math.min(7,i+1));shChart('prsDaily',{type:'bar',data:{labels:ds.map(d=>d.slice(8)+'/'+d.slice(5,7)),datasets:[{label:'รับเข้าจริง',data:daily.map(x=>x.i),backgroundColor:'#eeb11e'},{type:'line',label:'เฉลี่ย 7 วัน',data:avg,borderColor:'#1b4b89',pointRadius:0}]},options:{scales:{x:{ticks:{autoSkip:true,maxTicksLimit:18}}}}});shChart('prsMonth',{type:'bar',data:{labels:labs,datasets:[{label:'รับเข้า',data:months.map(m=>groups[m].i),backgroundColor:'#edb323'},{label:'เชรด',data:months.map(m=>groups[m].s),backgroundColor:'#3686cc'}]}});let ci=0,cs=0;shChart('prsCum',{type:'line',data:{labels:labs,datasets:[{label:'รับเข้าสะสมในช่วง',data:months.map(m=>ci+=groups[m].i),borderColor:'#d69a00'},{label:'เชรดสะสมในช่วง',data:months.map(m=>cs+=groups[m].s),borderColor:'#2676c0'}]}});shChart('prsStock',{type:'bar',data:{labels:labs,datasets:[{label:'เฟส 1',data:months.map(m=>ps(calc(groups[m].last).L,1).s),backgroundColor:'#377fc1'},{label:'เฟส 2',data:months.map(m=>ps(calc(groups[m].last).L,2).s),backgroundColor:'#91c4ec'}]}})}
-const oldRenderPR=render;render=function(){if(V==='shred'||V==='prs'){document.querySelectorAll('#nv button').forEach(x=>x.classList.toggle('on',x.dataset.v===V));return V==='shred'?shView():prsView()}return oldRenderPR()};
-$('#nv').insertAdjacentHTML('beforeend','<button data-v="shred">⚙️ บันทึกเชรดรายวัน</button><button data-v="prs">📊 PRS ระยะยาว</button>');for(const v of ['shred','prs'])$('#nv [data-v='+v+']').onclick=()=>{V=v;render()};
-const oldLoadSh=load;load=async function(){await oldLoadSh();await shLoad();if(V==='pr'||V==='shred'||V==='prs')render()};
-shLoad().then(()=>{if(V==='pr'||V==='shred'||V==='prs')render()});
+
+/* ===== เชรดใบอ้อยประจำวัน (แผน เทียบ จริง) : read-only view ===== */
+/* Sources: แผน = leaf_plan (นำเข้าจากไฟล์แผนเดิม) | จริง = leaf_shred_daily (ถ้ามี) หรือ leaf_daily | คลองจัน = leaf_move */
+function shdAdd(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function shdBE(d){return d.slice(8)+'/'+d.slice(5,7)+'/'+(+d.slice(0,4)+543)}
+function shdBuild(){
+ const planBy=new Map((D.plan||[]).map(x=>[x.d,x])),dayBy=new Map((D.day||[]).map(x=>[x.d,x])),ledBy=new Map((SHROWS||[]).map(x=>[x.d,x])),mv={};
+ (D.move||[]).forEach(x=>{if(IO(x))mv[x.d]=(mv[x.d]||0)+shNum(x.in_tons)});
+ const keys=[...new Set([...planBy.keys(),...dayBy.keys(),...ledBy.keys()])].filter(Boolean).sort();
+ if(!keys.length)return{rows:[],keys:[]};
+ const all=shDates(keys[0],keys[keys.length-1],1500);
+ let latest='';all.forEach(d=>{if(dayBy.has(d)||ledBy.has(d))latest=d});
+ let cp=0,ca=0;
+ const rows=all.map(d=>{
+  const q=planBy.get(d)||{},y=dayBy.get(d),l=ledBy.get(d),hasA=!!(y||l);
+  let n=null,o=null,src='';
+  if(l){n=shNum(l.new_daily);o=shNum(l.old_daily);src='ledger'}else if(y){n=shNum(y.new_shed);o=shNum(y.old_shed);src='import'}
+  const mismatch=!!(l&&y)&&Math.abs((shNum(l.new_daily)+shNum(l.old_daily))-(shNum(y.new_shed)+shNum(y.old_shed)))>0.5;
+  const ps_=shNum(q.shed_plan),t=hasA?n+o:null;
+  cp+=ps_;if(hasA)ca+=t;
+  return{d,hasPlan:planBy.has(d),hasA,src,mismatch,
+   ps:ps_,pf:shNum(q.farm_plan),pk:Math.max(0,shNum(q.stack_plan)),
+   n,o,t,fa:y?shNum(y.farm_tons):null,
+   ka:(mv[d]!=null)?mv[d]:(hasA?0:null),
+   trips:(y&&(y.farm_trips!=null||y.canal_trips!=null))?shNum(y.farm_trips)+shNum(y.canal_trips):(l&&l.truck_count!=null?shNum(l.truck_count):null),
+   left:l?shNum(l.new_remaining)+shNum(l.old_remaining):null,
+   cumP:cp,cumA:(latest&&d<=latest)?ca:null};
+ });
+ return{rows,keys,latest};
+}
+function shdCell(v,dec=2){return v==null?'<span class="shd-dim">–</span>':fm(v,dec)}
+function shdDiff(a,p,dec=2){if(a==null)return '<span class="shd-dim">–</span>';const x=a-p;return`<span class="${x>=0?'shd-pos':'shd-neg'}">${x>0?'+':''}${fm(x,dec)}</span>`}
+function shdView(){
+ const b=shdBuild();window.SHD_B=b;
+ if(!b.rows.length){$('#mn').innerHTML='<div class="shd-wrap"><div class="sh-title"><h2>📋 เชรดใบอ้อยประจำวัน</h2></div><p>ยังไม่มีข้อมูลแผนหรือข้อมูลเชรดในระบบ</p></div>';return}
+ const first=b.keys[0],lastKey=b.keys[b.keys.length-1],end=window.SHD_E||b.latest||lastKey;
+ let start=window.SHD_S||shdAdd(end,-29);if(start<first)start=first;
+ $('#mn').innerHTML=`<div class="shd-wrap"><div class="sh-title"><h2>📋 เชรดใบอ้อยประจำวัน · แผน เทียบ จริง</h2><div>KTIS-3 · ฤดูการผลิต 2569/70 · เชรด สะสม จัดเก็บจากแปลง และเก็บเข้าคลองจันทร์</div></div>
+ <div class="sh-controls nop"><label>ตั้งแต่วันที่<input type="date" id="shdS" value="${start}"></label><label>ถึงวันที่<input type="date" id="shdE" value="${end}"></label>
+ <div class="shd-quick"><button type="button" class="b s" id="shd7">7 วันล่าสุด</button><button type="button" class="b s" id="shd30">30 วันล่าสุด</button><button type="button" class="b s" id="shdAll">ทั้งฤดู</button></div>
+ <button type="button" class="b" id="shdGo">แสดงรายงาน</button><button type="button" class="b s" id="shdCsv">⬇️ CSV (เปิดใน Excel)</button><button type="button" class="b s" id="shdPrint">🖨️ พิมพ์</button></div>
+ <div class="shd-kpis" id="shdKpis"></div>
+ <div class="shd-charts"><div class="shd-card"><h3>เชรดรายวัน: จริง (ใหม่ + เก่า) เทียบแผน</h3><div class="shd-plot"><canvas id="shdC1"></canvas></div></div><div class="shd-card"><h3>เชรดสะสม: จริง เทียบแผน</h3><div class="shd-plot"><canvas id="shdC2"></canvas></div></div></div>
+ <div class="shd-scroll"><table class="shd-table"><thead>
+ <tr><th rowspan="2">วันที่</th><th colspan="5" class="g1">เชรดใบอ้อย (ตัน)</th><th colspan="3" class="g2">เชรดสะสม (ตัน)</th><th colspan="3" class="g3">จัดเก็บจากแปลงชาวไร่ (ตัน)</th><th colspan="3" class="g4">เก็บเข้าคลองจันทร์ (ตัน)</th><th rowspan="2" class="g5">คันรถ</th><th rowspan="2" class="g5">คงเหลือ<br>ใหม่+เก่า</th><th rowspan="2" class="g5">ตรวจสอบ</th></tr>
+ <tr><th class="g1">แผน</th><th class="g1">ใบใหม่</th><th class="g1">ใบเก่า</th><th class="g1">จริงรวม</th><th class="g1">ผลต่าง</th><th class="g2">แผนสะสม</th><th class="g2">จริงสะสม</th><th class="g2">ผลต่าง</th><th class="g3">แผน</th><th class="g3">จริง</th><th class="g3">ผลต่าง</th><th class="g4">แผน</th><th class="g4">จริง</th><th class="g4">ผลต่าง</th></tr></thead>
+ <tbody id="shdBody"></tbody><tfoot id="shdFoot"></tfoot></table></div>
+ <p class="shd-note">แผน: ตาราง leaf_plan (นำเข้าจากไฟล์แผนจัดเก็บ) · จริง: ยอดที่บันทึกในเมนู “บันทึกเชรดรายวัน” หากวันนั้นยังไม่ได้บันทึกจะใช้ข้อมูลนำเข้า (ใบอ้อยใหม่/เก่า) · แถวสีจางคือวันที่ยังไม่มีข้อมูลจริง · แถวสีเหลืองคือวันที่เลือกในหัวระบบ · ผลต่าง = จริง − แผน</p></div>`;
+ $('#shdGo').onclick=shdDraw;$('#shdS').onchange=shdDraw;$('#shdE').onchange=shdDraw;
+ $('#shd7').onclick=()=>{const e=$('#shdE').value||end;$('#shdS').value=shdAdd(e,-6)<first?first:shdAdd(e,-6);shdDraw()};
+ $('#shd30').onclick=()=>{const e=$('#shdE').value||end;$('#shdS').value=shdAdd(e,-29)<first?first:shdAdd(e,-29);shdDraw()};
+ $('#shdAll').onclick=()=>{$('#shdS').value=first;$('#shdE').value=lastKey;shdDraw()};
+ $('#shdCsv').onclick=shdCsv;$('#shdPrint').onclick=()=>window.print();
+ shdDraw();
+}
+function shdRange(){const b=window.SHD_B;if(!b)return null;const s=$('#shdS').value,e=$('#shdE').value;if(!s||!e||s>e){toast('ช่วงวันที่ไม่ถูกต้อง',1);return null}window.SHD_S=s;window.SHD_E=e;return{s,e,rows:b.rows.filter(r=>r.d>=s&&r.d<=e)}}
+function shdDraw(){
+ const R=shdRange();if(!R)return;const rows=R.rows;
+ const A=rows.filter(r=>r.hasA),sum_=(a,k)=>a.reduce((t,r)=>t+(r[k]||0),0);
+ const act=sum_(A,'t'),planA=sum_(A,'ps'),planAll=sum_(rows,'ps'),pct=planA?act/planA*100:0;
+ const lastR=[...rows].reverse().find(r=>r.cumA!=null),cumTxt=lastR?`${fm(lastR.cumA,2)} / แผน ${fm(lastR.cumP,2)} ตัน`:'ยังไม่มีข้อมูลจริง';
+ const df=act-planA;
+ $('#shdKpis').innerHTML=`<div class="shd-kpi"><small>เชรดจริงในช่วง</small><strong>${fm(act,2)} ตัน</strong><em class="shd-dim">${A.length} วันที่มีข้อมูล</em></div>
+ <div class="shd-kpi"><small>แผนเชรด (เฉพาะวันที่มีข้อมูลจริง)</small><strong>${fm(planA,2)} ตัน</strong><em class="shd-dim">แผนทั้งช่วง ${fm(planAll,2)} ตัน</em></div>
+ <div class="shd-kpi"><small>ผลต่างจากแผน</small><strong class="${df>=0?'shd-pos':'shd-neg'}">${df>0?'+':''}${fm(df,2)} ตัน</strong><em class="shd-dim">บรรลุ ${fm(pct,1)}% ของแผน</em></div>
+ <div class="shd-kpi"><small>เชรดสะสมถึงวันล่าสุดในช่วง</small><strong>${lastR?fm(lastR.cumA,2):'–'}</strong><em class="shd-dim">${cumTxt}</em></div>`;
+ $('#shdBody').innerHTML=rows.map(r=>{
+  const fut=!r.hasA&&r.d>(window.SHD_B.latest||''),cur=r.d===AS,miss=!r.hasA&&!fut&&r.hasPlan;
+  const chk=r.mismatch?'<span class="shd-warn" title="ยอดที่บันทึกในเมนูเชรดรายวัน ไม่ตรงกับข้อมูลนำเข้า (ต่างกันเกิน 0.5 ตัน)">⚠ ไม่ตรงข้อมูลนำเข้า</span>':(miss?'<span class="shd-dim">ไม่มีข้อมูล</span>':(r.hasA?`<span class="shd-dim">${r.src==='ledger'?'บันทึกเอง':'นำเข้า'}</span>`:''));
+  return`<tr class="${fut?'future':''} ${cur?'cur':''}"><td>${shdBE(r.d)}</td><td>${r.hasPlan?fm(r.ps,2):'<span class="shd-dim">–</span>'}</td><td>${shdCell(r.n)}</td><td>${shdCell(r.o)}</td><td><b>${shdCell(r.t)}</b></td><td>${shdDiff(r.t,r.ps)}</td>
+  <td>${r.hasPlan?fm(r.cumP,2):'<span class="shd-dim">–</span>'}</td><td>${shdCell(r.cumA)}</td><td>${shdDiff(r.cumA,r.cumP)}</td>
+  <td>${r.hasPlan?fm(r.pf,2):'<span class="shd-dim">–</span>'}</td><td>${shdCell(r.fa)}</td><td>${shdDiff(r.fa,r.pf)}</td>
+  <td>${r.hasPlan?fm(r.pk,2):'<span class="shd-dim">–</span>'}</td><td>${shdCell(r.ka)}</td><td>${shdDiff(r.ka,r.pk)}</td>
+  <td>${r.trips==null?'<span class="shd-dim">–</span>':fm(r.trips,0)}</td><td>${shdCell(r.left)}</td><td style="text-align:left">${chk}</td></tr>`}).join('')||'<tr><td colspan="18" class="shd-dim" style="text-align:center;padding:18px">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>';
+ const FA=A.filter(r=>r.fa!=null),KA=A.filter(r=>r.ka!=null);
+ $('#shdFoot').innerHTML=`<tr><td>รวมช่วง</td><td>${fm(planAll,2)}</td><td>${fm(sum_(A,'n'),2)}</td><td>${fm(sum_(A,'o'),2)}</td><td>${fm(act,2)}</td><td>${shdDiff(act,planA)}</td><td></td><td></td><td></td><td>${fm(sum_(rows,'pf'),2)}</td><td>${fm(sum_(FA,'fa'),2)}</td><td>${shdDiff(sum_(FA,'fa'),sum_(FA,'pf'))}</td><td>${fm(sum_(rows,'pk'),2)}</td><td>${fm(sum_(KA,'ka'),2)}</td><td>${shdDiff(sum_(KA,'ka'),sum_(KA,'pk'))}</td><td>${fm(sum_(A,'trips'),0)}</td><td></td><td></td></tr>`;
+ const lb=rows.map(r=>r.d.slice(8)+'/'+r.d.slice(5,7));
+ shChart('shdC1',{type:'bar',data:{labels:lb,datasets:[{label:'เชรดใบใหม่',data:rows.map(r=>r.n),backgroundColor:'#3a86cc',stack:'a'},{label:'เชรดใบเก่า',data:rows.map(r=>r.o),backgroundColor:'#9cc7ee',stack:'a'},{type:'line',label:'แผนเชรด',data:rows.map(r=>r.hasPlan?r.ps:null),borderColor:'#e0a21b',borderDash:[6,4],pointRadius:0,borderWidth:2,stepped:true}]},options:{scales:{x:{stacked:true,ticks:{autoSkip:true,maxTicksLimit:14}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'ตัน/วัน'}}}}});
+ shChart('shdC2',{type:'line',data:{labels:lb,datasets:[{label:'แผนสะสม',data:rows.map(r=>r.hasPlan?r.cumP:null),borderColor:'#e0a21b',borderDash:[6,4],pointRadius:0,borderWidth:2},{label:'จริงสะสม',data:rows.map(r=>r.cumA),borderColor:'#1d5fa8',backgroundColor:'#1d5fa833',fill:true,pointRadius:0,tension:.15,borderWidth:2}]},options:{scales:{x:{ticks:{autoSkip:true,maxTicksLimit:14}},y:{beginAtZero:true,title:{display:true,text:'ตัน'}}}}});
+}
+function shdCsv(){
+ const R=shdRange();if(!R)return;const q=v=>v==null?'':(typeof v==='number'?String(Math.round(v*100)/100):'"'+String(v).replace(/"/g,'""')+'"');
+ const head=['วันที่','แผนเชรด','เชรดใบใหม่','เชรดใบเก่า','เชรดจริงรวม','ผลต่างเชรด','แผนเชรดสะสม','เชรดจริงสะสม','ผลต่างสะสม','แผนจัดเก็บจากแปลง','จัดเก็บจากแปลงจริง','ผลต่างแปลง','แผนเก็บคลองจัน','เก็บคลองจันจริง','ผลต่างคลองจัน','จำนวนคันรถ','คงเหลือใหม่+เก่า','แหล่งข้อมูลจริง'];
+ const lines=[head.map(q).join(',')].concat(R.rows.map(r=>[shdBE(r.d),r.hasPlan?r.ps:null,r.n,r.o,r.t,r.t==null?null:r.t-r.ps,r.hasPlan?r.cumP:null,r.cumA,r.cumA==null?null:r.cumA-r.cumP,r.hasPlan?r.pf:null,r.fa,r.fa==null?null:r.fa-r.pf,r.hasPlan?r.pk:null,r.ka,r.ka==null?null:r.ka-r.pk,r.trips,r.left,r.src==='ledger'?'บันทึกเอง':(r.src==='import'?'นำเข้า':'')].map(q).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`KTIS3_เชรดรายวัน_${R.s}_${R.e}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('สร้างไฟล์ CSV แล้ว ✓');
+}
+
+const oldRenderPR=render;render=function(){if(V==='shdet'||V==='shred'||V==='prs'){document.querySelectorAll('#nv button').forEach(x=>x.classList.toggle('on',x.dataset.v===V));return V==='shdet'?shdView():V==='shred'?shView():prsView()}return oldRenderPR()};
+$('#nv').insertAdjacentHTML('beforeend','<button data-v="shdet">📋 เชรดใบอ้อยประจำวัน</button><button data-v="shred">⚙️ บันทึกเชรดรายวัน</button><button data-v="prs">📊 PRS ระยะยาว</button>');
+for(const v of ['shdet','shred','prs'])$('#nv [data-v='+v+']').onclick=()=>{V=v;render()};
+const oldLoadSh=load;load=async function(){await oldLoadSh();await shLoad();if(V==='pr'||V==='shdet'||V==='shred'||V==='prs')render()};
+shLoad().then(()=>{if(V==='pr'||V==='shdet'||V==='shred'||V==='prs')render()});
 </script>
 </body></html>
