@@ -837,4 +837,52 @@ if(typeof prv==='function'){const prev=prv;prv=function(){prev();refresh()};}
 if(typeof dash==='function'){const prev=dash;dash=function(){prev();document.getElementById('ktis-bridge')?.remove();document.getElementById('ktis-reconcile')?.remove();};}
 })();
 
+</script><style>
+
+/* PR A4 automatic fit: preserve all sections, both graphs, and interactive cards */
+#pr.pr-a4{box-sizing:border-box!important}
+#pr.pr-a4 .pr-content{min-height:0!important;flex:1 1 auto!important;position:relative;overflow:visible!important}
+#pr.pr-a4 .pr-head{margin-top:5mm!important;margin-bottom:2mm!important;padding:7px 12px!important}
+#pr.pr-a4 .pr-head h1{font-size:21px!important;line-height:1.25!important}
+#pr.pr-a4 .pr-sub{margin-bottom:2mm!important;padding:3px 18px!important;font-size:11px!important}
+#pr.pr-a4 .pr-section{margin-bottom:2.5mm!important}
+#pr.pr-a4 .pr-section h2{font-size:13px!important;margin-bottom:3px!important}
+#pr.pr-a4 .pr-grid{gap:7px!important}
+#pr.pr-a4 .pr-box header{padding:5px 9px!important;font-size:12px!important}
+#pr.pr-a4 .pr-rows{padding:5px 8px!important}
+#pr.pr-a4 .pr-row{padding:2px 0!important;font-size:10px!important}
+#pr.pr-a4 .pr-row b{font-size:11px!important}
+#pr.pr-a4 .pr-combined{height:185px!important;min-height:185px!important}
+#pr.pr-a4 .pr-trend-box{height:145px!important}
+#pr.pr-a4 .pr-note,#pr.pr-a4 .pr-trend-note{margin-top:2px!important;font-size:9px!important}
+#pr.pr-a4 .pr-summary{padding:7px!important;gap:3px!important}
+#pr.pr-a4 .pr-sumitem{padding:4px!important}
+#pr.pr-a4 .pr-sumitem small{font-size:9px!important}
+#pr.pr-a4 .pr-sumitem b{font-size:13px!important}
+#pr.pr-a4 .pr-foot{padding:6px 11mm!important;flex-shrink:0!important}
+@media print{#pr.pr-a4{width:210mm!important;height:297mm!important;min-height:297mm!important;overflow:hidden!important}}
+
+</style><script>
+
+/* Keep the full PR inside one A4 page, including summary. */
+(function(){
+let token=0;
+function fitPR(){const root=document.querySelector('#pr.pr-a4');if(!root)return;const content=root.querySelector('.pr-content');if(!content)return;
+content.style.transform='none';content.style.width='100%';content.style.height='auto';content.style.flex='1 1 auto';
+const head=root.querySelector('.pr-head'),sub=root.querySelector('.pr-sub'),foot=root.querySelector('.pr-foot');
+const h=root.clientHeight-(head?.getBoundingClientRect().height||0)-(sub?.getBoundingClientRect().height||0)-(foot?.getBoundingClientRect().height||0)-10;
+const full=content.scrollHeight;
+if(h<=0||full<=0)return;
+const ratio=Math.min(1,h/full);
+content.style.transformOrigin='top left';content.style.transform=`scale(${ratio})`;
+content.style.width=`${100/ratio}%`;
+content.style.height=`${h}px`;content.style.flex=`0 0 ${h}px`;
+content.dataset.fitRatio=ratio.toFixed(3);
+}
+function schedule(){cancelAnimationFrame(token);token=requestAnimationFrame(()=>{fitPR();setTimeout(fitPR,180)})}
+if(typeof prDraw==='function'){const old=prDraw;prDraw=function(){old();schedule()}}
+if(typeof prv==='function'){const old=prv;prv=function(){old();schedule()}}
+window.addEventListener('beforeprint',fitPR);
+})();
+
 </script></body></html>
