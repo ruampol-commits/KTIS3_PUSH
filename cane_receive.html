@@ -209,8 +209,31 @@ async function impZone(a,name){const H=a[0].map(h=>String(h).replace(/\s/g,'').r
 if(daily){for(const r of a.slice(1)){if(typeof r[0]!='number')continue;let d=iso(r[0]);if(d<'2000')d=(+d.slice(0,4)+57)+d.slice(4);for(const z of ['A','B','C','D','E']){const g=k=>{const v=r[H.indexOf(k+z)];return v===''||v==null?null:+v};const cumcol=H.findIndex(h=>h===('นนสะสม'+z)||h===('น้ำหนักสะสม'+z)||h===('นนสะสม'+z).replace(/\s/g,''));const rawcum=cumcol>=0?r[cumcol]:null;if(g('น้ำหนักอ้อย')!=null)rows.push({d,zone:z,tons:g('น้ำหนักอ้อย'),cum_tons:rawcum===''||rawcum==null?null:Number(rawcum),ccs:g('CCS'),pol:g('POL'),purity:g('PURITY')})}}}
 else if(bz>=0){rows=a.slice(1).map(r=>({kind:'bordr',code:String(r[bz]).trim(),zone:String(r[zi]).replace('โซน','').trim()})).filter(x=>x.code&&x.zone)}
 else{const col=[['truck','ทะเบียน'],['farmer','รหัสชาวไร่'],['group','กลุ่ม']].find(x=>H.includes(x[1]));if(!col)throw new Error('ต้องมีคอลัมน์ ทะเบียน รหัสชาวไร่ หรือ กลุ่ม');const m=new Map;a.slice(1).forEach(r=>{const code=String(r[H.indexOf(col[1])]).trim(),zone=String(r[zi]).trim();code&&zone&&m.set(code,{kind:col[0],code,zone,owner:String(r[H.indexOf('ชื่อ')]??'')||null})});rows=[...m.values()]}
-$('#pv').innerHTML=`<p>${daily?'สรุปโซนรายวัน':'ผูกโซน'} ${rows.length} รายการ</p><button class="p" id="sv">บันทึกเข้าระบบ</button>`;
-$('#sv').onclick=async()=>{try{ck(await sb.rpc(daily?'cane_zone_daily_save':'cane_zone_map_save',daily?{p_rows:rows,p_file:name}:{p_rows:rows}));await zones();V='dash';render()}catch(x){alert(x.message)}};return true}
+// Gate: validate every Excel zone/date before enabling database write.
+let zoneErrors=[];
+if(daily){
+ const dates=new Set(),keys=new Set();
+ const expected=(a.slice(1).filter(r=>typeof r[0]==='number')).length;
+ for(const r of rows){
+  const key=r.d+'|'+r.zone;
+  if(keys.has(key))zoneErrors.push('ซ้ำ '+key);keys.add(key);dates.add(r.d);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.d))zoneErrors.push('วันที่ผิด '+key);
+  if(!Number.isFinite(r.tons)||r.tons<0)zoneErrors.push('น้ำหนักรายวันไม่ถูกต้อง '+key);
+  if(r.cum_tons===null||!Number.isFinite(r.cum_tons)||r.cum_tons<0)zoneErrors.push('นน.สะสมไม่ครบ '+key);
+ }
+ if(!expected||rows.length!==expected*5)zoneErrors.push('จำนวนรายการไม่ครบ 5 โซนต่อวัน');
+ for(const d of dates)for(const z of ZN)if(!keys.has(d+'|'+z))zoneErrors.push('ขาดโซน '+d+' '+z);
+ for(const z of ZN){let prev=null;for(const r of rows.filter(x=>x.zone===z).sort((a,b)=>a.d.localeCompare(b.d))){if(prev!==null&&r.cum_tons+0.01<prev)zoneErrors.push('ยอดสะสมลดลง '+r.d+' '+z);prev=r.cum_tons}}
+}
+$('#pv').innerHTML=`<p>${daily?'สรุปโซนรายวัน':'ผูกโซน'} ${rows.length} รายการ</p>${zoneErrors.length?`<p style="color:#b91c1c">ไม่ผ่านการตรวจสอบ ${zoneErrors.length} จุด: ${zoneErrors.slice(0,15).join(' / ')}</p>`:'<p style="color:#15803d">ตรวจสอบความครบถ้วนเบื้องต้นผ่าน</p>'}<button class="p" id="sv"> บันทึกเข้าระบบ</button>`;
+$('#sv').disabled=zoneErrors.length>0;
+$('#sv').onclick=async()=>{if(zoneErrors.length){alert('ข้อมูลไม่ครบ ไม่อนุญาตให้บันทึก');return}const btn=$('#sv');btn.disabled=true;try{
+ if(daily){const probe=await sb.from('cane_zone_daily').select('cum_tons').limit(1);if(probe.error)throw new Error('ฐานข้อมูลยังไม่รองรับคอลัมน์ cum_tons: กรุณาปรับตารางและฟังก์ชัน cane_zone_daily_save ก่อนนำเข้า');}
+ ck(await sb.rpc(daily?'cane_zone_daily_save':'cane_zone_map_save',daily?{p_rows:rows,p_file:name}:{p_rows:rows}));
+ await zones();
+ if(daily){const missing=rows.filter(r=>{const db=ZD.find(x=>x.d===r.d&&x.zone===r.zone);return !db||Math.abs(Number(db.tons)-r.tons)>0.011||db.cum_tons==null||Math.abs(Number(db.cum_tons)-r.cum_tons)>0.011});if(missing.length)throw new Error('บันทึกแล้วแต่ตรวจกลับไม่ตรง '+missing.length+' รายการ กรุณาตรวจสอบ RPC/ฐานข้อมูลก่อนใช้งาน PR');}
+ V='dash';render();
+ }catch(x){alert(x.message);btn.disabled=false}};return true}
 function parse(a){const H=(a[0]||[]).map(h=>String(h).trim().toLowerCase()),kind=H.includes('fdate')?'chem':H.includes('work_date')?'daily':'weigh',dk={chem:'fdate',daily:'work_date',weigh:'weigh_date'}[kind],id=kind=='chem'?'queue':'weigh_docc',miss=[...(kind=='chem'?['queue','ccs','purity']:NEED),dk].filter(k=>!H.includes(k));if(miss.length)throw new Error('ไม่พบคอลัมน์ '+miss.join(', '));
 const rows=a.slice(1).filter(r=>r.some(v=>v!=='')).map(r=>Object.fromEntries(H.map((h,i)=>{const v=r[i]??'';return[h,v===''?null:DATE.includes(h)?iso(v):v]})));
 if(!rows.length)throw new Error('ไฟล์ไม่มีรายการ');
