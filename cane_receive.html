@@ -335,6 +335,20 @@ const zLabels={id:'zl',afterDatasetsDraw(c){if(c.data.labels.length>14)return;co
 c.data.datasets.forEach((s,i)=>{if(s.type=='line')return;c.getDatasetMeta(i).data.forEach((p,j)=>{const v=s.data[j];if(v)g.fillText(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v),p.x,p.y-3)})});g.restore()}};
 const zOpt=legend=>({animation:false,responsive:true,maintainAspectRatio:false,layout:{padding:{top:12}},plugins:{legend:{display:legend,labels:{boxWidth:12}}},scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{beginAtZero:true,ticks:{font:{size:9}}}}});
 
+const ZT=['#f59e0b','#db2777','#0891b2','#ca8a04','#1d4ed8','#dc2626'];
+const zk=v=>Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':String(Math.round(v));
+function zPill(g,x,y,lines,color){g.font='700 10px Prompt';const w=Math.max(...lines.map(t=>g.measureText(t).width))+10,h=lines.length*13+4;
+g.fillStyle='#fff';g.strokeStyle=color;g.lineWidth=1.5;g.beginPath();g.rect(x-w/2,y-h-6,w,h);g.fill();g.stroke();
+g.fillStyle=color;g.beginPath();g.moveTo(x-5,y-6);g.lineTo(x+5,y-6);g.lineTo(x,y);g.fill();g.textAlign='center';g.textBaseline='middle';lines.forEach((t,i)=>g.fillText(t,x,y-h+2+i*13))}
+const zBig={id:'zb',afterDatasetsDraw(c){const g=c.ctx,a=c.data.datasets[1].data,t=c.data.datasets[0].data;g.save();
+a.forEach((v,j)=>{const bar=c.getDatasetMeta(1).data[j],pt=c.getDatasetMeta(0).data[j];if(v==null)return;
+g.font='700 11px Prompt';g.textAlign='center';g.textBaseline='bottom';const inside=c.chartArea.bottom-bar.y>24;g.fillStyle=inside?'#fff':'#14532d';g.fillText(zk(v),bar.x,inside?c.chartArea.bottom-4:bar.y-2);
+const d=v-t[j];zPill(g,bar.x,Math.min(bar.y,pt.y)-5,t[j]?['เป้า '+zk(t[j]),d>=0?'✓ ถึงเป้า +'+zk(d):'▼ ขาด '+zk(-d)]:['ไม่มีเป้า'],!t[j]?'#64748b':d>=0?'#15803d':'#b91c1c')});g.restore()}};
+const zDay={id:'zday',afterDatasetsDraw(c){const g=c.ctx,t=c.data.datasets[0].data,a=c.data.datasets[1].data,n=a.length;g.save();g.textAlign='center';
+a.forEach((v,j)=>{const bar=c.getDatasetMeta(1).data[j],pt=c.getDatasetMeta(0).data[j],ok=v>=t[j];
+if(n<=14&&v){g.font='700 9px Prompt';g.textBaseline='bottom';g.fillStyle='#14532d';g.fillText(zk(v),bar.x,Math.min(bar.y,t[j]?pt.y:bar.y)-4)}
+if(t[j]){const y=c.chartArea.bottom-8;g.fillStyle=ok?'#15803d':'#b91c1c';g.beginPath();g.arc(bar.x,y,Math.min(6,bar.width/2+1),0,7);g.fill();g.fillStyle='#fff';g.font='700 8px sans-serif';g.textBaseline='middle';g.fillText(ok?'✓':'✗',bar.x,y)}});
+const last=c.getDatasetMeta(0).data[n-1];if(t[n-1]){g.font='700 10px Prompt';g.textAlign='right';g.textBaseline='bottom';g.fillStyle=c.data.datasets[0].borderColor;g.fillText('เป้า/วัน '+zk(t[n-1]),c.chartArea.right,c.chartArea.top-10)}g.restore()}};
 function zSheet(wide){const ds=zdates();if(!ds.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลแยกโซน กรุณานำเข้าไฟล์ก่อน</div>';return}
 $('#m').innerHTML=`<p class="np"><label>วันที่ <select id="zd">${ds.map(d=>`<option value="${d}">${th(d)}</option>`).join('')}</select></label> <input id="zn" size="40" placeholder="สาเหตุ / หมายเหตุ (ถ้ามี)"> <button class="p" id="zpng">📷 ออกใบ PR .png</button> <button id="zpr">พิมพ์ / PDF</button></p><div class="prw"><div id="sh" ${wide?'style="width:auto;max-width:1150px;min-height:0"':''}></div></div>`;
 $('#zd').value=ds[ds.length-1];
@@ -347,11 +361,14 @@ $('#sh').innerHTML=`<div class="ph"><h1>🌱 รายงานการรั�
 <div class="three">${box('เป้าประจำวัน',f(pd),'ตัน')}${box('ผลต่างประจำวัน',diff(dt,pd),'ตัน')}${box('ผลต่างสะสม',diff(cum,pc),'ตัน')}</div>
 ${note?`<div class="why">สาเหตุ : ${esc(note)}</div>`:''}
 <h3>สรุปแยกโซน (ตัน)</h3>${table(['โซน','ประจำวัน','เป้าวัน','สะสม','เป้าสะสม','ผลต่างสะสม','% แผน'],a.map(r=>tr([r.z,f(r.daily),f(r.pd),opt(r.cum),f(r.pc),diff(r.cum,r.pc),pct(r.cum,r.pc)])).join('')+tr(['รวม',f(dt),f(pd),opt(cum),f(pc),diff(cum,pc),pct(cum,pc)],'s'))}
-<h3>ยอดสะสมเทียบเป้าหมาย</h3><div class="ch"><canvas id="zc"></canvas></div>
-<h3>อ้อยรายวันเทียบเป้าหมาย (เส้นประแดง)</h3><div style="display:grid;gap:6px;grid-template-columns:repeat(${wide&&innerWidth<760?1:wide?2:3},minmax(0,1fr))">${names.map((z,i)=>`<div style="background:#ffffffd9;border:2px solid ${ZC[i]||'#0b4a27'};border-radius:10px;padding:4px;min-width:0"><b style="color:${ZC[i]||'#0b4a27'};font-size:12px">${z=='รวม'?'รวมทุกโซน':'โซน '+z}</b><div style="position:relative;height:${wide?220:130}px"><canvas id="zm${i}"></canvas></div></div>`).join('')}</div>`;
-CH.push(new Chart($('#zc'),{type:'bar',data:{labels:a.map(r=>'โซน '+r.z),datasets:[{label:'ทำได้สะสม',data:a.map(r=>r.cum),backgroundColor:ZC,borderRadius:6},{label:'เป้าสะสม',data:a.map(r=>r.pc),backgroundColor:'#eab30866',borderColor:'#ca8a04',borderWidth:1,borderRadius:6}]},options:zOpt(true),plugins:[zLabels]}));
+<h3>ยอดสะสมเทียบเป้าหมาย</h3><div class="ch" style="height:300px"><canvas id="zc"></canvas></div>
+<h3>อ้อยรายวันเทียบเป้าต่อวัน (เส้น = เป้า · ✓ ถึงเป้า · ✗ ไม่ถึง)</h3><div style="display:grid;gap:6px;grid-template-columns:repeat(${wide&&innerWidth<760?1:wide?2:3},minmax(0,1fr))">${names.map((z,i)=>`<div style="background:#ffffffd9;border:2px solid ${ZC[i]||'#0b4a27'};border-radius:10px;padding:4px;min-width:0"><b style="color:${ZC[i]||'#0b4a27'};font-size:12px">${z=='รวม'?'รวมทุกโซน':'โซน '+z}</b><div id="zs${i}" style="font-size:11px;font-weight:600"></div><div style="position:relative;height:${wide?240:150}px"><canvas id="zm${i}"></canvas></div></div>`).join('')}</div>`;
+const bo=zOpt(true);bo.layout.padding.top=50;bo.plugins.legend.labels.usePointStyle=true;
+CH.push(new Chart($('#zc'),{type:'bar',data:{labels:a.map(r=>'โซน '+r.z),datasets:[{type:'line',label:'เป้าสะสม (เส้น)',data:a.map(r=>r.pc),borderColor:'#f59e0b',borderWidth:3,pointRadius:7,pointStyle:'rectRot',pointBackgroundColor:ZT,pointBorderColor:'#fff',pointBorderWidth:2,segment:{borderColor:x=>ZT[x.p1DataIndex]}},{label:'ทำได้สะสม',data:a.map(r=>r.cum),backgroundColor:ZC,borderRadius:6}]},options:bo,plugins:[zBig]}));
 names.forEach((z,i)=>{const sumz=(d,fn)=>z=='รวม'?ZN.reduce((n,y)=>n+fn(d,y),0):fn(d,z);
-CH.push(new Chart($('#zm'+i),{type:'bar',data:{labels:show.map(d=>th(d).slice(0,5)),datasets:[{type:'line',label:'เป้า',data:show.map(d=>sumz(d,zplan)),borderColor:'#dc2626',borderDash:[6,4],borderWidth:2,pointRadius:0},{label:'จริง',data:show.map(d=>sumz(d,zday)),backgroundColor:ZC[i]||'#0b4a27',borderRadius:4}]},options:zOpt(false),plugins:[zLabels]}))})};
+CH.push(new Chart($('#zm'+i),{type:'bar',data:{labels:show.map(d=>th(d).slice(0,5)),datasets:[{type:'line',label:'เป้า',data:show.map(d=>sumz(d,zplan)),borderColor:ZT[i],backgroundColor:ZT[i],borderWidth:3,pointRadius:3,pointBackgroundColor:'#fff',pointBorderWidth:2},{label:'จริง',data:show.map(d=>sumz(d,zday)),backgroundColor:ZC[i]||'#0b4a27',borderRadius:4}]},options:((o)=>(o.layout.padding.top=26,o))(zOpt(false)),plugins:[zDay]}));
+const hit=days.filter(d=>sumz(d,zplan)>0),ok=hit.filter(d=>sumz(d,zday)>=sumz(d,zplan)).length,t=sumz(b,zplan),x=sumz(b,zday)-t;
+$('#zs'+i).innerHTML=hit.length?`ถึงเป้า ${ok}/${hit.length} วัน · <span class="${x>=0?'ok':'bad'}">${t?(x>=0?'✓ วันนี้เกิน +':'✗ วันนี้ขาด ')+f(Math.abs(x),0):'วันนี้ไม่มีเป้า'}</span>`:'ไม่มีเป้า'})};
 $('#zd').onchange=$('#zn').onchange=draw;draw();
 $('#zpng').onclick=async()=>{await document.fonts.ready;const c=await html2canvas($('#sh'),{scale:2,backgroundColor:'#ffffff'}),l=document.createElement('a');l.download='PR_แยกโซน_'+$('#zd').value+'.png';l.href=c.toDataURL('image/png');l.click()};
 $('#zpr').onclick=()=>{const e=$('#sh'),old=e.style.cssText,st=document.createElement('style');st.textContent='@page{size:A4;margin:0}';document.head.append(st);document.body.classList.add('prp');e.style.width='794px';e.style.zoom=Math.min(1,1120/e.scrollHeight);
