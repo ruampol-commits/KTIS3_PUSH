@@ -601,6 +601,7 @@ function prv(){
  const d=window.PR_DAY||AS||TD();
  $('#mn').innerHTML=`<h2 class="nop">📄 ใบ PR รายงานใบอ้อย KTIS-3 (A4)</h2><div class="c nop" id="prc"><div class="fr"><label>ตั้งแต่วันที่<input type="date" id="prstart" value="${window.PR_START||d}"></label><label>ถึงวันที่<input type="date" id="prdate" value="${d}"></label><button type="button" class="b s" id="prtoday">วันที่ข้อมูลล่าสุด</button><span class="mu">ยอดประจำวันและยอดสะสมจะคำนวณถึงวันที่เลือก</span></div><p style="margin:12px 0 0"><button type="button" class="b" id="prpng">📥 บันทึก PNG</button> <button type="button" class="b s" id="prpr">🖨 พิมพ์ / บันทึก PDF ขนาด A4</button></p></div><div class="prw"><div id="pr" class="pr-a4"></div></div>`;
  $('#prstart').addEventListener('change',prDraw);$('#prdate').addEventListener('input',prDraw);$('#prdate').addEventListener('change',prDraw);
+ $('#prc').insertAdjacentHTML('beforeend','<p class="mu" style="margin:8px 0 0">✏️ คลิกตัวเลขในใบ PR เพื่อแก้ไขเฉพาะรายงาน (ไม่เปลี่ยนข้อมูลระบบ) กด Enter เพื่อยืนยัน</p>');
  $('#prtoday').onclick=()=>{$('#prdate').value=AS||TD();$('#prstart').value=AS||TD();prDraw()};$('#prpng').onclick=prPng;$('#prpr').onclick=()=>window.print();prDraw();
 }
 function prDraw(){
@@ -613,7 +614,7 @@ function prDraw(){
  const fmt=v=>fm(Number(v)||0,2),value=(v,known=true)=>known?fmt(v)+' ตัน':'–',
  row=(label,v,known=true)=>`<div class="pr-row"><span>• ${label}</span><b>${value(v,known)}</b></div>`,
  box=(title,body,strong=false)=>`<div class="pr-box"><header class="${strong?'strong':''}">${title}</header><div class="pr-rows">${body}</div></div>`,
- totalStock=phases.reduce((a,x)=>a+x.stock,0),hasStock=phases.some(x=>x.configured),
+ totalStock=nLeft(d)+stk(d),hasStock=D.day.some(x=>x.d<=d)||D.lots.length>0,
  dateText=a===d?fd(d):fd(a)+" ถึง "+fd(d),exists=has||D.out.some(x=>x.d>=a&&x.d<=d)||D.move.some(x=>x.d>=a&&x.d<=d);
  $('#pr').innerHTML=`<div class="pr-head"><small>KTIS-3 | บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3</small><h1>รายงานใบอ้อย ช่วงวันที่ ${dateText}</h1></div><div class="pr-sub">สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย</div><div class="pr-content">
  ${!exists?'<div class="pr-empty">ไม่พบรายการเคลื่อนไหวในวันที่เลือก ข้อมูลรายวันแสดงเป็นขีด และยอดสะสม/คงเหลือคำนวณจากข้อมูลถึงวันดังกล่าว</div>':''}
@@ -628,8 +629,23 @@ function prDraw(){
  <div class="pr-sumitem"><small>🚚 รวมใบอ้อยรับเข้าสะสม</small><b>${value(inCum)}</b></div>
  <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,has)}</b></div>
  <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value(shredCum)}</b></div>
- <div class="pr-sumitem pr-full"><small>🏡 คงเหลือลานสต๊อกคลองจันทร์ เฟส 1 + เฟส 2</small><b>${value(totalStock,hasStock)}</b></div>
+ <div class="pr-sumitem pr-full"><small>🏡 คงเหลือสต๊อกคลองจันทร์ ใบอ้อยใหม่ + ใบอ้อยเก่า</small><b>${value(totalStock,hasStock)}</b></div>
  </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
+ // PR-only manual display overrides. Never modify D, calculations, or other screens.
+ window.PR_DISPLAY_EDITS=window.PR_DISPLAY_EDITS||{};
+ const editScope=a+'|'+d;
+ document.querySelectorAll('#pr .pr-row b, #pr .pr-sumitem b').forEach((el,i)=>{
+   const key=editScope+'|'+i;
+   if(Object.prototype.hasOwnProperty.call(window.PR_DISPLAY_EDITS,key)) el.textContent=window.PR_DISPLAY_EDITS[key];
+   el.contentEditable='true';el.spellcheck=false;el.title='คลิกเพื่อแก้ตัวเลขเฉพาะใบ PR';
+   el.style.cssText+=';cursor:text;outline-offset:2px;border-bottom:1px dashed #1976d2;min-width:45px';
+   el.addEventListener('blur',()=>{
+     const text=el.textContent.trim();
+     if(text)window.PR_DISPLAY_EDITS[key]=text;
+     else {delete window.PR_DISPLAY_EDITS[key];prDraw();}
+   });
+   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}});
+ });
  prCombinedChart(a,d);
 }
 async function prPng(){if(typeof html2canvas==='undefined')return toast('ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก PNG',1);try{const c=await html2canvas($('#pr'),{scale:2,backgroundColor:'#f8fbf6',useCORS:true,logging:false});c.toBlob(blob=>{if(!blob)return toast('สร้างรูปไม่สำเร็จ',1);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`KTIS3_PR_${window.PR_DAY}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('บันทึกใบ PR แล้ว ✓')})}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}}
