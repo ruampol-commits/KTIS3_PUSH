@@ -602,6 +602,21 @@ function prv(){
  $('#mn').innerHTML=`<h2 class="nop">📄 ใบ PR รายงานใบอ้อย KTIS-3 (A4)</h2><div class="c nop" id="prc"><div class="fr"><label>ตั้งแต่วันที่<input type="date" id="prstart" value="${window.PR_START||d}"></label><label>ถึงวันที่<input type="date" id="prdate" value="${d}"></label><button type="button" class="b s" id="prtoday">วันที่ข้อมูลล่าสุด</button><span class="mu">ยอดประจำวันและยอดสะสมจะคำนวณถึงวันที่เลือก</span></div><p style="margin:12px 0 0"><button type="button" class="b" id="prpng">📥 บันทึก PNG</button> <button type="button" class="b s" id="prpr">🖨 พิมพ์ / บันทึก PDF ขนาด A4</button></p></div><div class="prw"><div id="pr" class="pr-a4"></div></div>`;
  $('#prstart').addEventListener('change',prDraw);$('#prdate').addEventListener('input',prDraw);$('#prdate').addEventListener('change',prDraw);
  $('#prc').insertAdjacentHTML('beforeend','<p class="mu" style="margin:8px 0 0">✏️ คลิกตัวเลขในใบ PR เพื่อแก้ไขเฉพาะรายงาน (ไม่เปลี่ยนข้อมูลระบบ) กด Enter เพื่อยืนยัน</p>');
+ $('#prc').insertAdjacentHTML('beforeend','<p style="margin:8px 0"><button type="button" class="b" id="prEditOpen">✏️ แก้ไขตัวเลขใบ PR</button></p><div id="prEditPanel" style="display:none;background:#fff;border:1px solid #a8c8e8;border-radius:10px;padding:12px;max-height:380px;overflow:auto"></div>');
+ $('#prEditOpen').onclick=()=>{
+   const panel=$('#prEditPanel');panel.style.display='block';panel.replaceChildren();
+   const title=document.createElement('b');title.textContent='แก้ไขตัวเลขที่แสดงในใบ PR เท่านั้น';panel.append(title);
+   const scope=($('#prstart').value||'')+'|'+($('#prdate').value||'');
+   document.querySelectorAll('#pr .pr-row b, #pr .pr-sumitem b').forEach((el,i)=>{
+     const parent=el.closest('.pr-row,.pr-sumitem'),label=parent?.querySelector('span,small')?.textContent?.trim()||('รายการ '+(i+1));
+     const line=document.createElement('label');line.style.cssText='display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 0;flex-wrap:wrap';
+     const name=document.createElement('span');name.textContent=label;name.style.flex='1 1 190px';
+     const input=document.createElement('input');input.type='text';input.value=el.textContent.trim();input.style.cssText='width:170px;max-width:100%;padding:7px;border:1px solid #9abce7;border-radius:6px';
+     input.addEventListener('input',()=>{if(input.value.trim()){el.textContent=input.value;window.PR_DISPLAY_EDITS=window.PR_DISPLAY_EDITS||{};window.PR_DISPLAY_EDITS[scope+'|'+i]=input.value;}});
+     line.append(name,input);panel.append(line);
+   });
+   const close=document.createElement('button');close.type='button';close.className='b s';close.textContent='เสร็จสิ้น';close.onclick=()=>panel.style.display='none';panel.append(close);
+ };
  $('#prtoday').onclick=()=>{$('#prdate').value=AS||TD();$('#prstart').value=AS||TD();prDraw()};$('#prpng').onclick=prPng;$('#prpr').onclick=()=>window.print();prDraw();
 }
 function prDraw(){
