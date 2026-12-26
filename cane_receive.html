@@ -134,7 +134,7 @@ function chart(id,type,labels,datasets){CH.push(new Chart($(id),{type,data:{labe
 const zu=u=>{for(let n=String(u).length;n>1;n--){const z=ZM['unit|'+String(u).slice(0,n)];if(z)return z}return'ไม่ระบุ'};
 // Prefer the uploaded daily zone summary for displayed zone weights; keep ticket rows intact.
 const zoneWeight=(d,z,rows)=>{const official=ZD.find(r=>r.d===d&&r.zone===z);return official&&official.tons!=null?Number(official.tons):sum(rows,'tons')};
-const zoneCumulative=(z,rows,last)=>{const raw=zoneRawCum(last,z);if(raw!==null)return raw;const ds=[...new Set([...ZD.filter(r=>r.zone===z&&r.d<=last).map(r=>r.d),...rows.filter(r=>r.zone===z&&r.d<=last).map(r=>r.d)])];return ds.reduce((n,d)=>n+zoneWeight(d,z,rows.filter(r=>r.zone===z&&r.d===d)),0)};
+const zoneCumulative=(z,rows,last)=>zoneRawCum(last,z);
 const wv=(a,k)=>{const w=sum(a,'tons');return w?a.reduce((s,r)=>s+(+r[k]||0)*r.tons,0)/w:0};
 const zoneAgg=a=>[...group2(a,r=>r.d+'|'+zu(r.unit))].map(([k,x])=>{const[d,zone]=k.split('|');return{d,zone,tons:sum(x,'tons'),ccs:wv(x,'ccs'),purity:wv(x,'purity'),pol:null}});
 function group2(a,key){const g=new Map;a.forEach(r=>{const k=key(r);g.has(k)||g.set(k,[]);g.get(k).push(r)});return g}
@@ -157,7 +157,7 @@ function farmBlocks(){const ALL=merged();if(!ALL.length)return'<div class="c">�
 const card=(t,a,v,s,pc)=>`<div class="c" data-f="${FB.push([t,a])-1}"><small>${t}</small><div class="n" data-v="${v}">${f(v)}</div><small>${s}</small><div class="pg"><i style="width:${pc}%"></i></div></div>`;
 return`<h3>อ้อยประจำวันและสะสม ${th(d)}</h3><div class="g">${card('อ้อยประจำวัน (ตัน)',day,tot,uniq(day,'truck_code')+' คัน '+day.length+' ใบ',100)}${card('อ้อยสะสม (ตัน)',ALL,sum(ALL,'tons'),uniq(ALL,'truck_code')+' คันสะสม '+ALL.length+' ใบ',100)}</div>
 <h3>โซนอ้อย ประจำวันและสะสม</h3><div class="g">${[...ZN,'ไม่ระบุ'].map(z=>{const x=day.filter(r=>r.zone==z),c=ALL.filter(r=>r.zone==z),o=ZD.find(y=>y.d==d&&y.zone==z),v=zoneWeight(d,z,x);if(z=='ไม่ระบุ'&&!c.length)return'';
-return card('โซน '+z+' (ตัน)',c,v,`สะสม ${f(zoneCumulative(z,ALL,d))} ตัน<br>CCS ${f(wv(x,'ccs'))} รถ ${uniq(x,'truck_code')} คัน${o?`<br>ยอดจากสรุปโซนที่นำเข้า`:''}`,zoneTot?v/zoneTot*100:0)}).join('')}</div>`}
+return card('โซน '+z+' (ตัน)',c,v,`สะสม ${opt(zoneCumulative(z,ALL,d))} ตัน<br>CCS ${f(wv(x,'ccs'))} รถ ${uniq(x,'truck_code')} คัน${o?`<br>ยอดจากสรุปโซนที่นำเข้า`:''}`,zoneTot?v/zoneTot*100:0)}).join('')}</div>`}
 function farmBind(){document.querySelectorAll('#m [data-f]').forEach(e=>e.onclick=()=>farmDrill(...FB[e.dataset.f]));
 document.querySelectorAll('#m [data-v]').forEach(e=>{const v=+e.dataset.v,t0=performance.now(),step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/900));e.textContent=f(v*(1-(1-k)**3));k<1&&requestAnimationFrame(step)};requestAnimationFrame(step)})}
 function dash(){CH.forEach(c=>c.destroy());CH=[];ITEMS=[];const days=[...group(T,r=>r.weigh_date)].sort(),b=days[days.length-1][0],day=T.filter(r=>r.weigh_date==b),D=day.filter(r=>r.has_daily),C=day.filter(r=>r.ccs!=null);
@@ -266,7 +266,7 @@ $('#sh').innerHTML=`<div class="ph"><h1>🌱 รายงานการรั�
 <div class="three">${box('อ้อยประจำวัน',f(dt),'ตัน')}${box('อ้อยสะสม',f(tot),'ตัน')}${ts?box('% ของเป้าฤดู',f(tot/ts*100)+'%'):box('CCS ประจำวัน',ccs(day))}</div>
 <div class="three">${box('เที่ยวประจำวัน',f(day.length,0),'เที่ยว')}${box('รถประจำวัน',f(uniq(day,'truck_code'),0),'คัน')}${box('CCS สะสม',ccs(T))}</div>
 ${note?`<div class="why">สาเหตุ : ${esc(note)}</div>`:''}
-${bar('อ้อยแยกโซน (ตัน)')}${table(['โซน','ประจำวัน','สะสม','สัดส่วนสะสม'],zs.map(x=>tr([x.z,f(x.d),f(x.c),f(tot?x.c/tot*100:0,1)+'%'])).join(''))}
+${bar('อ้อยแยกโซน (ตัน)')}${table(['โซน','ประจำวัน','สะสม','สัดส่วนสะสม'],zs.map(x=>tr([x.z,f(x.d),opt(x.c),f(tot?x.c/tot*100:0,1)+'%'])).join(''))}
 ${bar('ข้อมูลรายวัน'+(days.length>31?' (31 วันล่าสุด)':''))}${table(['วันที่',...(td?['เป้าหมาย']:[]),'ตันอ้อย',...(td?['ผลต่าง']:[]),'เที่ยว','คัน','CCS','สะสม (ตัน)'],rows)}
 ${bar('ปริมาณอ้อยรายวัน'+(td?'เทียบเป้าหมาย':''))}<div class="ch"><canvas id="pc"></canvas></div>
 ${td?`${bar('สรุป')}<div class="three">${box('เป้าต่อวัน',f(td),'ตัน')}${box('ทำได้ประจำวัน',f(dt),'ตัน')}${box('ผลต่างประจำวัน',diff(dt-td),'ตัน')}</div><div class="three">${box('เป้าสะสมตามแผน',f(tp),'ตัน')}${box('ทำได้สะสม',f(tot),'ตัน')}${box('ผลต่างสะสม',diff(tot-tp),'ตัน')}</div>`:''}`;
@@ -302,4 +302,61 @@ $('#lg').onclick=async()=>{const r=await sb.auth.signInWithPassword({email:$('#e
 ROLE=ck(await sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle())?.role||'none';$('#who').textContent=session.user.email+' ('+ROLE+')';
 if(ROLE=='none'){$('#m').textContent='บัญชีนี้ยังไม่มีสิทธิ์';return}await load()}catch(e){$('#m').textContent=e.message}}
 start();
-</script></body></html>
+</script><script>
+/* KTIS-ZONE-PATCH */
+const zNum=v=>v===''||v==null?null:Number(String(v).replace(/,/g,''));
+function zCheck(a){const H=a[0].map(h=>String(h).replace(/[\s.]/g,'')),rows=[],err=[],warn=[],seen=new Set,prev={};
+for(const z of ZN)for(const k of ['น้ำหนักอ้อย','นนสะสม'])if(!H.includes(k+z))err.push('ไม่พบคอลัมน์ '+k+' '+z);
+const tc=H.indexOf('นนรวม');
+for(const r of a.slice(1)){const has=ZN.some(z=>zNum(r[H.indexOf('น้ำหนักอ้อย'+z)])!=null);
+ if(typeof r[0]!='number'){if(has)err.push('มีข้อมูลแต่ไม่มีวันที่');continue}if(!has)continue;
+ let d=iso(r[0]);if(d<'2000')d=(+d.slice(0,4)+57)+d.slice(4);
+ if(seen.has(d))err.push('วันที่ซ้ำ '+th(d));seen.add(d);let st=0,sc=0;
+ for(const z of ZN){const g=k=>zNum(r[H.indexOf(k+z)]),at=th(d)+' โซน '+z;let t=g('น้ำหนักอ้อย'),c=g('นนสะสม');const ccs=g('CCS'),pol=g('POL'),purity=g('PURITY');
+  if([t,c,ccs,pol,purity].some(v=>v!=null&&!(v>=0)))err.push('ค่าไม่ใช่ตัวเลข '+at);
+  if(c==null){if(t>0||prev[z]>0)err.push('นน.สะสมว่าง '+at);c=0}t=t??0;
+  if(Math.abs((prev[z]||0)+t-c)>0.05)warn.push(`${at}: สะสมในไฟล์ ${f(c)} แต่ของเดิม+วันนี้ = ${f((prev[z]||0)+t)}`);
+  if(purity!=null&&(purity<60||purity>100))warn.push(`${at}: Purity ${purity} ผิดปกติ`);
+  prev[z]=c;st+=t;sc+=c;rows.push({d,zone:z,tons:t,cum_tons:c,ccs,pol,purity})}
+ if(tc>=0){const x=zNum(r[tc]),y=zNum(r[tc+1]);if(x!=null&&Math.abs(x-st)>0.05)err.push('ยอดวันรวม 5 โซนไม่ตรง นน.รวม '+th(d));if(y!=null&&Math.abs(y-sc)>0.05)err.push('ยอดสะสม 5 โซนไม่ตรง นน.รวม '+th(d))}}
+if(!rows.length)err.push('ไม่พบข้อมูล');return{rows,err,warn,days:[...seen].sort()}}
+
+const zOldImp=window.impZone;
+window.impZone=async function(a,name){if(!a[0].some(h=>String(h).replace(/[\s.]/g,'')=='น้ำหนักอ้อยA'))return zOldImp(a,name);
+const {rows,err,warn,days}=zCheck(a),list=(x,c)=>x.length?`<p style="color:${c}">${x.map(esc).join('<br>')}</p>`:'';
+$('#pv').innerHTML=`<p><b>สรุปโซนรายวัน</b> ${days.length} วัน (${th(days[0])} – ${th(days[days.length-1])}) ${rows.length} รายการ</p>`+
+(err.length?'<b class="bad">ข้อมูลไม่ครบ บันทึกไม่ได้</b>'+list(err,'#b91c1c'):'<p class="ok">ข้อมูลครบ 5 โซนทุกวัน</p>')+
+(warn.length?'<b>จุดที่ควรตรวจในไฟล์ (บันทึกได้ โดยใช้เลขตามไฟล์)</b>'+list(warn,'#b45309'):'')+'<button class="p" id="sv">บันทึกเข้าระบบ</button>';
+$('#sv').disabled=err.length>0;
+$('#sv').onclick=async e=>{if(warn.length&&!confirm(`มีจุดควรตรวจ ${warn.length} จุด ยืนยันบันทึกตามไฟล์?`))return;e.target.disabled=true;
+try{const n=ck(await sb.rpc('cane_zone_save_checked',{p_rows:rows,p_file:name}));await zones();alert(`บันทึกและตรวจกลับครบ ${n} รายการ`);V='zpr';render()}catch(x){alert('ไม่ได้บันทึก: '+x.message);e.target.disabled=false}};return true};
+
+const zLabels={id:'zl',afterDatasetsDraw(c){if(c.data.labels.length>14)return;const g=c.ctx;g.save();g.font='600 9px Prompt';g.textAlign='center';g.fillStyle='#14532d';
+c.data.datasets.forEach((s,i)=>{if(s.type=='line')return;c.getDatasetMeta(i).data.forEach((p,j)=>{const v=s.data[j];if(v)g.fillText(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v),p.x,p.y-3)})});g.restore()}};
+const zOpt=legend=>({animation:false,responsive:true,maintainAspectRatio:false,layout:{padding:{top:12}},plugins:{legend:{display:legend,labels:{boxWidth:12}}},scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{beginAtZero:true,ticks:{font:{size:9}}}}});
+
+function zSheet(wide){const ds=zdates();if(!ds.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลแยกโซน กรุณานำเข้าไฟล์ก่อน</div>';return}
+$('#m').innerHTML=`<p class="np"><label>วันที่ <select id="zd">${ds.map(d=>`<option value="${d}">${th(d)}</option>`).join('')}</select></label> <input id="zn" size="40" placeholder="สาเหตุ / หมายเหตุ (ถ้ามี)"> <button class="p" id="zpng">📷 ออกใบ PR .png</button> <button id="zpr">พิมพ์ / PDF</button></p><div class="prw"><div id="sh" ${wide?'style="width:auto;max-width:1150px;min-height:0"':''}></div></div>`;
+$('#zd').value=ds[ds.length-1];
+const draw=()=>{CH.forEach(c=>c.destroy());CH=[];const b=$('#zd').value,a=zsummary(b),days=ds.filter(d=>d<=b),show=days.slice(-31);
+const all=k=>a.some(r=>r[k]==null)?null:a.reduce((n,r)=>n+r[k],0),dt=all('daily'),cum=all('cum'),pd=all('pd'),pc=all('pc'),pct=(x,y)=>x!=null&&y?f(x/y*100,1)+'%':'–';
+const diff=(x,y)=>x==null?'–':`<span class="${x<y?'bad':'ok'}">${x>y?'+':''}${f(x-y)}</span>`,box=(t,v,u='')=>`<div class="bx2"><small>${t}</small><b>${v}</b>${u}</div>`,note=$('#zn').value.trim();
+const names=[...ZN,'รวม'];
+$('#sh').innerHTML=`<div class="ph"><h1>🌱 รายงานการรับอ้อยแยกโซน</h1><h2>KTIS สาขา 3 · ประจำวันที่ ${th(b)}</h2><em>เป้าฤดู ${f(ZTOTAL,0)} ตัน · ทำได้ ${pct(cum,ZTOTAL)}</em></div>
+<div class="three">${box('อ้อยประจำวัน',f(dt),'ตัน')}${box('อ้อยสะสม',opt(cum),'ตัน')}${box('% เทียบแผนสะสม',pct(cum,pc))}</div>
+<div class="three">${box('เป้าประจำวัน',f(pd),'ตัน')}${box('ผลต่างประจำวัน',diff(dt,pd),'ตัน')}${box('ผลต่างสะสม',diff(cum,pc),'ตัน')}</div>
+${note?`<div class="why">สาเหตุ : ${esc(note)}</div>`:''}
+<h3>สรุปแยกโซน (ตัน)</h3>${table(['โซน','ประจำวัน','เป้าวัน','สะสม','เป้าสะสม','ผลต่างสะสม','% แผน'],a.map(r=>tr([r.z,f(r.daily),f(r.pd),opt(r.cum),f(r.pc),diff(r.cum,r.pc),pct(r.cum,r.pc)])).join('')+tr(['รวม',f(dt),f(pd),opt(cum),f(pc),diff(cum,pc),pct(cum,pc)],'s'))}
+<h3>ยอดสะสมเทียบเป้าหมาย</h3><div class="ch"><canvas id="zc"></canvas></div>
+<h3>อ้อยรายวันเทียบเป้าหมาย (เส้นประแดง)</h3><div style="display:grid;gap:6px;grid-template-columns:repeat(${wide&&innerWidth<760?1:wide?2:3},minmax(0,1fr))">${names.map((z,i)=>`<div style="background:#ffffffd9;border:2px solid ${ZC[i]||'#0b4a27'};border-radius:10px;padding:4px;min-width:0"><b style="color:${ZC[i]||'#0b4a27'};font-size:12px">${z=='รวม'?'รวมทุกโซน':'โซน '+z}</b><div style="position:relative;height:${wide?220:130}px"><canvas id="zm${i}"></canvas></div></div>`).join('')}</div>`;
+CH.push(new Chart($('#zc'),{type:'bar',data:{labels:a.map(r=>'โซน '+r.z),datasets:[{label:'ทำได้สะสม',data:a.map(r=>r.cum),backgroundColor:ZC,borderRadius:6},{label:'เป้าสะสม',data:a.map(r=>r.pc),backgroundColor:'#eab30866',borderColor:'#ca8a04',borderWidth:1,borderRadius:6}]},options:zOpt(true),plugins:[zLabels]}));
+names.forEach((z,i)=>{const sumz=(d,fn)=>z=='รวม'?ZN.reduce((n,y)=>n+fn(d,y),0):fn(d,z);
+CH.push(new Chart($('#zm'+i),{type:'bar',data:{labels:show.map(d=>th(d).slice(0,5)),datasets:[{type:'line',label:'เป้า',data:show.map(d=>sumz(d,zplan)),borderColor:'#dc2626',borderDash:[6,4],borderWidth:2,pointRadius:0},{label:'จริง',data:show.map(d=>sumz(d,zday)),backgroundColor:ZC[i]||'#0b4a27',borderRadius:4}]},options:zOpt(false),plugins:[zLabels]}))})};
+$('#zd').onchange=$('#zn').onchange=draw;draw();
+$('#zpng').onclick=async()=>{await document.fonts.ready;const c=await html2canvas($('#sh'),{scale:2,backgroundColor:'#ffffff'}),l=document.createElement('a');l.download='PR_แยกโซน_'+$('#zd').value+'.png';l.href=c.toDataURL('image/png');l.click()};
+$('#zpr').onclick=()=>{const e=$('#sh'),old=e.style.cssText,st=document.createElement('style');st.textContent='@page{size:A4;margin:0}';document.head.append(st);document.body.classList.add('prp');e.style.width='794px';e.style.zoom=Math.min(1,1120/e.scrollHeight);
+addEventListener('afterprint',()=>{st.remove();document.body.classList.remove('prp');e.style.cssText=old},{once:true});print()}}
+window.zoneDashboard=()=>zSheet(true);
+window.zonePR=()=>zSheet(false);
+</script>
+</body></html>
