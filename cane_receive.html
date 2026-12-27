@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>KTIS 3 รับอ้อยประจำวัน</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -432,4 +432,26 @@ if(location.hash.startsWith('#rec='))V='leaf';
 </script>
 <style>.lf{max-width:520px;margin:auto}.lf label{display:block;font-weight:600;margin:10px 0}.lf input,.lf select{display:block;width:100%;font-size:19px;padding:12px 14px;border-radius:14px;margin-top:4px}.lf .row{display:flex;gap:8px}.lf .row button{white-space:nowrap}.lf .big{width:100%;font-size:20px;padding:14px;margin-top:8px}
 .sg{display:block;width:100%;text-align:left;border-radius:12px;margin-bottom:5px}.sg small{display:block;color:#5b7a66}.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;animation:up .4s both}.info>div{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px}.info b{display:block;font-size:19px;color:#15803d}.info .w{grid-column:1/-1}.info select{font-size:15px;padding:7px}</style>
+<style>
+/* ล็อกไม่ให้หน้าเลื่อนซ้ายขวา และกันช่องกรอกล้นบน iPhone */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+@supports(overflow:clip){html,body{overflow-x:clip}}
+*,*::before,*::after{box-sizing:border-box}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:42px;line-height:1.4}
+input::-webkit-date-and-time-value{text-align:center;margin:0}
+@media screen and (max-width:760px){
+main{width:100%;max-width:100%;min-width:0;overflow-x:auto}
+header>*,.g>*,.duo>*,.lf,.lf *,.c{min-width:0;max-width:100%}
+input,select,textarea{font-size:16px!important}
+header{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+#nv{grid-template-columns:repeat(3,minmax(0,1fr))!important}#nv button{white-space:normal!important;line-height:1.25;min-height:44px}
+header>label input{width:100%!important}
+#pre{grid-template-columns:1.6fr 1fr 1fr!important}
+.lf input,.lf select{width:100%;font-size:18px!important}.lf .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+p.np{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+p.np>label{flex:1 1 40%;min-width:0}p.np>label input:not([type=checkbox]){display:block;width:100%}
+p.np>label:has([type=checkbox]){flex:1 1 100%}p.np input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+p.np>button{flex:1 1 40%}p.np>input:not([type=checkbox]){flex:1 1 100%;width:100%}
+}
+</style>
 </body></html>
