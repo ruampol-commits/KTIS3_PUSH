@@ -67,7 +67,7 @@ main{padding:10px}.c{padding:11px 12px}
 #sh h3{font-size:14px;padding:4px 12px;margin:8px 0 4px}#sh table{font-size:12px;background:#ffffffb8}#sh td,#sh th{padding:1px 5px;line-height:1.55}#sh .ch{height:190px;background:#ffffffc7;border-radius:10px;padding:4px}#sh .why{padding:6px;margin-top:7px;font-size:13px}
 @media print{body.prp>header,body.prp .np{display:none}body.prp{background:#fff}body.prp main{padding:0;max-width:none;margin:0}body.prp #sh{width:794px;margin:0 auto}body.prp .prw{overflow:visible}}
 </style></head><body>
-<header><b>KTIS 3 <span>รับอ้อย</span></b><span id="nv"><button data-v="dash">แดชบอร์ด</button> <button data-v="truck">ทะเบียนรถ</button> <button data-v="list">ใบรับอ้อย</button> <button data-v="rep">รายงาน</button> <button data-v="match">จับคู่</button> <button data-v="pr">ใบ PR</button> <button data-v="zdash">📊 แดชบอร์ดโซน</button> <button data-v="zpr">📄 PR แยกโซน</button> <button data-v="imp">นำเข้าข้อมูล</button></span><span style="flex:1"></span>
+<header><b>KTIS 3 <span>รับอ้อย</span></b><span id="nv"><button data-v="dash">แดชบอร์ด</button> <button data-v="truck">ทะเบียนรถ</button> <button data-v="list">ใบรับอ้อย</button> <button data-v="rep">รายงาน</button> <button data-v="match">จับคู่</button> <button data-v="pr">ใบ PR</button> <button data-v="zdash">📊 แดชบอร์ดโซน</button> <button data-v="zpr">📄 PR แยกโซน</button> <button data-v="leaf">กาบใบ</button> <button data-v="imp">นำเข้าข้อมูล</button></span><span style="flex:1"></span>
 <label>จาก <input type="date" id="a"></label><label>ถึง <input type="date" id="b"></label><span id="pre"><button data-p="1">ตัดยอดเมื่อวาน</button> <button data-p="7">7 วัน</button> <button data-p="0">ทั้งหมด</button></span><span id="who"></span></header>
 <main id="m">กำลังโหลด...</main><div id="md"></div>
 <script>
@@ -84,7 +84,7 @@ async function getDir(){const [x,y]=await Promise.all([all(()=>sb.from('cane_far
 const o=Object.fromEntries(x.map(r=>[r.farmr_code,r]));y.forEach(r=>o[r.code]={farmr_code:r.code,farmr_name:r.name,unit:r.unit||o[r.code]?.unit,bordr:r.bordr});return o}
 const keep=o=>{try{localStorage.setItem('cane_dir',JSON.stringify(o))}catch(e){}};
 async function dir(){if(DIRN++)return;let c=null;try{c=JSON.parse(localStorage.getItem('cane_dir'))}catch(e){}
-if(c){FD=c;getDir().then(o=>{if(JSON.stringify(o)!=JSON.stringify(FD)){FD=o;keep(o);MC=null;V!='imp'&&$('#md').style.display!='block'&&render()}}).catch(()=>{})}else{FD=await getDir();keep(FD)}}
+if(c){FD=c;getDir().then(o=>{if(JSON.stringify(o)!=JSON.stringify(FD)){FD=o;keep(o);MC=null;V!='imp'&&V!='leaf'&&$('#md').style.display!='block'&&render()}}).catch(()=>{})}else{FD=await getDir();keep(FD)}}
 let LOADED=0;
 async function load(){DC={};if(LOADED++){DIRN=0;try{localStorage.removeItem('cane_dir')}catch(e){}}
 const [d,r]=await Promise.all([all(()=>sb.from('cane_match_daily').select('*').gt('weigh_rows',0).order('d')),sb.from('bp_report').select('d,cane_day'),zones()]);
@@ -294,7 +294,7 @@ function zoneDashboard(){zrender(false);if(!$('#zbody'))return;const host=$('#m'
 function zonePR(){zrender(true)}
 
 function render(){CH.forEach(c=>c.destroy());CH=[];document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));
-if(!['imp','match','zdash','zpr'].includes(V)&&!T.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลในช่วงนี้ ไปที่เมนู นำเข้าข้อมูล</div>';return}({dash,truck,list,rep,imp,match,pr,zdash:zoneDashboard,zpr:zonePR})[V]()}
+if(!['imp','match','zdash','zpr','leaf'].includes(V)&&!T.length){$('#m').innerHTML='<div class="c">ยังไม่มีข้อมูลในช่วงนี้ ไปที่เมนู นำเข้าข้อมูล</div>';return}({dash,truck,list,rep,imp,match,pr,zdash:zoneDashboard,zpr:zonePR,leaf:()=>leaf()})[V]()}
 document.querySelectorAll('#nv button').forEach(b=>b.onclick=()=>{V=b.dataset.v;render()});$('#a').onchange=$('#b').onchange=range;document.querySelectorAll('#pre button').forEach(b=>b.onclick=()=>preset(+b.dataset.p));
 async function start(){try{const{data:{session}}=await sb.auth.getSession();
 if(!session){$('#m').innerHTML='<div class="c" style="max-width:380px;margin:auto"><h3>เข้าสู่ระบบ</h3><p><input id="em" placeholder="อีเมล"></p><p><input id="pw" type="password" placeholder="รหัสผ่าน"></p><button class="p" id="lg">เข้าสู่ระบบ</button></div>';
@@ -376,4 +376,60 @@ addEventListener('afterprint',()=>{st.remove();document.body.classList.remove('p
 window.zoneDashboard=()=>zSheet(true);
 window.zonePR=()=>zSheet(false);
 </script>
+<script>
+let LT=null,LD={t:'',auto:true,plate:'',tons:'',farm:'',zone:''},LA=today(),LB=today(),LDAY=today(),LR=[];
+const lnorm=v=>String(v||'').replace(/[\s.\-]/g,''),now5=()=>new Date().toTimeString().slice(0,5),canEdit=()=>['editor','admin'].includes(ROLE);
+setInterval(()=>{const e=$('#lt');if(V=='leaf'&&e&&LD.auto&&document.activeElement!==e)e.value=LD.t=now5()},10000);
+function leaf(){if(LD.auto)LD.t=now5();
+$('#m').innerHTML=`<div class="lf"><div class="c"><h3>🌿 บันทึกอ้อยยอดยาว / กาบใบมาก</h3>
+<label>วันที่<input type="date" id="ld" value="${LDAY}"></label>
+<label>1. เวลาเท <span class="row"><input type="time" id="lt" value="${LD.t}"><button id="ln">ตอนนี้</button></span></label>
+<label>2. ทะเบียนรถ<input id="lp" autocomplete="off" placeholder="พิมพ์ เช่น นว 84" value="${esc(LD.plate)}"></label><div id="ls"></div><div id="li"></div>
+<label>3. น้ำหนัก (ตัน)<input id="lw" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${esc(LD.tons)}"></label>
+<button class="p big" id="sv">บันทึก</button><p id="lm"></p></div></div>
+<div class="c"><p class="np"><label>จาก <input type="date" id="la" value="${LA}"></label> <label>ถึง <input type="date" id="lb" value="${LB}"></label></p>
+<p class="np"><button class="p" id="lpr">ใบ PR (วันที่ "ถึง")</button> <button id="lx">ส่งออก Excel</button> <label><input type="checkbox" id="lk"> เพิ่มคอลัมน์ลิงก์</label></p></div><div id="lo">กำลังโหลด...</div>`;
+$('#ld').onchange=e=>LDAY=e.target.value;$('#lt').oninput=e=>{LD.t=e.target.value;LD.auto=false};$('#ln').onclick=()=>{LD.auto=true;$('#lt').value=LD.t=now5()};
+$('#lp').oninput=e=>{LD.plate=e.target.value;LD.farm=LD.zone='';$('#li').innerHTML='';lsug()};$('#lw').oninput=e=>LD.tons=e.target.value;
+$('#la').onchange=e=>{LA=e.target.value;lload()};$('#lb').onchange=e=>{LB=e.target.value;lload()};$('#sv').onclick=lsave;$('#lx').onclick=lxl;$('#lpr').onclick=lpr;
+linit();lload()}
+async function linit(){try{if(!LT){const [x]=await Promise.all([all(()=>sb.from('cane_truck_hist').select('*').order('truck_code')),dir(),zones()]);LT=x}if(LD.plate&&LT.some(r=>r.truck_code==LD.plate))lpick(LD.plate)}catch(e){const m=$('#lm');if(m){m.className='bad';m.textContent=e.message}}}
+function lsug(){const q=lnorm(LD.plate),a=q&&LT?LT.filter(r=>lnorm(r.truck_code).includes(q)).sort((x,y)=>String(y.last_d).localeCompare(x.last_d)).slice(0,8):[];
+$('#ls').innerHTML=a.map(r=>`<button class="sg" data-pl="${esc(r.truck_code)}"><b>${esc(r.truck_code)}</b><small>${esc(FD[r.farmr_code]?.farmr_name||r.farmr_code||'')} · ${r.trips} ครั้ง</small></button>`).join('')||(q?'<small>ไม่พบในประวัติ บันทึกเป็นทะเบียนใหม่ได้</small>':'');
+document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>lpick(b.dataset.pl))}
+async function lpick(pl){LD.plate=pl;$('#lp').value=pl;$('#ls').innerHTML='';const t=LT.find(r=>r.truck_code==pl);if(!t)return;
+let h=[];try{h=ck(await sb.from('cane_weigh').select('weigh_date,farmr_code,weigh_cane').eq('truck_code',pl).order('weigh_date',{ascending:false}).limit(30))}catch(e){}
+if(LD.plate!=pl||!$('#li'))return;const farms=[...new Set([t.farmr_code,...h.map(r=>r.farmr_code)])].filter(Boolean);if(!farms.includes(LD.farm)){LD.farm=farms[0]||'';LD.zone=''}
+const show=()=>{const o=FD[LD.farm],z=LD.zone||zoneOf({truck_code:pl,farmr_code:LD.farm});
+$('#li').innerHTML=`<div class="info"><div><small>โซน</small><select id="lz">${[...ZN,'ไม่ระบุ'].map(x=>`<option ${x==z?'selected':''}>${x}</option>`).join('')}</select></div><div><small>หน่วย</small><b>${esc(o?.unit||'–')}</b></div><div><small>ชั่งมาแล้ว</small><b>${t.trips} ครั้ง</b></div><div><small>รวม</small><b>${f(t.tons)} ตัน</b></div>
+<div class="w"><small>ชาวไร่</small><select id="lfm">${farms.map(c=>`<option value="${esc(c)}" ${c==LD.farm?'selected':''}>${esc(c)} ${esc(FD[c]?.farmr_name||'')}</option>`).join('')}</select></div>
+<div class="w"><small>ล่าสุด</small>${h.slice(0,4).map(r=>`${th(r.weigh_date)} · ${f(r.weigh_cane)} ตัน`).join('<br>')}</div></div>`;
+$('#lz').onchange=e=>LD.zone=e.target.value;$('#lfm').onchange=e=>{LD.farm=e.target.value;LD.zone='';show()}};show()}
+async function lsave(){const m=$('#lm'),say=(c,t)=>{m.className=c;m.textContent=t},tons=+LD.tons,plate=LD.plate.trim();
+if(!canEdit())return say('bad','บัญชีนี้ไม่มีสิทธิ์บันทึก (ต้องเป็น editor หรือ admin)');if(!LDAY||!LD.t||!plate||!(tons>0&&tons<200))return say('bad','กรอกวันที่ เวลา ทะเบียน และน้ำหนัก (ไม่เกิน 200 ตัน) ให้ครบ');
+if(LR.some(r=>r.d==LDAY&&r.truck_code==plate&&+r.tons==tons)&&!confirm('มีรายการทะเบียนและน้ำหนักนี้แล้ว บันทึกซ้ำ?'))return;
+const o=FD[LD.farm];$('#sv').disabled=true;say('','กำลังบันทึก...');
+try{ck(await sb.from('cane_leaf').insert({d:LDAY,t:LD.t,truck_code:plate,tons,farmr_code:LD.farm||null,farmr_name:o?.farmr_name||null,unit:o?.unit||null,zone:LD.zone||zoneOf({truck_code:plate,farmr_code:LD.farm})}));
+LD={t:now5(),auto:true,plate:'',tons:'',farm:'',zone:''};if(LDAY<LA)LA=LDAY;if(LDAY>LB)LB=LDAY;leaf();$('#lm').className='ok';$('#lm').textContent=`บันทึกแล้ว ${plate} ${f(tons)} ตัน`}catch(e){say('bad','ไม่ได้บันทึก: '+e.message);$('#sv').disabled=false}}
+const lby=a=>[...ZN,'ไม่ระบุ'].map(z=>[z,a.filter(r=>r.zone==z)]).filter(x=>x[1].length);
+const ltab=a=>table(['โซน','หน่วย','เวลาเท','ทะเบียน','ชาวไร่','ตัน'],a.map(r=>tr([esc(r.zone),esc(r.unit||'–'),r.t.slice(0,5),esc(r.truck_code),esc(r.farmr_name||'–'),f(r.tons)])).join('')+tr(['รวม','','',a.length+' เที่ยว','',f(sum(a,'tons'))],'s'));
+async function lload(){const me=LA+LB;try{const a=await all(()=>sb.from('cane_leaf').select('*').gte('d',LA).lte('d',LB).order('d').order('t').order('id'));if(V!='leaf'||me!=LA+LB)return;LR=a;
+const days=[...group2(a,r=>r.d)],card=(k,v)=>`<div class="c"><small>${k}</small><div class="n">${v}</div></div>`;
+$('#lo').innerHTML=`<div class="g">${card('น้ำหนักรวม',f(sum(a,'tons'))+' ตัน')}${card('จำนวน',a.length+' เที่ยว')}${card('รถ',uniq(a,'truck_code')+' คัน')}${lby(a).map(([z,x])=>card('โซน '+z,f(sum(x,'tons'))+' ตัน')).join('')}</div>
+<div class="c"><h3>ตันรายวัน</h3><div class="ch"><canvas id="lc"></canvas></div></div>
+<div class="c"><h3>รายการ (กด ✕ เพื่อลบ)</h3>${table(['วันที่','เวลา','ทะเบียน','ตัน','โซน',''],[...a].reverse().map(r=>tr([th(r.d),r.t.slice(0,5),esc(r.truck_code),f(r.tons),esc(r.zone),canEdit()?`<button data-rm="${r.id}">✕</button>`:''])).join(''))}</div>`;
+CH.forEach(c=>c.destroy());CH=[new Chart($('#lc'),{type:'bar',data:{labels:days.map(x=>th(x[0]).slice(0,5)),datasets:[{label:'ตัน',data:days.map(x=>sum(x[1],'tons')),backgroundColor:'#16a34a',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false}})];
+document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบรายการนี้?'))return;try{ck(await sb.from('cane_leaf').delete().eq('id',b.dataset.rm));lload()}catch(e){alert(e.message)}});
+const id=location.hash.match(/^#rec=(\d+)/)?.[1],r=id&&a.find(x=>x.id==id);if(r){history.replaceState(null,'',location.pathname);modal(`<h3>รายการ ${esc(r.truck_code)} ${th(r.d)}</h3><div class="c">${ltab([r])}</div>`)}
+else if(id){const x=ck(await sb.from('cane_leaf').select('d').eq('id',id).maybeSingle());if(x){LA=LB=x.d;leaf()}else history.replaceState(null,'',location.pathname)}}catch(e){if($('#lo'))$('#lo').innerHTML=`<div class="c bad">${esc(e.message)}</div>`}}
+function lxl(){const link=$('#lk').checked,base=location.href.split('#')[0];
+const w=XLSX.utils.book_new(),s=XLSX.utils.aoa_to_sheet([['วันที่','เวลาเท','ทะเบียนรถ','น้ำหนัก(ตัน)','โซน','หน่วย','รหัสชาวไร่','ชื่อชาวไร่',...(link?['ลิงก์']:[])],...LR.map(r=>[th(r.d),r.t.slice(0,5),r.truck_code,+r.tons,r.zone,r.unit,r.farmr_code,r.farmr_name,...(link?[base+'#rec='+r.id]:[])])]);
+if(link)LR.forEach((r,i)=>{const c=s[XLSX.utils.encode_cell({r:i+1,c:8})];c.l={Target:c.v}});s['!cols']=[12,9,14,12,6,8,12,28,50].map(wch=>({wch}));XLSX.utils.book_append_sheet(w,s,'กาบใบ');XLSX.writeFile(w,'กาบใบ_'+LA+'_'+LB+'.xlsx')}
+function lpr(){const a=LR.filter(r=>r.d==LB),box=(k,v)=>`<div class="bx2"><small>${k}</small><b>${v}</b></div>`;if(!a.length)return alert('ไม่มีรายการของวันที่ '+th(LB));
+modal(`<span class="tabs"><button id="lpng" class="p">บันทึกรูป PNG (A4)</button></span><div class="prw"><div id="sh"><div class="ph"><h1>🌿 อ้อยยอดยาว / กาบใบมาก</h1><h2>KTIS สาขา 3 · ประจำวันที่ ${th(LB)}</h2></div><div class="three">${box('น้ำหนักรวม (ตัน)',f(sum(a,'tons')))}${box('เที่ยว',a.length)}${box('รถ (คัน)',uniq(a,'truck_code'))}</div><h3>สรุปตามโซน</h3>${table(['โซน','เที่ยว','ตัน'],lby(a).map(([z,x])=>tr([z,x.length,f(sum(x,'tons'))])).join(''))}<h3>รายการ</h3>${ltab(a)}<p style="display:flex;justify-content:space-around;margin-top:28px"><span>ผู้บันทึก ....................</span><span>ผู้ตรวจสอบ ....................</span></p></div></div>`);
+$('#lpng').onclick=async()=>{await document.fonts.ready;const c=await html2canvas($('#sh'),{scale:2,backgroundColor:'#fff'}),o=document.createElement('canvas'),g=o.getContext('2d');o.width=1588;o.height=2246;g.fillStyle='#fff';g.fillRect(0,0,1588,2246);const k=Math.min(1588/c.width,2246/c.height);g.drawImage(c,(1588-c.width*k)/2,0,c.width*k,c.height*k);const l=document.createElement('a');l.href=o.toDataURL('image/png');l.download='PR_กาบใบ_'+LB+'.png';l.click()}}
+if(location.hash.startsWith('#rec='))V='leaf';
+</script>
+<style>.lf{max-width:520px;margin:auto}.lf label{display:block;font-weight:600;margin:10px 0}.lf input,.lf select{display:block;width:100%;font-size:19px;padding:12px 14px;border-radius:14px;margin-top:4px}.lf .row{display:flex;gap:8px}.lf .row button{white-space:nowrap}.lf .big{width:100%;font-size:20px;padding:14px;margin-top:8px}
+.sg{display:block;width:100%;text-align:left;border-radius:12px;margin-bottom:5px}.sg small{display:block;color:#5b7a66}.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;animation:up .4s both}.info>div{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px}.info b{display:block;font-size:19px;color:#15803d}.info .w{grid-column:1/-1}.info select{font-size:15px;padding:7px}</style>
 </body></html>
