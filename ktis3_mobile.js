@@ -58,8 +58,38 @@ const ICON='<path d="M5 17v-4h8V8h4l1 5v4M8 13L3 4h4M3 4L1 7M18 21l2.5-10L23 21z
 IC.cutter=ICON;
 const SHORT={home:'หน้าหลัก',cutter:'รถตัด',leaf:'ใบอ้อย',moist:'ความชื้น',byproduct:'By Product',north3:'เขตเหนือ 2'};
 document.body.insertAdjacentHTML('beforeend','<div id="tabs"></div>');
-const tabs=()=>q('#tabs').innerHTML=[...document.querySelectorAll('#nav a')].map(a=>{const h=a.getAttribute('href'),s=a.querySelector('svg');return`<a href="${h}" class="${a.className}">${s?s.outerHTML:''}<span>${SHORT[h.slice(1)]||a.textContent}</span></a>`}).join('');
-new MutationObserver(tabs).observe(q('#nav'),{childList:true});paint();tabs();
+/* เมนูหลักอยู่ล่าง ส่วนจัดการข้อมูลกับรายงานอยู่ใต้ฟันเฟืองมุมขวาบน */
+q('header').insertAdjacentHTML('beforeend','<button id="gear" aria-label="ตั้งค่าและรายงาน" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>');
+document.body.insertAdjacentHTML('beforeend','<div id="gm" hidden></div>');
+const gm=open=>{q('#gm').hidden=!open;q('#gear').setAttribute('aria-expanded',open)};
+function tabs(){const all=[...document.querySelectorAll('#nav a')],inGear=a=>/จัดการข้อมูล|พร้อมเซ็น/.test(a.textContent);
+ const fill=(box,list)=>{box.innerHTML='';list.forEach(a=>{const c=document.createElement('a'),s=a.querySelector('svg'),h=a.getAttribute('href')||'#';c.href=h;c.className=a.className;
+  c.innerHTML=(s?s.outerHTML:'')+'<span></span>';c.lastChild.textContent=SHORT[h.slice(1)]||a.querySelector('span')?.textContent||a.textContent;
+  c.onclick=e=>{e.preventDefault();gm(false);a.click()};box.append(c)})};
+ fill(q('#tabs'),all.filter(a=>!inGear(a)));fill(q('#gm'),all.filter(inGear));q('#gear').classList.toggle('on',!!q('#gm a.on'))}
+new MutationObserver(tabs).observe(q('#nav'),{childList:true,subtree:true,attributes:true});paint();tabs();
+q('#gear').onclick=e=>{e.stopPropagation();gm(q('#gm').hidden)};
+document.addEventListener('click',e=>{if(!q('#gm').contains(e.target))gm(false)});addEventListener('hashchange',()=>gm(false));
+['apple-mobile-web-app-capable','mobile-web-app-capable'].forEach(n=>document.head.insertAdjacentHTML('beforeend',`<meta name="${n}" content="yes">`));
+
+/* เมนูล่าง 2 แถวมีเส้นแบ่ง และเผื่อรอยบาก / Dynamic Island */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#gear,#gm{display:none}
+@media screen and (max-width:760px){
+#tabs{flex-wrap:wrap;gap:1px;padding:1px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#dfe4da;border:0}
+#tabs a{flex:1 0 calc(20% - 1px);height:54px;border-radius:0;background:#fff;font-size:11px;overflow:hidden}
+#tabs a.on{background:#e7f0dc}
+#view{margin-bottom:calc(110px + env(safe-area-inset-bottom))}
+header{gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
+#home{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+#user{flex:1;margin-left:0}#user>div:nth-child(2){flex:1}
+#gear{display:grid;place-items:center;flex:none;margin-left:auto;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--bd)}
+#gear.on{background:#e7f0dc;color:#235c35}
+#gear svg,#gm svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gm:not([hidden]){display:block;position:fixed;z-index:20;top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-width:230px;background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 32px #0003;overflow:hidden}
+#gm a{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;color:var(--tx);text-decoration:none}
+#gm a+a{border-top:1px solid var(--bd)}#gm a.on{background:#e7f0dc;color:#235c35}
+}</style>`);
 
 /* อนิเมชันรอโหลด */
 let canes='';for(let x=176;x<290;x+=22)canes+=`<path d="M${x} 126V62" stroke="#6c9a2b" stroke-width="5"/><path d="M${x} 108h0M${x} 90h0M${x} 74h0" stroke="#3f641b" stroke-width="7" stroke-linecap="square"/><path d="M${x} 64q-12-18-18-8M${x} 64q10-22 17-10M${x} 66V42" stroke="#83b53a" stroke-width="3" fill="none"/>`;
