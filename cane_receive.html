@@ -318,7 +318,7 @@ for(const r of a.slice(1)){const has=ZN.some(z=>zNum(r[H.indexOf('น้ำห�
   if(Math.abs((prev[z]||0)+t-c)>0.05)warn.push(`${at}: สะสมในไฟล์ ${f(c)} แต่ของเดิม+วันนี้ = ${f((prev[z]||0)+t)}`);
   if(purity!=null&&(purity<60||purity>100))warn.push(`${at}: Purity ${purity} ผิดปกติ`);
   prev[z]=c;st+=t;sc+=c;rows.push({d,zone:z,tons:t,cum_tons:c,ccs,pol,purity})}
- if(tc>=0){const x=zNum(r[tc]),y=zNum(r[tc+1]);if(x!=null&&Math.abs(x-st)>0.05)err.push('ยอดวันรวม 5 โซนไม่ตรง นน.รวม '+th(d));if(y!=null&&Math.abs(y-sc)>0.05)err.push('ยอดสะสม 5 โซนไม่ตรง นน.รวม '+th(d))}}
+ if(tc>=0){const x=zNum(r[tc]),y=zNum(r[tc+1]);if(x!=null&&Math.abs(x-st)>0.05)warn.push('ยอดวันรวม 5 โซนไม่ตรง นน.รวม '+th(d));if(y!=null&&Math.abs(y-sc)>0.05)warn.push('ยอดสะสม 5 โซนไม่ตรง นน.รวม '+th(d))}}
 if(!rows.length)err.push('ไม่พบข้อมูล');return{rows,err,warn,days:[...seen].sort()}}
 
 const zOldImp=window.impZone;
@@ -326,10 +326,10 @@ window.impZone=async function(a,name){if(!a[0].some(h=>String(h).replace(/[\s.]/
 const {rows,err,warn,days}=zCheck(a),list=(x,c)=>x.length?`<p style="color:${c}">${x.map(esc).join('<br>')}</p>`:'';
 $('#pv').innerHTML=`<p><b>สรุปโซนรายวัน</b> ${days.length} วัน (${th(days[0])} – ${th(days[days.length-1])}) ${rows.length} รายการ</p>`+
 (err.length?'<b class="bad">ข้อมูลไม่ครบ บันทึกไม่ได้</b>'+list(err,'#b91c1c'):'<p class="ok">ข้อมูลครบ 5 โซนทุกวัน</p>')+
-(warn.length?'<b>จุดที่ควรตรวจในไฟล์ (บันทึกได้ โดยใช้เลขตามไฟล์)</b>'+list(warn,'#b45309'):'')+'<button class="p" id="sv">บันทึกเข้าระบบ</button>';
+(warn.length?'<b>จุดที่ควรตรวจในไฟล์ (บันทึกทับของเดิมได้ โดยใช้เลขตามไฟล์)</b>'+list(warn,'#b45309'):'')+'<button class="p" id="sv">บันทึกเข้าระบบ</button>';
 $('#sv').disabled=err.length>0;
-$('#sv').onclick=async e=>{if(warn.length&&!confirm(`มีจุดควรตรวจ ${warn.length} จุด ยืนยันบันทึกตามไฟล์?`))return;e.target.disabled=true;
-try{const n=ck(await sb.rpc('cane_zone_save_checked',{p_rows:rows,p_file:name}));await zones();alert(`บันทึกและตรวจกลับครบ ${n} รายการ`);V='zpr';render()}catch(x){alert('ไม่ได้บันทึก: '+x.message);e.target.disabled=false}};return true};
+$('#sv').onclick=async e=>{const btn=e.target,msg=document.getElementById('zmsg')||btn.insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{id:'zmsg'}));btn.disabled=true;msg.className='';msg.textContent='กำลังบันทึก...';
+try{const n=ck(await sb.rpc('cane_zone_save_checked',{p_rows:rows,p_file:name}));await zones();msg.className='ok';msg.textContent=`บันทึกทับแล้ว ${n} รายการ`;setTimeout(()=>{V='zpr';render()},1200)}catch(x){msg.className='bad';msg.textContent='ไม่ได้บันทึก: '+x.message;btn.disabled=false}};return true};
 
 const zLabels={id:'zl',afterDatasetsDraw(c){if(c.data.labels.length>14)return;const g=c.ctx;g.save();g.font='600 9px Prompt';g.textAlign='center';g.fillStyle='#14532d';
 c.data.datasets.forEach((s,i)=>{if(s.type=='line')return;c.getDatasetMeta(i).data.forEach((p,j)=>{const v=s.data[j];if(v)g.fillText(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v),p.x,p.y-3)})});g.restore()}};
