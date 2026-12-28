@@ -624,12 +624,12 @@ function prDraw(){
  const rows=D.day.filter(x=>x.d<=d),today=D.day.filter(x=>x.d>=a&&x.d<=d),has=today.length>0,hasD=D.day.some(x=>x.d===d);
  const newDay=sm(rows.filter(x=>x.d===d).map(nIn)),oldDay=oInR(d,d),inDay=newDay+oldDay;
  const newCum=sm(rows.map(nIn)),oldCum=oInR('0000-00-00',d),inCum=newCum+oldCum;
- const shredDay=sm(today.map(x=>nS(x)+oS(x))),shredCum=sm(rows.map(x=>nS(x)+oS(x)));
+ const shredOf=x=>{const m=SHROWS.find(r=>r.d===x),y=D.day.find(r=>r.d===x);return m?shNum(m.new_daily)+shNum(m.old_daily):y?nS(y)+oS(y):0},shredDay=shredOf(d),shredCum=sm([...new Set([...D.day,...SHROWS].map(x=>x.d))].filter(x=>x<=d).map(shredOf));
  const phases=[1,2].map(p=>{const {L}=prCalc(d),v=ps(L,p),lots=Object.values(L).filter(x=>+x.phase===p),daily=sm(D.out.filter(x=>+x.phase===p&&x.d===d),'tons'),inbound=lots.some(x=>x.dir==='in');return{p,stock:v.s,target:v.t,daily,inbound,configured:lots.length>0}});
  const fmt=v=>fm(Number(v)||0,2),value=(v,known=true)=>known?fmt(v)+' ตัน':'–',
  row=(label,v,known=true)=>`<div class="pr-row"><span>• ${label}</span><b>${value(v,known)}</b></div>`,
  box=(title,body,strong=false)=>`<div class="pr-box"><header class="${strong?'strong':''}">${title}</header><div class="pr-rows">${body}</div></div>`,
- totalStock=nLeft(d)+stk(d),hasStock=D.day.some(x=>x.d<=d)||D.lots.length>0,
+ totalStock=sm(phases.map(x=>x.stock)),hasStock=D.day.some(x=>x.d<=d)||D.lots.length>0,
  dateText=a===d?fd(d):fd(a)+" ถึง "+fd(d),exists=has||D.out.some(x=>x.d>=a&&x.d<=d)||D.move.some(x=>x.d>=a&&x.d<=d);
  $('#pr').innerHTML=`<div class="pr-head"><small>KTIS-3 | บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3</small><h1>รายงานใบอ้อย ประจำวันที่ ${fd(d)}</h1></div><div class="pr-sub">สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย</div><div class="pr-content">
  ${!exists?'<div class="pr-empty">ไม่พบรายการเคลื่อนไหวในวันที่เลือก ข้อมูลรายวันแสดงเป็นขีด และยอดสะสม/คงเหลือคำนวณจากข้อมูลถึงวันดังกล่าว</div>':''}
@@ -640,9 +640,9 @@ function prDraw(){
  <section class="pr-section"><h2>🏡 เข้าลานสต๊อกคลองจันทร์ (เฟส 1 และ เฟส 2)</h2><div class="pr-grid">${phases.map(x=>box('🏭 ลานสต๊อกคลองจันทร์ เฟส '+x.p,row(x.inbound?'รับเข้า':'เบิกออก',x.daily,x.configured&&exists)+row('สต๊อกคงเหลือสะสม',x.stock,x.configured)+row('ความจุเป้าหมาย',x.target,x.configured&&x.target>0),x.p===1)).join('')}</div><div class="pr-note">หมายเหตุ: รายการเคลื่อนไหวของเฟสแสดงตามประเภทกองที่บันทึกในระบบ (รับเข้าหรือเบิกออก) เฟส 3 ยังไม่แสดงตามที่กำหนด</div></section>
  <section class="pr-section"><h2>📈 แนวโน้มสต๊อกคลองจันทร์ เฟส 1 และ 2</h2><div class="pr-combined"><canvas id="prCombined"></canvas></div><div class="pr-note">เส้น 2 เส้น = รับเข้าเฟส 1 และเฟส 2 · แท่ง = สต๊อกคงเหลือรวมสองเฟส (ตัน)</div></section>
  <section class="pr-section"><h2>📊 สรุปภาพรวมทั้งหมด</h2><div class="pr-summary">
- <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,has||oldDay>0)}</b></div>
+ <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,hasD||oldDay>0)}</b></div>
  <div class="pr-sumitem"><small>🚚 รวมใบอ้อยรับเข้าสะสม</small><b>${value(inCum)}</b></div>
- <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,has)}</b></div>
+ <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,hasD||SHROWS.some(x=>x.d===d))}</b></div>
  <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value(shredCum)}</b></div>
  <div class="pr-sumitem pr-full"><small>🏡 คงเหลือสต๊อกคลองจันทร์ ใบอ้อยใหม่ + ใบอ้อยเก่า</small><b>${value(totalStock,hasStock)}</b></div>
  </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
@@ -854,7 +854,7 @@ function addTrend(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;i
 const stock=pr.querySelector('.pr-combined');if(stock){stock.style.height='220px';stock.style.minHeight='220px';if(typeof SH_CH!=='undefined'&&SH_CH.prCombined)SH_CH.prCombined.resize()}
 const block=document.createElement('section');block.className='pr-section pr-shred-trend';block.innerHTML='<h2>📊 เชรดใบอ้อยประจำวัน เทียบเป้าหมาย</h2><div class="pr-trend-box"><canvas id="prShredTrend"></canvas></div><div class="pr-trend-note">แท่ง = เชรดจริงใบใหม่ + ใบเก่า | เส้น = เป้าหมายเชรดจากแผน (ตัน/วัน)</div>';
 sum.after(block);drawShredTrend();}
-function sourceFor(el){const label=(el.querySelector('span,small')?.textContent||'').replace(/[•🌱🚚⚙️📦🏡]/gu,'').trim();const value=el.querySelector('b')?.textContent||'–';let {a,b}=dateRange();if(/ประจำวัน|รับเข้า$|เบิกออก/.test(label))a=b;const days=D.day.filter(x=>inRange(x.d,a,b)),all=D.day.filter(x=>x.d<=b),plans=D.plan.filter(x=>inRange(x.d,a,b));
+function sourceFor(el){const label=(el.querySelector('span,small')?.textContent||'').replace(/[•🌱🚚⚙️📦🏡]/gu,'').trim();const value=el.querySelector('b')?.textContent||'–';let {a,b}=dateRange();if(/ประจำวัน|รับเข้า$|เบิกออก/.test(label))a=b;const days=D.day.filter(x=>inRange(x.d,/สะสม/.test(label)?'':a,b)),all=D.day.filter(x=>x.d<=b),plans=D.plan.filter(x=>inRange(x.d,a,b));
 const shred=days.map(x=>getShred(x.d)).filter(Boolean),shredN=shred.reduce((s,x)=>s+x.n,0),shredO=shred.reduce((s,x)=>s+x.o,0);
 const sum=(rows,key)=>rows.reduce((s,x)=>s+num(x[key]),0);let formula='',sources=[],detail=[];
 if(/เป้าหมายเชรด|เป้าเชรด/.test(label)){formula='ผลรวม shed_plan ในช่วงวันที่เลือก';sources=['leaf_plan.shed_plan'];detail=[`รวมเป้า ${fmt(sum(plans,'shed_plan'))} ตัน`,`จำนวนวันตามแผน ${plans.length} วัน`];}
