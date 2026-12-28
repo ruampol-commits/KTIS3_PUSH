@@ -456,7 +456,10 @@ mill=function(){
 };
 
 
-  // ตัวเลขกราฟเส้น: ป้ายสีเดียวกับเส้น มีเส้นโยงกลับไปที่จุดของตัวเอง และไม่ทับกัน
+</script>
+
+<script>
+// ตัวเลขกราฟเส้น: ป้ายสีเดียวกับเส้น มีเส้นโยงกลับไปที่จุดของตัวเอง และไม่ทับกัน
 const numsBar=nums.afterDatasetsDraw;
 const labelText=(ch,d,v)=>(MO.view=='trend'&&innerWidth>=700?d.label+'  ':'')+txt(v);
 nums.afterDatasetsDraw=function(ch){
@@ -480,7 +483,7 @@ nums.afterDatasetsDraw=function(ch){
     let limit=A.bottom-H/2;
     for(let i=list.length-1;i>=0;i--){list[i].y=Math.min(list[i].y,limit);limit=list[i].y-GAP}
     list.forEach(o=>{
-      const left=Math.min(o.px+(trend?18:10),ch.width-o.w-2);
+      const left=Math.min(o.px+(trend?36:10),ch.width-o.w-2);
       x.strokeStyle=o.c;x.lineWidth=1.5;x.beginPath();x.moveTo(o.px,o.py);x.lineTo(left,o.y);x.stroke();
       x.fillStyle=o.c;x.beginPath();x.roundRect?x.roundRect(left,o.y-H/2,o.w,H,6):x.rect(left,o.y-H/2,o.w,H);x.fill();
       x.fillStyle=o.c.startsWith('#f59e0b')?'#101828':'#fff';x.fillText(o.t,left+5,o.y+1);
@@ -498,11 +501,13 @@ mill=function(){
   const w=Math.max(0,...CH.data.datasets.flatMap(d=>d.data.filter(v=>v!=null).map(v=>x.measureText(labelText(CH,d,v)).width)));
   x.restore();
   $('#mc').parentElement.style.height=Math.max(M?520:680,n*(M?42:55))+'px';
-  CH.options.layout.padding={top:20,right:w+(M?30:36)};
+  CH.options.layout.padding={top:20,right:w+(M?48:56)};
   CH.options.scales.y.beginAtZero=false; // ให้แกนตั้งซูมช่วงข้อมูล เส้นจะห่างกันขึ้น
   CH.options.scales.y.grace='8%';
   CH.resize();CH.update();
 };
 // ฟอนต์โหลดเสร็จแล้ววาดใหม่ ป้ายจะกว้างพอดี
 document.fonts?.ready.then(()=>{if(CH&&V=='mill')render()});
-</script></body></html>
+</script>
+
+</body></html>
