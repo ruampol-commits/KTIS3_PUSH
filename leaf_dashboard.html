@@ -943,17 +943,56 @@ const P=ds.map(d=>plan.has(d)?plan.get(d):null),R=ds.map(d=>act.has(d)?act.get(d
 let tp=0,tr=0;const cp=[],cr=[];ds.forEach((d,i)=>{if(act.has(d)){tp+=n(P[i]);tr+=n(R[i])}cp.push(act.has(d)?tp:null);cr.push(act.has(d)?tr:null)});
 const short=d=>d.slice(8)+'/'+d.slice(5,7);
 $('#mn').innerHTML=`<div class="rcv"><h2>📈 แผนรับใบอ้อยเทียบรับจริง</h2><div>จากแปลงชาวไร่ (ตัน)</div>
-<div class="f"><label>ตั้งแต่ <input type="date" id="rcvA" value="${a}"></label><label>ถึง <input type="date" id="rcvB" value="${b}"></label></div>
+<div class="f"><label>ตั้งแต่ <input type="date" id="rcvA" value="${a}"></label><label>ถึง <input type="date" id="rcvB" value="${b}"></label><button class="b" id="rcvPng">📥 บันทึก PNG (A4)</button></div>
 <div class="k"><div><small>🎯 แผนสะสม</small><b>${f(tp)}</b></div><div><small>🚚 รับจริงสะสม</small><b>${f(tr)}</b></div><div><small>ผลต่าง</small><b class="${cl(tr-tp)}">${sg(tr-tp)}</b></div><div><small>ทำได้เทียบแผน</small><b class="${cl(tr-tp)}">${tp?f(tr/tp*100)+'%':'–'}</b></div></div>
 <h3>รายวัน</h3><div class="g"><div style="min-width:${Math.max(320,ds.length*46)}px"><canvas id="rcvDay"></canvas></div></div>
 <h3>สะสม</h3><div class="g"><div style="height:280px"><canvas id="rcvCum"></canvas></div></div>
 <div class="g"><table><tr><th>วันที่</th><th>แผน</th><th>รับจริง</th><th>ผลต่าง</th><th>%</th></tr>${ds.map((d,i)=>{const r=R[i],p=P[i],df=r===null||p===null?null:r-p;return`<tr><td>${fd(d)}</td><td>${p===null?'–':f(p)}</td><td>${r===null?'–':f(r)}</td><td class="${df===null?'':cl(df)}">${df===null?'–':sg(df)}</td><td>${r!==null&&p?f(r/p*100)+'%':'–'}</td></tr>`}).join('')}</table></div></div>`;
+window.RCV={ds,P,R,cp,cr,tp,tr};$('#rcvPng').onclick=rcvPng;
 $('#rcvA').onchange=e=>{A=e.target.value;view()};$('#rcvB').onchange=e=>{B=e.target.value;view()};
 const make=(id,bar,line,plugins)=>ch.push(new Chart($('#'+id),{data:{labels:ds.map(short),datasets:[
 {type:'bar',label:'รับจริง',data:bar,backgroundColor:c=>{const h=c.chart.chartArea;if(!h)return'#2f86d0';const g=c.chart.ctx.createLinearGradient(0,h.top,0,h.bottom);g.addColorStop(0,'#2f86d0');g.addColorStop(1,'#9fd0f5');return g},borderRadius:7,maxBarThickness:38,order:2},
 {type:'line',label:'แผน (เป้าหมาย)',data:line,borderColor:'#f08a24',backgroundColor:'#f08a24',borderWidth:3,pointRadius:4,pointBackgroundColor:'#fff',pointBorderWidth:2,tension:0,order:1}]},
 options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:'#12365f',usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+f(c.parsed.y)+' ตัน'}}},scales:{x:{grid:{display:false},ticks:{color:'#46678c'}},y:{beginAtZero:true,grace:'8%',grid:{color:'#e6eef8'},ticks:{color:'#46678c'}}}},plugins}));
 make('rcvDay',R,P,[labels]);make('rcvCum',cr,cp,[])}
+function canvasA4(){
+const {ds,P,R,cp,cr,tp,tr}=window.RCV;if(!ds.length)throw new Error('ไม่มีข้อมูลในช่วงวันที่เลือก');
+const C=document.createElement('canvas');C.width=2480;C.height=3508;const x=C.getContext('2d');x.scale(2480/794,3508/1123);
+const F="Prompt,'Noto Sans Thai',sans-serif",int=v=>Math.round(v).toLocaleString('en-US');
+const box=(X,Y,w,h,r,fill,line)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(line){x.strokeStyle=line;x.lineWidth=1.2;x.stroke()}};
+const t=(s,X,Y,z,col,al,bold,max)=>{x.font=(bold?'700 ':'400 ')+z+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y,max)};
+const panel=(Y,h,title)=>{box(24,Y,746,h,10,'#fff','#c5d8ee');box(24,Y,746,24,9,'#102f62');t(title,36,Y+17,12,'#fff','left',1)};
+x.fillStyle='#fff';x.fillRect(0,0,794,1123);
+const g=x.createLinearGradient(24,0,770,0);g.addColorStop(0,'#0d2a57');g.addColorStop(1,'#1c64b4');box(24,18,746,82,14,g);
+t('รายงานแผนรับใบอ้อยเทียบรับจริง',397,52,25,'#fff','center',1);
+t('KTIS 3 · บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3',397,73,11.5,'#dcecff','center');
+t('จากแปลงชาวไร่ · วันที่ '+fd(ds[0])+' – '+fd(ds[ds.length-1]),397,91,11.5,'#ffd978','center',1);
+const diff=tr-tp,ok=diff>=0,dc=ok?'#23864e':'#c62f3b';
+[['แผนรับสะสม',f(tp),'ตัน','#e0761a'],['รับจริงสะสม',f(tr),'ตัน','#1d72c2'],[ok?'สูงกว่าแผน':'ต่ำกว่าแผน',sg(diff),'ตัน',dc],['ทำได้เทียบแผน',tp?f(tr/tp*100)+'%':'–','ของแผนสะสม',dc]].forEach(([a,b,u,col],i)=>{const X=24+i*188;box(X,112,182,82,12,'#fff',col);box(X,112,182,7,3,col);t(a,X+91,137,11.5,'#3b5170','center',1);t(b,X+91,166,22,col,'center',1,170);t(u,X+91,184,10,'#5b6f8c','center')});
+const chart=(Y,h,title,bars,line)=>{panel(Y,h,title);const X=44,w=706,base=Y+h-24,H=h-78,step=w/ds.length,bw=Math.min(30,step*.62);
+box(572,Y+32,10,10,2,'#3f93d6');t('รับจริง',587,Y+41,10,'#526985');x.fillStyle='#e8731c';x.fillRect(645,Y+36,18,3);t('แผน (เป้าหมาย)',668,Y+41,10,'#526985');
+const max=Math.max(1,...bars.map(n),...line.map(n))*1.12;
+x.lineWidth=1;x.strokeStyle='#e4edf8';for(let i=0;i<5;i++){const y=base-H*i/4;x.beginPath();x.moveTo(X,y);x.lineTo(X+w,y);x.stroke()}
+const every=Math.ceil(ds.length/16);
+ds.forEach((d,i)=>{const cx=X+step*i+step/2,v=bars[i];if(v!==null){const bh=n(v)/max*H,gr=x.createLinearGradient(0,base-bh,0,base);gr.addColorStop(0,'#2b7fc9');gr.addColorStop(1,'#a9d4f5');box(cx-bw/2,base-bh,bw,bh,[4,4,0,0],gr)}if(i%every===0)t(d.slice(8)+'/'+d.slice(5,7),cx,base+15,9.5,'#526985','center')});
+x.strokeStyle=x.fillStyle='#e8731c';x.lineWidth=2.5;x.beginPath();let on=false;line.forEach((v,i)=>{if(v===null){on=false;return}const cx=X+step*i+step/2,cy=base-v/max*H;on?x.lineTo(cx,cy):x.moveTo(cx,cy);on=true});x.stroke();
+line.forEach((v,i)=>{if(v===null)return;x.beginPath();x.arc(X+step*i+step/2,base-v/max*H,3,0,7);x.fill()});
+if(ds.length<=16)bars.forEach((v,i)=>{if(!(v>0))return;const s=int(v),cx=X+step*i+step/2,y=base-v/max*H-6;x.font='700 9px '+F;const tw=x.measureText(s).width+6;box(cx-tw/2,y-9,tw,12,3,'rgba(255,255,255,.93)');t(s,cx,y,9,'#102f55','center',1)})};
+chart(206,252,'รับใบอ้อยรายวัน (ตัน)',R,P);
+chart(468,208,'ยอดสะสม (ตัน)',cr,cp);
+/* ตาราง: แสดง 16 วันล่าสุด ยอดรวมคิดทั้งช่วง */
+const idx=ds.map((_,i)=>i).slice(-16),rh=Math.min(20,320/(idx.length+1));
+panel(686,362,'รายละเอียดรายวัน (ตัน)'+(ds.length>16?' · แสดง 16 วันล่าสุด':''));
+const cx=[92,234,374,514,628,718];box(30,714,734,22,4,'#1c58a0');['วันที่','แผนรับ','รับจริง','ผลต่าง','% แผน','ผลการรับ'].forEach((h,i)=>t(h,cx[i],729,10.5,'#fff','center',1));
+idx.forEach((i,k)=>{const Y=738+k*rh,p=P[i],r=R[i],df=p===null||r===null?null:r-p,col=df===null?'#8798ad':df<0?'#c62f3b':'#0f8a4b';if(k%2)box(30,Y,734,rh,0,'#eef5fd');
+[fd(ds[i]),p===null?'–':f(p),r===null?'–':f(r),df===null?'–':sg(df),p&&r!==null?f(r/p*100)+'%':'–',df===null?'รอข้อมูล':df<0?'ต่ำกว่าแผน':'ถึงแผน'].forEach((v,j)=>t(v,cx[j],Y+rh*.72,10,j>2?col:'#17365e','center',j===5))});
+const Yt=738+idx.length*rh;box(30,Yt,734,22,4,'#ffefc4');['รวมทั้งช่วง',f(tp),f(tr),sg(diff),tp?f(tr/tp*100)+'%':'–',ok?'ถึงแผน':'ต่ำกว่าแผน'].forEach((v,j)=>t(v,cx[j],Yt+15,10.5,'#6b4300','center',1));
+t('ยอดสะสมและยอดรวมนับเฉพาะวันที่มีข้อมูลรับจริง',30,1041,9,'#6c7f97');
+['ผู้จัดทำ','ผู้ตรวจสอบ','ผู้อนุมัติ'].forEach((s,i)=>{const X=150+i*247;x.strokeStyle='#64798f';x.lineWidth=1;x.beginPath();x.moveTo(X-85,1064);x.lineTo(X+85,1064);x.stroke();t(s,X,1078,10.5,'#324d70','center')});
+box(24,1088,746,24,8,'#102f62');t('ที่มา: ไฟล์แผนจัดเก็บ และงานใบอ้อยประจำวัน',36,1104,9.5,'#fff');t('พิมพ์เมื่อ '+new Date().toLocaleString('th-TH'),758,1104,9.5,'#fff','right');
+return C}
+window.rcvA4Canvas=canvasA4;
+async function rcvPng(){try{toast('กำลังสร้างรูป A4...');await document.fonts.ready;const ds=window.RCV.ds;canvasA4().toBlob(b=>{if(!b)return toast('สร้างรูปไม่สำเร็จ',1);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='PR_แผนรับเทียบจริง_'+ds[ds.length-1]+'_A4.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('บันทึกรูปแล้ว ✓')},'image/png')}catch(e){console.error(e);toast('สร้างรูปไม่สำเร็จ: '+e.message,1)}}
 const prev=render;render=function(){if(V==='rcv'){document.querySelectorAll('#nv button').forEach(x=>x.classList.toggle('on',x.dataset.v==='rcv'));return view()}ch.forEach(c=>c.destroy());ch=[];prev()};
 $('#nv').insertAdjacentHTML('beforeend','<button data-v="rcv">📈 แผนรับ vs จริง</button>');$('#nv [data-v=rcv]').onclick=()=>{V='rcv';render()};})();
 </script>
