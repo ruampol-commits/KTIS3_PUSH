@@ -922,4 +922,39 @@ if(typeof prv==='function'){const old=prv;prv=function(){old();schedule()}}
 window.addEventListener('beforeprint',fitPR);
 })();
 
-</script></body></html>
+</script><style>
+.rcv{background:#fff;color:#12365f;border:1px solid #cfe0f3;border-radius:18px;padding:18px;box-shadow:0 6px 20px #12427814}
+.rcv h2{margin:0 0 4px;color:#12427a}.rcv .f{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.rcv input{padding:6px 8px;border:1px solid #bcd3ec;border-radius:8px;background:#fff;color:#12365f}
+.rcv .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rcv .k div{border-radius:14px;padding:12px 14px;background:#f2f8ff;border:1px solid #d6e6f8}.rcv .k small{display:block}.rcv .k b{font-size:22px}
+.rcv .g{overflow-x:auto}.rcv .g>div{position:relative;height:360px}.rcv table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.rcv th{background:#12427a;color:#fff;padding:7px}.rcv td{padding:6px 8px;border-bottom:1px solid #e3edf8;text-align:right}.rcv td:first-child{text-align:center}.rcv .up{color:#0f8a4b}.rcv .dn{color:#c62f3b}
+</style>
+<script>
+(()=>{let ch=[],A='',B='';
+const n=v=>+v||0,f=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=v=>(v>0?'+':'')+f(v),cl=v=>v<0?'dn':'up';
+const labels={id:'rcvLabels',afterDatasetsDraw(c){const m=c.getDatasetMeta(0),x=c.ctx;if(c.data.labels.length>31)return;x.save();x.font='bold 11px sans-serif';x.fillStyle='#12427a';x.textAlign='center';m.data.forEach((bar,i)=>{const v=c.data.datasets[0].data[i];if(v>0)x.fillText(Math.round(v).toLocaleString('en-US'),bar.x,bar.y-5)});x.restore()}};
+function view(){ch.forEach(c=>c.destroy());ch=[];
+const plan=new Map(D.plan.map(x=>[x.d,n(x.farm_plan)])),act=new Map(D.day.map(x=>[x.d,n(x.farm_tons)]));
+const last=[...act.keys()].sort().pop(),first=[...plan.keys()].sort().find(d=>plan.get(d)>0)||[...act.keys()].sort()[0];
+if(!first){$('#mn').innerHTML='<div class="rcv"><h2>📈 แผนรับใบอ้อยเทียบรับจริง</h2>ยังไม่มีข้อมูล ให้นำเข้าไฟล์แผนและไฟล์ประจำวันก่อน</div>';return}
+const a=A||first,b=B||(typeof AS!=='undefined'&&AS)||last||first;
+const ds=[...new Set([...plan.keys(),...act.keys()])].filter(d=>d>=a&&d<=b).sort();
+const P=ds.map(d=>plan.has(d)?plan.get(d):null),R=ds.map(d=>act.has(d)?act.get(d):null);
+/* เทียบสะสมเฉพาะวันที่มีข้อมูลรับจริง */
+let tp=0,tr=0;const cp=[],cr=[];ds.forEach((d,i)=>{if(act.has(d)){tp+=n(P[i]);tr+=n(R[i])}cp.push(act.has(d)?tp:null);cr.push(act.has(d)?tr:null)});
+const short=d=>d.slice(8)+'/'+d.slice(5,7);
+$('#mn').innerHTML=`<div class="rcv"><h2>📈 แผนรับใบอ้อยเทียบรับจริง</h2><div>จากแปลงชาวไร่ (ตัน)</div>
+<div class="f"><label>ตั้งแต่ <input type="date" id="rcvA" value="${a}"></label><label>ถึง <input type="date" id="rcvB" value="${b}"></label></div>
+<div class="k"><div><small>🎯 แผนสะสม</small><b>${f(tp)}</b></div><div><small>🚚 รับจริงสะสม</small><b>${f(tr)}</b></div><div><small>ผลต่าง</small><b class="${cl(tr-tp)}">${sg(tr-tp)}</b></div><div><small>ทำได้เทียบแผน</small><b class="${cl(tr-tp)}">${tp?f(tr/tp*100)+'%':'–'}</b></div></div>
+<h3>รายวัน</h3><div class="g"><div style="min-width:${Math.max(320,ds.length*46)}px"><canvas id="rcvDay"></canvas></div></div>
+<h3>สะสม</h3><div class="g"><div style="height:280px"><canvas id="rcvCum"></canvas></div></div>
+<div class="g"><table><tr><th>วันที่</th><th>แผน</th><th>รับจริง</th><th>ผลต่าง</th><th>%</th></tr>${ds.map((d,i)=>{const r=R[i],p=P[i],df=r===null||p===null?null:r-p;return`<tr><td>${fd(d)}</td><td>${p===null?'–':f(p)}</td><td>${r===null?'–':f(r)}</td><td class="${df===null?'':cl(df)}">${df===null?'–':sg(df)}</td><td>${r!==null&&p?f(r/p*100)+'%':'–'}</td></tr>`}).join('')}</table></div></div>`;
+$('#rcvA').onchange=e=>{A=e.target.value;view()};$('#rcvB').onchange=e=>{B=e.target.value;view()};
+const make=(id,bar,line,plugins)=>ch.push(new Chart($('#'+id),{data:{labels:ds.map(short),datasets:[
+{type:'bar',label:'รับจริง',data:bar,backgroundColor:c=>{const h=c.chart.chartArea;if(!h)return'#2f86d0';const g=c.chart.ctx.createLinearGradient(0,h.top,0,h.bottom);g.addColorStop(0,'#2f86d0');g.addColorStop(1,'#9fd0f5');return g},borderRadius:7,maxBarThickness:38,order:2},
+{type:'line',label:'แผน (เป้าหมาย)',data:line,borderColor:'#f08a24',backgroundColor:'#f08a24',borderWidth:3,pointRadius:4,pointBackgroundColor:'#fff',pointBorderWidth:2,tension:0,order:1}]},
+options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:'#12365f',usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+f(c.parsed.y)+' ตัน'}}},scales:{x:{grid:{display:false},ticks:{color:'#46678c'}},y:{beginAtZero:true,grace:'8%',grid:{color:'#e6eef8'},ticks:{color:'#46678c'}}}},plugins}));
+make('rcvDay',R,P,[labels]);make('rcvCum',cr,cp,[])}
+const prev=render;render=function(){if(V==='rcv'){document.querySelectorAll('#nv button').forEach(x=>x.classList.toggle('on',x.dataset.v==='rcv'));return view()}ch.forEach(c=>c.destroy());ch=[];prev()};
+$('#nv').insertAdjacentHTML('beforeend','<button data-v="rcv">📈 แผนรับ vs จริง</button>');$('#nv [data-v=rcv]').onclick=()=>{V='rcv';render()};})();
+</script>
+</body></html>
