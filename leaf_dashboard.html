@@ -643,7 +643,7 @@ function prDraw(){
  <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,hasD||oldDay>0)}</b></div>
  <div class="pr-sumitem"><small>🚚 รวมใบอ้อยรับเข้าสะสม</small><b>${value(inCum)}</b></div>
  <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,hasD||SHROWS.some(x=>x.d===d))}</b></div>
- <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value((q=>q?shNum(q.new_cumulative)+shNum(q.old_cumulative):shredCum)(SHROWS.find(r=>r.d===d&&r.note===SHEET_NOTE)))}</b></div>
+ <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value((q=>q?shNum(q.new_cumulative)+shNum(q.old_cumulative):shredCum)(sheetRow(d)))}</b></div>
  <div class="pr-sumitem pr-full"><small>🏡 คงเหลือสต๊อกคลองจันทร์ ใบอ้อยใหม่ + ใบอ้อยเก่า</small><b>${value(totalStock,hasStock)}</b></div>
  </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
  // PR-only manual display overrides. Never modify D, calculations, or other screens.
@@ -721,7 +721,7 @@ function prShredRows(a,d,row){const get=x=>{const m=SHROWS.find(r=>r.d===x),y=D.
 const ds=[...new Set([...D.day,...SHROWS].map(x=>x.d))].filter(x=>x<=d),t=get(d),cn=sm(ds.map(x=>get(x).n)),co=sm(ds.map(x=>get(x).o));
 const days=D.day.filter(x=>x.d<=d).sort((x,y)=>x.d.localeCompare(y.d)),today=days.find(x=>x.d===d),lastOld=[...days].reverse().find(x=>+x.old_left>0);
 const left=sm(days,'new_left')+(lastOld?+lastOld.old_left:0);
-const sh=SHROWS.find(r=>r.d===d&&r.note===SHEET_NOTE);
+const sh=sheetRow(d);
 return row('ยอดเชรดใบอ้อยใหม่ ประจำวัน',t.n,t.has)+row('ยอดเชรดใบอ้อยใหม่ สะสม',sh?shNum(sh.new_cumulative):cn)+row('ยอดเชรดใบอ้อยเก่า ประจำวัน',t.o,t.has)+row('ยอดเชรดใบอ้อยเก่า สะสม',sh?shNum(sh.old_cumulative):co)+row('ยอดคงเหลือ ประจำวัน',today?+today.new_left||0:0,!!today)+row('ยอดคงเหลือ สะสม',left,days.length>0)}
 function prTruckCount(a,b){const q=D.day.filter(x=>x.d>=a&&x.d<=b);if(q.some(x=>x.farm_trips!=null||x.canal_trips!=null))return q.reduce((t,x)=>t+shNum(x.farm_trips)+shNum(x.canal_trips),0);const r=shRows(a,b);return r.some(x=>x.truck_count!=null)?sm(r,'truck_count'):null}
 function prPhaseIn(d,p){return sm(D.out.filter(x=>x.d===d&&+x.phase===p),'tons')}
@@ -1069,6 +1069,10 @@ await shLoad()}catch(e){console.warn(e);toast('นำเข้าแล้ว �
 <script>
 /* อ่านยอดจากแผ่น "ยอดเชรด" ตอนนำเข้าไฟล์งานประจำวัน แล้วเก็บลง leaf_shred_daily ของวันล่าสุดในไฟล์ */
 var SHEET_NOTE='จากแผ่นยอดเชรด';
+/* เก็บสำเนาในเครื่องด้วย เผื่อบันทึกลงฐานข้อมูลไม่ได้ */
+var SHEET_ERR='',SHEET_LOCAL={};try{SHEET_LOCAL=JSON.parse(localStorage.getItem('leafSheet')||'{}')}catch(e){}
+function sheetKeep(row,synced){SHEET_LOCAL[row.d]={...row,synced};try{localStorage.setItem('leafSheet',JSON.stringify(SHEET_LOCAL))}catch(e){}}
+function sheetRow(d){const l=SHEET_LOCAL[d];if(l&&!l.synced)return l;return SHROWS.find(r=>r.d===d&&r.note===SHEET_NOTE)||l||null}
 function readShredSheet(rows){const num=v=>parseFloat(String(v??'').replace(/,/g,''));
 const get=name=>{for(const r of rows){const i=r.findIndex(c=>String(c).trim()===name);if(i>=0){const v=[1,2,3,4].map(k=>num(r[i+k]));return v.every(Number.isFinite)?v:null}}return null};
 const o=get('ยอดเชรดใบอ้อยเก่า'),n=get('ยอดเชรดใบอ้อยใหม่');return o&&n?{o,n}:null}
@@ -1080,11 +1084,15 @@ const near=(a,b)=>Math.abs((+a||0)-b)<.01,days=[...ST.day].sort((a,b)=>a.d.local
 if(!hit)return msg+' · แผ่น "ยอดเชรด" ไม่ตรงกับวันใดในแผ่นรายวัน จึงไม่ได้ใช้';
 ST.sheet={d:hit.d,new_daily:v.n[1],old_daily:v.o[1],new_cumulative:v.n[2],old_cumulative:v.o[2],new_remaining:v.n[3],old_remaining:v.o[3]};
 return msg+' · แผ่นยอดเชรด '+fd(hit.d)+': สะสม '+fm(v.n[2]+v.o[2],2)+' ตัน'};
-const push0=push;push=async function(){const st=ST;await push0.apply(this,arguments);
+const push0=push;push=async function(){const st=ST;if(st&&st.sheet){SHEET_ERR='';sheetKeep(st.sheet,false)}await push0.apply(this,arguments);
 if(!st||!st.sheet)return;
 try{if(!await shLoad())throw new Error('อ่านตารางยอดเชรดไม่ได้');
 const old=SHROWS.find(x=>x.d===st.sheet.d);
-const {error}=await sb.from('leaf_shred_daily').upsert({...st.sheet,truck_count:old?old.truck_count:null,note:SHEET_NOTE},{onConflict:'d'});if(error)throw error;await shLoad()}
-catch(e){console.warn(e);toast('บันทึกยอดจากแผ่นยอดเชรดไม่สำเร็จ: '+e.message,1)}}})();
+const {error}=await sb.from('leaf_shred_daily').upsert({...st.sheet,truck_count:old?old.truck_count:null,note:SHEET_NOTE},{onConflict:'d'});if(error)throw error;sheetKeep(st.sheet,true);await shLoad();if(V==='pr')render()}
+catch(e){console.warn(e);SHEET_ERR=e.message;toast('บันทึกยอดจากแผ่นยอดเชรดไม่สำเร็จ: '+e.message,1)}}/* บอกที่มาของยอดสะสมบนหน้าใบ PR (ไม่ติดไปในรูป) */
+const draw0=prDraw;prDraw=function(){draw0.apply(this,arguments);const btn=$('#prpng');if(!btn)return;let el=$('#sheetInfo');if(!el){el=document.createElement('div');el.id='sheetInfo';el.style.cssText='margin-top:8px;font-weight:600';btn.parentElement.after(el)}
+const r=sheetRow(window.PR_DAY);el.style.color=r&&r.synced!==false?'#0f8a4b':'#c62f3b';
+el.textContent='[รุ่น 9] '+(r?'เชรดสะสมจากแผ่น "ยอดเชรด": '+fm(shNum(r.new_cumulative)+shNum(r.old_cumulative),2)+' ตัน'+(r.synced===false?' (เก็บในเครื่องนี้เท่านั้น'+(SHEET_ERR?' · ฐานข้อมูลแจ้ง: '+SHEET_ERR:'')+')':''):'ยังไม่มียอดจากแผ่น "ยอดเชรด" ของวันนี้ ยอดสะสมจึงคำนวณจากรายวัน · นำเข้าไฟล์งานประจำวันอีกครั้ง')};
+})();
 </script>
 </body></html>
