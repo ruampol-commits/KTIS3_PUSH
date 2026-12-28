@@ -458,10 +458,13 @@ mill=function(){
 
 
 // ตัวเลขกราฟเส้น: ป้ายสีเดียวกับเส้น มีเส้นโยงกลับไปที่จุดของตัวเอง และไม่ทับกัน
+// NEW_LABEL: true = ป้ายแบบใหม่, false = แบบเดิม (จำค่าไว้ในเครื่อง)
+let NEW_LABEL=true;
+try{NEW_LABEL=localStorage.getItem('newLabel')!=='0'}catch(e){}
 const numsBar=nums.afterDatasetsDraw;
 const labelText=(ch,d,v)=>(MO.view=='trend'&&innerWidth>=700?d.label+'  ':'')+txt(v);
 nums.afterDatasetsDraw=function(ch){
-  if(ch.config.type!='line')return numsBar.apply(this,arguments);
+  if(!NEW_LABEL||ch.config.type!='line')return numsBar.apply(this,arguments);
   if(!NUM)return;
   const x=ch.ctx,M=innerWidth<700,trend=MO.view=='trend',H=M?17:21,GAP=H+3,A=ch.chartArea,cols={};
   x.save();x.font=`600 ${M?10:12}px Prompt`;x.textBaseline='middle';x.textAlign='left';
@@ -494,6 +497,10 @@ const millBase=mill;
 mill=function(){
   millBase();
   if(!CH||MO.type!='line')return;
+  // ปุ่มสลับแบบเดิม/แบบใหม่ อยู่ข้างปุ่มแสดงตัวเลข
+  $('#gn').insertAdjacentHTML('afterend',`<button id="nl" class="${NEW_LABEL?'on':''}">ป้ายตัวเลข: ${NEW_LABEL?'แบบใหม่':'แบบเดิม'}</button>`);
+  $('#nl').onclick=()=>{NEW_LABEL=!NEW_LABEL;try{localStorage.setItem('newLabel',NEW_LABEL?'1':'0')}catch(e){}render()};
+  if(!NEW_LABEL)return;
   const M=innerWidth<700,n=CH.data.datasets.length,x=CH.ctx;
   x.save();x.font=`600 ${M?10:12}px Prompt`;
   const w=Math.max(0,...CH.data.datasets.flatMap(d=>d.data.filter(v=>v!=null).map(v=>x.measureText(labelText(CH,d,v)).width)));
