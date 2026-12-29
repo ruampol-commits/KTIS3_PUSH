@@ -1,109 +1,81 @@
-/* มูลค่าความเสียหายจากการหยุดหีบ: วาง <script src="dt-loss.js"></script> ก่อน </body> */
-(()=>{
-let L=[];
-const baht=n=>Math.round(n).toLocaleString('th-TH'),total=(a,k)=>a.reduce((s,x)=>s+Number(x[k]),0);
-const span=x=>x.plant=='RPBP'||x.d_from==x.d_to?th(x.d_from):`${+x.d_from.slice(8)}–${th(x.d_to)}`;
-const hm=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`,money=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const st=document.createElement('style');
-st.textContent=`.money{color:#b42318}#a4 .kp .money{float:right;text-align:right;font-size:10.5px;white-space:nowrap}#a4 .kp .money b{font-size:21px}
-.gt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#0b2a3c;color:#fff;border-radius:12px;padding:8px 16px;margin:8px 0}.gt>span{line-height:1.35}.gt b{display:inline;font-size:28px;color:#ffd45a}.gt>span:last-child{text-align:right}.gt>span:last-child b{font-size:19px;color:#fff}
-.ls .r{text-align:right;white-space:nowrap}.ls caption{text-align:left;font-weight:700;color:#fff;background:#0f766e;padding:2px 8px}.ls.p caption{background:#9a6b00}
-#a4 .ph{min-height:96px;padding:16px 26px}#a4 .pb{padding:8px 22px}#a4 .sm{margin:6px 0;padding:6px 10px}#a4 h4{margin:5px 0 2px;font-size:13px}#a4 svg{max-height:108px}#a4 .sg{padding:8px 0 16px}
-#a4 table td{padding:1px 5px;line-height:1.3}#a4 table small{font-size:9.5px}#a4 table.ls{font-size:10px;margin-bottom:5px}#a4 table.ls :is(td,th){padding:1px 5px;line-height:1.3}`;
-document.head.append(st);
+/* เมนู "มูลค่าเสียโอกาส" — โหลดหลัง ktis3_addon.js, ktis3_plus.js, ktis3_mobile.js */
+(() => {
+  const FILE = 'downtime.html'; // แก้ให้ตรงกับชื่อไฟล์ที่ 2 (เสียเวลาหยุดหีบ)
+  const base = MODS.find(m => m.id === 'cutter');
+  if (!base || MODS.some(m => m.id === 'loss')) return;
 
-async function loadLoss(){const r=await sb.from('dt_loss').select('*').order('no');if(r.error){console.warn(r.error.message);return false}L=(r.data||[]).map(x=>({...x,plant:x.no>1000?'RPBP':'KTIS3'}));return true}
+  const hrs = a => +(sum(a, r => r.minutes) / 60).toFixed(2);
+  const MILL = { sugar: 'โรงงานน้ำตาล', power: 'โรงไฟฟ้า' };
 
-const P={KTIS3:'sugar',RPBP:'power'};
-const of_=p=>L.filter(x=>x.plant==p).sort((a,b)=>a.no-b.no);
-// ตารางเดียวกับใบปะหน้าของแต่ละโรง
-const covers=()=>Object.entries(P).map(([p,m])=>{const a=of_(p);return a.length?`<table class="ls ${p=='RPBP'?'p':''}"><caption>${M[m]} (ใบปะหน้า ${p=='RPBP'?'RPBP':'KTIS 3'})</caption><tr><th>ครั้งที่</th><th>แผนก</th><th>วันที่</th><th>สาเหตุ</th><th class="r">เสียเวลา (ชม.)</th><th class="r">มูลค่าเสียโอกาสทำรายได้ (บาท)</th></tr>${a.map(x=>`<tr><td>${x.no%1000}</td><td>${esc(x.dept)}</td><td>${span(x)}</td><td>${esc(x.cause)}</td><td class="r">${hm(x.minutes)}</td><td class="r">${money(x.baht)}</td></tr>`).join('')}<tr><th colspan="4">รวม</th><th class="r">${hm(total(a,'minutes'))}</th><th class="r">${money(total(a,'baht'))}</th></tr></table>`:''}).join('');
-const grand=()=>`<div class="gt"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span><b>${baht(total(L,'baht'))}</b> บาท</span><span>ชั่วโมงรวม<br><b>${h(total(L,'minutes'))}</b></span></div>`;
+  const mod = {
+    id: 'loss', name: 'มูลค่าเสียโอกาส', icon: '💸', file: FILE, url: base.url, key: base.key,
+    async report(sb, from, to) {
+      const [days, items] = await Promise.all([
+        all(sb, 'dt_day', from, to, ['d']),
+        all(sb, 'dt_item', from, to, ['d', 'id'])
+      ]);
+      const byDay = group(items, 'd');
+      const mill = (a, m) => a.filter(r => r.mill === m);
+      const causes = Object.values(group(items.map(r => ({ ...r, k: [r.mill, r.dept, r.cause].join('|') })), 'k'))
+        .map(a => [MILL[a[0].mill], a[0].dept, a[0].cause, a.length, hrs(a)])
+        .sort((a, b) => b[4] - a[4]);
+      return {
+        kpis: [
+          ['น้ำตาลเสียเวลา (ชม.)', num(hrs(mill(items, 'sugar')), 2)],
+          ['ไฟฟ้าเสียเวลา (ชม.)', num(hrs(mill(items, 'power')), 2)],
+          ['จำนวนเหตุการณ์', num(items.length)]
+        ],
+        chart: { label: 'ชั่วโมงเสียเวลา', x: days.map(r => r.d), y: days.map(r => hrs(byDay[r.d] || [])) },
+        sheets: [
+          { name: 'รายวัน', head: ['วันที่', 'น้ำตาล (ชม.)', 'ไฟฟ้า (ชม.)'],
+            rows: days.map(r => [r.d, hrs(mill(byDay[r.d] || [], 'sugar')), hrs(mill(byDay[r.d] || [], 'power'))]) },
+          { name: 'สาเหตุ', head: ['โรงงาน', 'หน่วยงาน', 'สาเหตุ', 'ครั้ง', 'ชม.'], rows: causes },
+          { name: 'ละเอียด', noPrint: true, head: ['วันที่', 'โรงงาน', 'หน่วยงาน', 'สาเหตุ', 'ช่วงเวลา', 'นาที'],
+            rows: items.map(r => [r.d, MILL[r.mill], r.dept, r.cause, r.period, +r.minutes]) }
+        ]
+      };
+    }
+  };
 
-const dash0=dash;
-dash=c=>{dash0(c);
-$('.hero h2').textContent='ชั่วโมงเสียเวลาตามใบปะหน้า';
-for(const[p,m]of Object.entries(P)){const card=$(`[data-hero="${m}"]`),b=document.createElement('b');b.textContent=h(total(of_(p),'minutes'));card.querySelector('b').replaceWith(b);
-card.firstChild.textContent=M[m];card.querySelector('small').textContent=`กดดูรายงานรายวันสะสม ${h(c.end['cum_'+m])}`}
-if(!L.length)return;
-for(const[p,m]of Object.entries(P))$(`[data-hero="${m}"] small`).insertAdjacentHTML('beforebegin',`<span>มูลค่าเสียโอกาสทำรายได้ ${baht(total(of_(p),'baht'))} บาท</span>`);
-$('#m .c').insertAdjacentHTML('beforebegin',`<div class="c">${grand()}<h3>มูลค่าเสียโอกาสทำรายได้ตามใบปะหน้า</h3><div class="tw">${covers()}</div>
-<h3>สาเหตุและการแก้ไข</h3>${Object.keys(P).flatMap(of_).map(x=>`<details><summary>${span(x)} · ${x.plant=='RPBP'?'RPBP':'KTIS 3'} · ${esc(x.dept)} · ${esc(x.cause)} · ${baht(x.baht)} บาท</summary><b>การแก้ไข:</b> ${esc(x.fix||'-')}<br><b>ป้องกันเกิดซ้ำ:</b> ${esc(x.prevent||'-')}</details>`).join('')}</div>`)};
+  /* ไอคอน: เหรียญบาทพร้อมลูกศรมูลค่าที่หายไป บนป้ายสีทอง */
+  IC.loss = '<circle cx="9" cy="9" r="7"/>' +
+    '<path d="M7.5 6h2.3a1.5 1.5 0 0 1 0 3H7.5h2.6a1.5 1.5 0 0 1 0 3H7.5V6M9 4.8v8.4"/>' +
+    '<path d="M14 15l3 3 4 2M21 15.5V20h-4.5"/>';
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    nav a[href="#loss"] svg{width:30px;height:30px;margin:-4px;padding:4px;border-radius:9px;
+      background:linear-gradient(135deg,#f7c948,#e8590c 55%,#c4161c);stroke:#fff;
+      box-shadow:0 4px 10px #e8590c55}
+    nav a[href="#loss"].on svg{box-shadow:0 0 0 2px #fff}
+  </style>`);
 
-const pr0=pr;
-pr=c=>{pr0(c);const box=document.querySelectorAll('#a4 .kp');
-Object.entries(P).forEach(([p,m],i)=>{const k=box[i],b=k.querySelector('b');
-k.firstChild.textContent=M[m]+(p=='RPBP'?' RPBP':' KTIS-3');b.textContent=h(total(of_(p),'minutes'));
-b.nextSibling.textContent=`รายวันสะสม ${h(c.end['cum_'+m])}`;
-k.insertAdjacentHTML('afterbegin',`<div class="money">มูลค่าเสียโอกาส<br>ทำรายได้สะสม<br><b>${baht(total(of_(p),'baht'))}</b> บาท</div>`)});
-$('#a4 .sg').innerHTML='<span>ทบทวนโดย ....................</span><span>อนุมัติโดย ....................</span>';
-if(!L.length)return;
-const pb=$('#a4 .pb'),ev=[...pb.querySelectorAll('h4')].find(e=>e.textContent.startsWith('เหตุการณ์'));
-while(ev.nextElementSibling&&!ev.nextElementSibling.matches('.sm'))ev.nextElementSibling.remove();ev.remove();
-// 5 สาเหตุหลักและประโยคสรุปยึดตามใบปะหน้า เพื่อให้ MBC กับ ESP แยกข้อกัน
-const top=[...L].sort((x,y)=>y.minutes-x.minutes).slice(0,5),all=total(L,'minutes'),h5=[...pb.querySelectorAll('h4')].find(e=>e.textContent.startsWith('5 สาเหตุ'));
-h5.textContent='5 สาเหตุหลักที่หยุดหีบ';
-const sm=pb.querySelector('.sm');sm.textContent=sm.textContent.split(' สาเหตุสูงสุด')[0]+` สาเหตุสูงสุดคือ ${top[0].cause} (${M[P[top[0].plant]]}) รวม ${h(top[0].minutes)} คิดเป็น ${(top[0].minutes/all*100).toFixed(1)}%`;
-pb.querySelector('.two').insertAdjacentHTML('afterend',grand());
-// 5 สาเหตุหลักแสดงเป็นบล็อกทั้งหมด เรียงตามเวลาหยุด (ซ้ายไปขวา บนลงล่าง) บล็อกสุดท้ายที่เป็นเลขคี่กว้างเต็มแถว
-const card5=(x,i,a)=>`<div style="border:1.5px solid ${CL[P[x.plant]]};border-left-width:7px;border-radius:8px;padding:1px 10px;line-height:1.3${a.length%2&&i==a.length-1?';grid-column:1/-1':''}"><div style="display:flex;justify-content:space-between;gap:6px;font-weight:700"><span>${esc(x.cause.includes('MBC')?'MBC · '+x.cause:x.cause)}</span><span class="money" style="white-space:nowrap">${baht(x.baht)} บาท</span></div><small>${M[P[x.plant]]} · ${esc(x.dept)} · ครั้งที่ ${x.no%1000} · ${x.plant=='RPBP'?'เริ่ม ':''}${span(x)} · เสียเวลา <b>${h(x.minutes)}</b></small></div>`;
-h5.nextElementSibling.remove();
-h5.insertAdjacentHTML('afterend',`<div class="two" style="gap:4px 14px;margin-bottom:5px;font-size:11.5px">${top.map(card5).join('')}</div>`);
-pb.insertAdjacentHTML('beforeend',covers().replaceAll('ใบปะหน้า ',''))};
+  /* ใช้การล็อกอินร่วมกับเมนูรถตัด (โปรเจกต์ Supabase เดียวกัน) */
+  S.loss = { sb: S.cutter.sb, user: null };
 
-const MON=['มค','กพ','มีค','เมย','พค','มิย','กค','สค','กย','ตค','พย','ธค'];
-function dates(s){const m=String(s).replace(/\./g,'').match(/(\d{1,2})\s*(?:-\s*(\d{1,2}))?\s*([ก-๙]+)\s*(\d\d)/),mo=m?MON.indexOf(m[3])+1:0;
-if(!mo)return null;const f=d=>`${1957+ +m[4]}-${String(mo).padStart(2,'0')}-${d.padStart(2,'0')}`;return[f(m[1]),f(m[2]||m[1])]}
+  /* วางต่อจาก "ขายไฟ" ถ้าไม่พบจะอยู่ท้ายสุด */
+  const i = MODS.findIndex(m => m.name.includes('ขายไฟ'));
+  MODS.splice(i < 0 ? MODS.length : i + 1, 0, mod);
 
-function parseLoss(w){const read=n=>XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:'',raw:true});
-const name=w.SheetNames.find(n=>n.includes('ปะหน้า'));if(!name)throw new Error('ไม่พบชีต "ปะหน้ารวม"');
-const a=read(name),hi=a.findIndex(r=>r.some(v=>String(v).includes('มูลค่าความเสียหาย')));if(hi<0)throw new Error('ไม่พบหัวตารางมูลค่าความเสียหาย');
-const power=a.slice(0,hi).some(r=>r.some(v=>String(v).includes('RPBP'))),base=power?1000:0; // ไฟล์ RPBP ใช้เลขครั้ง 1000+ ไม่ให้ชนกับ KTIS 3
-const col=k=>a[hi].findIndex(v=>String(v).includes(k)),C=['ครั้งที่','แผนก','วันที่','สาเหตุ','เสียเวลา','มูลค่า'].map(col);
-const rows=[],warn=[],seen={};
-for(const r of a.slice(hi+1)){const[no,dept,date,cause,time,money]=C.map(i=>r[i]);if(!Number(no))continue;
-const d=dates(date);if(!d){warn.push(`ครั้งที่ ${no}: อ่านวันที่ไม่ได้ (${date})`);continue}
-const minutes=Math.round(Number(time)*1440),b=Number(money);
-if(!power&&Math.abs(minutes*194000/60-b)>1)warn.push(`ครั้งที่ ${no}: เงินไม่ตรงกับ เวลา × 194,000 บาท/ชม.`);
-const x={no:base+ +no,dept:S(dept),d_from:d[0],d_to:d[1],cause:S(cause),minutes,baht:b,fix:'',prevent:'',plant:power?'RPBP':'KTIS3',days:[]};
-const sn=w.SheetNames.find(n=>n.match(/ครั้งที่\s*(\d+)/)?.[1]==no);
-if(!sn&&!S(cause).includes('ขาดราง'))warn.push(`ครั้งที่ ${no}: ไม่พบชีตรายละเอียด จึงไม่มีวิธีแก้ไข`);
-if(sn){const t=read(sn);const sumRow=t.find(r=>S(r[0]).startsWith('รวมเป็นมูลค่า')),sv=sumRow?.slice(1).find(v=>typeof v=='number');
-if(sv!=null&&Math.abs(sv-b)>1)warn.push(`ครั้งที่ ${no}: ยอดในชีตรายละเอียด ${baht(sv)} ไม่ตรงกับใบปะหน้า ${baht(b)}`);
-const i=t.findIndex(r=>String(r[0]).startsWith('1. สาเหตุ'));if(i>=0){x.fix=S(t[i+1]?.[1]);x.prevent=S(t[i+1]?.[2]);
-if(x.fix){if(seen[x.fix])warn.push(`ครั้งที่ ${no}: ข้อความการแก้ไขซ้ำกับครั้งที่ ${seen[x.fix]} (อาจคัดลอกมาแล้วยังไม่แก้)`);else seen[x.fix]=no}}}
-rows.push(x)}
-const tr=a.slice(hi+1).find(r=>r.some(v=>S(v)=='รวม'));
-if(tr){if(Math.abs(Math.round(Number(tr[C[4]])*1440)-total(rows,'minutes'))>1)warn.push('ชั่วโมงรวมไม่ตรงกับใบปะหน้า');
-if(Math.abs(Number(tr[C[5]])-total(rows,'baht'))>1)warn.push('ยอดเงินรวมไม่ตรงกับใบปะหน้า')}
-if(!rows.length)throw new Error('ไม่พบรายการมูลค่าความเสียหาย');return{rows,warn,power}}
+  const nav = $('#nav');
+  const place = () => {
+    const links = [...nav.querySelectorAll('a')];
+    const me = links.find(a => a.getAttribute('href') === '#loss');
+    const sell = links.find(a => a !== me && a.textContent.includes('ขายไฟ'));
+    if (me && sell && sell.nextElementSibling !== me) sell.after(me);
+  };
+  new MutationObserver(place).observe(nav, { childList: true, subtree: true });
 
-const imp0=imp;
-imp=()=>{imp0();if(!$('#fi'))return;
-$('#m').insertAdjacentHTML('afterbegin','<div class="c"><h3>นำเข้าไฟล์มูลค่าเสียโอกาสทำรายได้ KTIS 3 และ RPBP (เลือกพร้อมกัน 2 ไฟล์ได้)</h3><p>แทนที่เฉพาะข้อมูลของไฟล์ที่เลือก อีกไฟล์ยังอยู่</p><input type="file" id="fl" accept=".xlsx,.xls" multiple><div id="pl"></div></div>');
-$('#fl').onchange=async e=>{try{const rows=[],warn=[],kinds=new Set;
-for(const file of e.target.files){const r=parseLoss(XLSX.read(await file.arrayBuffer())),n=r.power?'RPBP':'KTIS 3';
-if(kinds.has(r.power))throw new Error('เลือกไฟล์ '+n+' ซ้ำกัน 2 ไฟล์');kinds.add(r.power);rows.push(...r.rows);warn.push(...r.warn.map(t=>n+' '+t))}
-const merged=()=>[...L.filter(y=>!kinds.has(y.no>1000)),...rows];
-const table=a=>`<table><tr><th>โรง</th><th>รายการ</th><th>เวลา</th><th>มูลค่า (บาท)</th></tr>${Object.entries(P).map(([p,m])=>{const v=a.filter(r=>r.plant==p);return`<tr><td>${M[m]}</td><td>${v.length}</td><td>${h(total(v,'minutes'))}</td><td>${baht(total(v,'baht'))}</td></tr>`}).join('')}<tr><th>รวม 2 โรง</th><th>${a.length}</th><th>${h(total(a,'minutes'))}</th><th>${baht(total(a,'baht'))}</th></tr></table>`;
-await loadLoss();
-$('#pl').innerHTML=`<p>ไฟล์ที่เลือก: ${[...kinds].map(k=>`${k?'RPBP':'KTIS 3'} ${baht(total(rows.filter(r=>(r.no>1000)==k),'baht'))} บาท`).join(' · ')}</p><p>ยอดในระบบหลังบันทึก</p>${table(merged())}${warn.length?`<p class="money">ควรตรวจก่อนบันทึก<br>${warn.map(esc).join('<br>')}</p>`:''}<button id="sl">บันทึกมูลค่า</button>`;
-$('#sl').onclick=async ev=>{ev.target.disabled=true;
-if(!await loadLoss()){alert('อ่านข้อมูลเดิมไม่ได้ ยังไม่บันทึก');ev.target.disabled=false;return}
-const r=await sb.rpc('dt_loss_save',{p:merged()});if(r.error){alert(r.error.message);ev.target.disabled=false;return}await loadLoss();
-if(rows.some(x=>x.plant=='RPBP'&&!L.some(y=>+y.no==x.no&&y.plant=='RPBP')))alert('บันทึกแล้ว แต่ฐานข้อมูลไม่ได้เก็บชื่อโรง ให้รัน dt_loss_fix.sql ใน Supabase แล้วนำเข้าไฟล์ใหม่');V='dash';render()}}catch(x){$('#pl').textContent=x.message}}};
+  let seen;
+  S.cutter.sb.auth.onAuthStateChange((event, session) => {
+    const uid = session?.user?.id;
+    if (event === 'INITIAL_SESSION') { seen = uid; return; }
+    if (uid === seen) return;
+    seen = uid;
+    setTimeout(async () => {
+      await Promise.all([who(base), who(mod)]);
+      document.getElementById('f_loss')?.remove();
+      route();
+    }, 0);
+  });
 
-const imp1=imp;
-imp=()=>{imp1();if(!$('#fl'))return;
-const files=[[false,'KTIS 3'],[true,'RPBP']].map(([k,n])=>({k,n,a:L.filter(x=>(x.no>1000)==k)})).filter(f=>f.a.length);
-$('#fl').closest('.c').insertAdjacentHTML('afterend',`<div class="c"><h3>ไฟล์มูลค่าที่บันทึกแล้ว</h3><table>${files.map(f=>`<tr><td>${f.n}</td><td>${f.a.length} รายการ</td><td>${h(total(f.a,'minutes'))}</td><td>${baht(total(f.a,'baht'))} บาท</td><td><button data-dl="${f.k?1:0}">ลบ</button></td></tr>`).join('')||'<tr><td>ยังไม่มีข้อมูลมูลค่า</td></tr>'}</table></div>`);
-document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dl=='1';
-if(!confirm('ลบข้อมูลมูลค่าของไฟล์ '+(k?'RPBP':'KTIS 3')+' ?'))return;b.disabled=true;
-if(!await loadLoss()){alert('อ่านข้อมูลเดิมไม่ได้ ยังไม่ลบ');b.disabled=false;return}
-const r=await sb.rpc('dt_loss_save',{p:L.filter(x=>(x.no>1000)!=k)});if(r.error)alert(r.error.message);
-await loadLoss();render()})};
-
-const load0=load;
-load=async()=>{await loadLoss();await load0()};
-loadLoss().then(()=>{if(D.length)render()});
+  who(mod).catch(() => {}).then(route);
 })();
