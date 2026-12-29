@@ -116,6 +116,8 @@ if(!await loadLoss()){alert('อ่านข้อมูลเดิมไม่
 const r=await sb.rpc('dt_loss_save',{p:L.filter(x=>(x.no>1000)!=k)});if(r.error)alert(r.error.message);
 await loadLoss();render()})};
 
+
+
 const load0=load;
 load=async()=>{await loadLoss();await load0()};
 loadLoss().then(()=>{if(D.length)render()});
