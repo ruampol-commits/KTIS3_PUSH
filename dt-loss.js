@@ -18,7 +18,7 @@ st.textContent=`.money{color:#b42318}#a4 .kp .money{float:right;text-align:right
 #a4 .gt .lf>span{padding:5px 12px;align-self:stretch;display:flex;align-items:center}#a4 .gt .lf>.v{justify-content:center;gap:5px}
 #a4 .gt .lf>.hl{border-top:1px solid #f0d58a;font-weight:700}
 #a4 .gt b{font-size:26px;color:#b42318}#a4 .gt b.t{font-size:20px;color:#0b2a3c}
-#a4 .gt .rm{border-left:1.5px dashed #e0a100;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 10px;font-size:12px;font-weight:700;color:#0f766e}#a4 .gt .rm b{font-size:30px;color:#0f766e}
+#a4 .gt .rm{border-left:2px solid #e0a100;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 10px;font-size:12px;font-weight:700;color:#fff;background:#0f766e;border-radius:0 7px 7px 0}#a4 .gt .rm b{font-size:30px;color:#ffe033}
 #a4 .ls.p caption{background:#f4bd2a;color:#3d2f05}#a4 table.ls.p th{background:#fff6d6}`;
 document.head.append(st);
 
@@ -30,7 +30,7 @@ const of_=p=>L.filter(x=>x.plant==p).sort((a,b)=>a.no-b.no);
 const covers=()=>Object.entries(P).map(([p,m])=>{const a=of_(p);return a.length?`<table class="ls ${p=='RPBP'?'p':''}"><caption>${M[m]} (ใบปะหน้า ${p=='RPBP'?'RPBP':'KTIS 3'})</caption><tr><th>ครั้งที่</th><th>แผนก</th><th>วันที่</th><th>สาเหตุ</th><th class="r">เสียเวลา (ชม.)</th><th class="r">มูลค่าเสียโอกาสทำรายได้ (บาท)</th></tr>${a.map(x=>`<tr><td>${x.no%1000}</td><td>${esc(x.dept)}</td><td>${span(x)}</td><td>${esc(x.cause)}</td><td class="r">${hm(x.minutes)}</td><td class="r">${money(x.baht)}</td></tr>`).join('')}<tr><th colspan="4">รวม</th><th class="r">${hm(total(a,'minutes'))}</th><th class="r">${money(total(a,'baht'))}</th></tr></table>`:''}).join('');
 const grand=()=>`<div class="gt"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span><b>${baht(total(L,'baht'))}</b> บาท</span><span>ชั่วโมงรวม<br><b>${h(total(L,'minutes'))}</b></span></div>`;
 
-const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><div class="lf"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span class="v"><b>${baht(lost)}</b> บาท</span><span class="hl">ชั่วโมงรวมทั้ง 2 โรง</span><span class="v hl"><b class="t">${h(total(L,'minutes'))}</b></span></div><div class="rm"><span>คงเหลือจากเป้าหมาย</span><div><b>${(Math.floor((TARGET-lost)/1e4)/100).toFixed(2)}</b> MB</div></div></div>`};
+const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><div class="lf"><span>มูลค่าเสียโอกาสทำรายได้<br>รวมทั้ง 2 โรง</span><span class="v"><b>${(lost/1e6).toFixed(2)}</b> MB</span><span class="hl">ชั่วโมงรวมทั้ง 2 โรง</span><span class="v hl"><b class="t">${h(total(L,'minutes'))}</b></span></div><div class="rm"><span>คงเหลือจากเป้าหมาย</span><div><b>${(Math.floor((TARGET-lost)/1e4)/100).toFixed(2)}</b> MB</div></div></div>`};
 
 const dash0=dash;
 dash=c=>{dash0(c);
@@ -115,8 +115,6 @@ if(!confirm('ลบข้อมูลมูลค่าของไฟล์ '+(
 if(!await loadLoss()){alert('อ่านข้อมูลเดิมไม่ได้ ยังไม่ลบ');b.disabled=false;return}
 const r=await sb.rpc('dt_loss_save',{p:L.filter(x=>(x.no>1000)!=k)});if(r.error)alert(r.error.message);
 await loadLoss();render()})};
-
-
 
 const load0=load;
 load=async()=>{await loadLoss();await load0()};
