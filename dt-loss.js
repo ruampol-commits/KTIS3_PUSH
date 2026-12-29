@@ -9,13 +9,17 @@ const st=document.createElement('style');
 st.textContent=`.money{color:#b42318}#a4 .kp .money{float:right;text-align:right;font-size:10.5px;white-space:nowrap}#a4 .kp .money b{font-size:21px}
 .gt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#0b2a3c;color:#fff;border-radius:12px;padding:8px 16px;margin:8px 0}.gt>span{line-height:1.35}.gt b{display:inline;font-size:28px;color:#ffd45a}.gt>span:last-child{text-align:right}.gt>span:last-child b{font-size:19px;color:#fff}
 .ls .r{text-align:right;white-space:nowrap}.ls caption{text-align:left;font-weight:700;color:#fff;background:#0f766e;padding:2px 8px}.ls.p caption{background:#9a6b00}
-#a4 .ph{min-height:96px;padding:16px 26px}#a4 .pb{padding:8px 22px}#a4 .sm{margin:6px 0;padding:6px 10px}#a4 h4{margin:5px 0 2px;font-size:13px}#a4 svg{max-height:108px}#a4 .sg{padding:8px 0 16px}
+#a4 .ph{min-height:96px;padding:16px 26px}#a4 .pb{padding:8px 22px}#a4 .sm{margin:6px 0;padding:6px 10px}#a4 h4{margin:5px 0 2px;font-size:13px}#a4 svg{max-height:none}#a4 table.ls:first-of-type{margin-top:18px}#a4 .sg{padding:8px 0 16px}
 #a4 table td{padding:1px 5px;line-height:1.3}#a4 table small{font-size:9.5px}#a4 table.ls{font-size:10px;margin-bottom:5px}#a4 table.ls :is(td,th){padding:1px 5px;line-height:1.3}
 #a4 .ph{display:flex;justify-content:space-between;align-items:center;gap:14px}
-#a4 .tg{flex:none;background:rgba(3,24,28,.88);color:#fff;border-radius:10px;padding:4px 12px 5px;text-align:right;font-weight:700;font-size:12.5px;line-height:1.25;text-shadow:0 1px 2px #000}#a4 .tg b{font-size:28px;color:#ffe033;text-shadow:0 2px 3px #000,0 0 6px rgba(255,190,0,.6)}
-#a4 .gt{flex-wrap:nowrap;padding:6px 16px;margin:6px 0}#a4 .gt b{font-size:24px}
-#a4 .gt .left{border-left:2px dashed #7f9aa8;padding-left:18px;font-size:11.5px}#a4 .gt .left b{font-size:20px;color:#6ee7a8}
-#a4 .hr{display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:2px 16px;border:1px solid #9db8bd;border-radius:8px;background:#eef5f4;color:#0b2a3c;font-size:12px;font-weight:700}#a4 .hr b{font-size:17px}`;
+#a4 .tg{flex:none;background:rgba(3,24,28,.88);color:#fff;border-radius:10px;padding:4px 12px 5px;text-align:right;font-weight:700;font-size:14.5px;line-height:1.25;text-shadow:0 1px 2px #000}#a4 .tg b{font-size:36px;font-weight:900;-webkit-text-stroke:.6px #ffe033;color:#ffe033;text-shadow:0 2px 3px #000,0 0 6px rgba(255,190,0,.6)}
+#a4 .gt{display:grid;grid-template-columns:1fr 150px;align-items:stretch;gap:0;padding:0;margin:8px 0 6px;background:#fff6d6;color:#0b2a3c;border:1.5px solid #e0a100;border-left-width:7px;border-radius:8px;line-height:1.3}
+#a4 .gt .lf{display:grid;grid-template-columns:auto 1fr;align-items:center}
+#a4 .gt .lf>span{padding:5px 12px;align-self:stretch;display:flex;align-items:center}#a4 .gt .lf>.v{justify-content:center;gap:5px}
+#a4 .gt .lf>.hl{border-top:1px solid #f0d58a;font-weight:700}
+#a4 .gt b{font-size:26px;color:#b42318}#a4 .gt b.t{font-size:20px;color:#0b2a3c}
+#a4 .gt .rm{border-left:1.5px dashed #e0a100;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 10px;font-size:12px;font-weight:700;color:#0f766e}#a4 .gt .rm b{font-size:30px;color:#0f766e}
+#a4 .ls.p caption{background:#f4bd2a;color:#3d2f05}#a4 table.ls.p th{background:#fff6d6}`;
 document.head.append(st);
 
 async function loadLoss(){const r=await sb.from('dt_loss').select('*').order('no');if(r.error){console.warn(r.error.message);return false}L=(r.data||[]).map(x=>({...x,plant:x.no>1000?'RPBP':'KTIS3'}));return true}
@@ -26,7 +30,7 @@ const of_=p=>L.filter(x=>x.plant==p).sort((a,b)=>a.no-b.no);
 const covers=()=>Object.entries(P).map(([p,m])=>{const a=of_(p);return a.length?`<table class="ls ${p=='RPBP'?'p':''}"><caption>${M[m]} (ใบปะหน้า ${p=='RPBP'?'RPBP':'KTIS 3'})</caption><tr><th>ครั้งที่</th><th>แผนก</th><th>วันที่</th><th>สาเหตุ</th><th class="r">เสียเวลา (ชม.)</th><th class="r">มูลค่าเสียโอกาสทำรายได้ (บาท)</th></tr>${a.map(x=>`<tr><td>${x.no%1000}</td><td>${esc(x.dept)}</td><td>${span(x)}</td><td>${esc(x.cause)}</td><td class="r">${hm(x.minutes)}</td><td class="r">${money(x.baht)}</td></tr>`).join('')}<tr><th colspan="4">รวม</th><th class="r">${hm(total(a,'minutes'))}</th><th class="r">${money(total(a,'baht'))}</th></tr></table>`:''}).join('');
 const grand=()=>`<div class="gt"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span><b>${baht(total(L,'baht'))}</b> บาท</span><span>ชั่วโมงรวม<br><b>${h(total(L,'minutes'))}</b></span></div>`;
 
-const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span><b>${baht(lost)}</b> บาท</span><span class="left">คงเหลือจากเป้าหมาย<br><b>${baht(TARGET-lost)}</b> บาท</span></div>`};
+const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><div class="lf"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span class="v"><b>${baht(lost)}</b> บาท</span><span class="hl">ชั่วโมงรวมทั้ง 2 โรง</span><span class="v hl"><b class="t">${h(total(L,'minutes'))}</b></span></div><div class="rm"><span>คงเหลือจากเป้าหมาย</span><div><b>${(Math.floor((TARGET-lost)/1e4)/100).toFixed(2)}</b> MB</div></div></div>`};
 
 const dash0=dash;
 dash=c=>{dash0(c);
@@ -52,8 +56,7 @@ while(ev.nextElementSibling&&!ev.nextElementSibling.matches('.sm'))ev.nextElemen
 // 5 สาเหตุหลักและประโยคสรุปยึดตามใบปะหน้า เพื่อให้ MBC กับ ESP แยกข้อกัน
 const top=[...L].sort((x,y)=>y.minutes-x.minutes).slice(0,5),h5=[...pb.querySelectorAll('h4')].find(e=>e.textContent.startsWith('5 สาเหตุ'));
 h5.textContent='5 สาเหตุหลักที่หยุดหีบ';
-// ชั่วโมงรวมแทนกล่องข้อความวันล่าสุด
-pb.querySelector('.sm').outerHTML=`<div class="hr"><span>ชั่วโมงรวมทั้ง 2 โรง</span><b>${h(total(L,'minutes'))}</b></div>`;
+pb.querySelector('.sm').remove();
 pb.querySelector('.two').insertAdjacentHTML('afterend',prGrand());
 // 5 สาเหตุหลักแสดงเป็นบล็อกทั้งหมด เรียงตามเวลาหยุด (ซ้ายไปขวา บนลงล่าง) บล็อกสุดท้ายที่เป็นเลขคี่กว้างเต็มแถว
 const card5=(x,i,a)=>`<div style="border:1.5px solid ${CL[P[x.plant]]};border-left-width:7px;border-radius:8px;padding:1px 10px;line-height:1.3${a.length%2&&i==a.length-1?';grid-column:1/-1':''}"><div style="display:flex;justify-content:space-between;gap:6px;font-weight:700"><span>${esc(x.cause.includes('MBC')?'MBC · '+x.cause:x.cause)}</span><span class="money" style="white-space:nowrap">${baht(x.baht)} บาท</span></div><small>${M[P[x.plant]]} · ${esc(x.dept)} · ครั้งที่ ${x.no%1000} · ${x.plant=='RPBP'?'เริ่ม ':''}${span(x)} · เสียเวลา <b>${h(x.minutes)}</b></small></div>`;
