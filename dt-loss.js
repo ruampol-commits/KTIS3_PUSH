@@ -13,12 +13,14 @@ st.textContent=`.money{color:#b42318}#a4 .kp .money{float:right;text-align:right
 #a4 table td{padding:1px 5px;line-height:1.3}#a4 table small{font-size:9.5px}#a4 table.ls{font-size:10px;margin-bottom:5px}#a4 table.ls :is(td,th){padding:1px 5px;line-height:1.3}
 #a4 .ph{display:flex;justify-content:space-between;align-items:center;gap:14px}
 #a4 .tg{flex:none;background:rgba(3,24,28,.88);color:#fff;border-radius:10px;padding:4px 12px 5px;text-align:right;font-weight:700;font-size:14.5px;line-height:1.25;text-shadow:0 1px 2px #000}#a4 .tg b{font-size:36px;font-weight:900;-webkit-text-stroke:.6px #ffe033;color:#ffe033;text-shadow:0 2px 3px #000,0 0 6px rgba(255,190,0,.6)}
-#a4 .gt{display:grid;grid-template-columns:1fr 150px;align-items:stretch;gap:0;padding:0;margin:8px 0 6px;background:#fff6d6;color:#0b2a3c;border:1.5px solid #e0a100;border-left-width:7px;border-radius:8px;line-height:1.3}
+#a4 .gt{display:grid;grid-template-columns:1fr 162px;align-items:stretch;gap:0;padding:0;margin:8px 0 6px;background:#fff6d6;color:#0b2a3c;border:1.5px solid #e0a100;border-left-width:7px;border-radius:8px;line-height:1.3}
 #a4 .gt .lf{display:grid;grid-template-columns:auto 1fr;align-items:center}
-#a4 .gt .lf>span{padding:5px 12px;align-self:stretch;display:flex;align-items:center}#a4 .gt .lf>.v{justify-content:center;gap:5px}
+#a4 .gt .lf>span{padding:5px 12px;align-self:stretch;display:flex;align-items:center}#a4 .gt .lf>.v:not(.hl){justify-content:center;gap:5px}
 #a4 .gt .lf>.hl{border-top:1px solid #f0d58a;font-weight:700}
 #a4 .gt b{font-size:26px;color:#b42318}#a4 .gt b.t{font-size:20px;color:#0b2a3c}
-#a4 .gt .rm{border-left:2px solid #e0a100;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 10px;font-size:12px;font-weight:700;color:#fff;background:#0f766e;border-radius:0 7px 7px 0}#a4 .gt .rm b{font-size:30px;color:#ffe033}
+#a4 .gt .rm{border-left:2px solid #e0a100;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 8px;font-size:12px;font-weight:700;color:#00a83e;background:#ffd85c;border-radius:0 7px 7px 0}#a4 .gt .rm b{font-size:30px;color:#00a83e}#a4 .gt .rm{text-shadow:-2px 0px 0 #fff,2px 0px 0 #fff,0px -2px 0 #fff,0px 2px 0 #fff,-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px 1.5px 0 #fff,0 4px 4px rgba(60,40,0,.45)}#a4 .gt .rm>div,#a4 .gt .rm b{color:#008a35;white-space:nowrap;font-weight:900}#a4 .gt .rm>span{color:#065f2c;font-size:12.5px;text-shadow:-1px 0 0 #fff,1px 0 0 #fff,0 -1px 0 #fff,0 1px 0 #fff}#a4 .gt .rm>div b{font-size:32px}
+#a4 .gt .lf>.v:not(.hl){text-shadow:-2px 0px 0 #fff,2px 0px 0 #fff,0px -2px 0 #fff,0px 2px 0 #fff,-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px 1.5px 0 #fff,0 5px 5px rgba(60,40,0,.5)}#a4 .gt .rm>div{text-shadow:-2px 0px 0 #fff,2px 0px 0 #fff,0px -2px 0 #fff,0px 2px 0 #fff,-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px 1.5px 0 #fff,0 5px 5px rgba(60,40,0,.5)}#a4 .gt .rm>div b{text-shadow:inherit}
+#a4 .gt .lf>.v:not(.hl) b,#a4 .gt .rm>div b{font-size:32px;font-weight:900}#a4 .gt .lf>.v:not(.hl) em,#a4 .gt .rm>div em{font-style:normal;font-size:15px;font-weight:900}#a4 .gt .lf>.v:not(.hl) em{color:#b42318}#a4 .gt .lf>.v:not(.hl){align-items:baseline}#a4 .gt .lf>.v.hl{justify-content:center}
 #a4 .ls.p caption{background:#f4bd2a;color:#3d2f05}#a4 table.ls.p th{background:#fff6d6}`;
 document.head.append(st);
 
@@ -30,7 +32,7 @@ const of_=p=>L.filter(x=>x.plant==p).sort((a,b)=>a.no-b.no);
 const covers=()=>Object.entries(P).map(([p,m])=>{const a=of_(p);return a.length?`<table class="ls ${p=='RPBP'?'p':''}"><caption>${M[m]} (ใบปะหน้า ${p=='RPBP'?'RPBP':'KTIS 3'})</caption><tr><th>ครั้งที่</th><th>แผนก</th><th>วันที่</th><th>สาเหตุ</th><th class="r">เสียเวลา (ชม.)</th><th class="r">มูลค่าเสียโอกาสทำรายได้ (บาท)</th></tr>${a.map(x=>`<tr><td>${x.no%1000}</td><td>${esc(x.dept)}</td><td>${span(x)}</td><td>${esc(x.cause)}</td><td class="r">${hm(x.minutes)}</td><td class="r">${money(x.baht)}</td></tr>`).join('')}<tr><th colspan="4">รวม</th><th class="r">${hm(total(a,'minutes'))}</th><th class="r">${money(total(a,'baht'))}</th></tr></table>`:''}).join('');
 const grand=()=>`<div class="gt"><span>มูลค่าเสียโอกาสทำรายได้ (บาท)<br>รวมทั้ง 2 โรง</span><span><b>${baht(total(L,'baht'))}</b> บาท</span><span>ชั่วโมงรวม<br><b>${h(total(L,'minutes'))}</b></span></div>`;
 
-const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><div class="lf"><span>มูลค่าเสียโอกาสทำรายได้<br>รวมทั้ง 2 โรง</span><span class="v"><b>${(lost/1e6).toFixed(2)}</b> MB</span><span class="hl">ชั่วโมงรวมทั้ง 2 โรง</span><span class="v hl"><b class="t">${h(total(L,'minutes'))}</b></span></div><div class="rm"><span>คงเหลือจากเป้าหมาย</span><div><b>${(Math.floor((TARGET-lost)/1e4)/100).toFixed(2)}</b> MB</div></div></div>`};
+const prGrand=()=>{const lost=Math.round(total(L,'baht'));return`<div class="gt"><div class="lf"><span>มูลค่าเสียโอกาสทำรายได้<br>รวมทั้ง 2 โรง</span><span class="v"><b>${(lost/1e6).toFixed(2)}</b><em>MB</em></span><span class="hl">ชั่วโมงรวมทั้ง 2 โรง</span><span class="v hl"><b class="t">${h(total(L,'minutes'))}</b></span></div><div class="rm"><span>คงเหลือจากเป้าหมาย</span><div><b>${(Math.floor((TARGET-lost)/1e4)/100).toFixed(2)}</b> <em>MB</em></div></div></div>`};
 
 const dash0=dash;
 dash=c=>{dash0(c);
