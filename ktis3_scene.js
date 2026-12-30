@@ -1,100 +1,95 @@
-/* ฉากโรงงาน KTIS 3 : วางเป็นสคริปต์ตัวสุดท้าย (ลบบรรทัดเรียกออก = กลับเป็นเหมือนเดิม) */
+/* KTIS 3 : ห้องควบคุมโรงงาน (สคริปต์ตัวสุดท้าย คู่กับ ktis3_bg.jpg) */
 (()=>{
-const home=document.getElementById('home');if(!home||document.getElementById('ks'))return;
-const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const puff=(x,y,r,n=5)=>many(n,i=>`<circle class="puff" cx="${x}" cy="${y}" r="${r}" style="animation-delay:-${i*6/n}s"/>`);
-const wheel=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1d2433"/><circle class="spin" cx="${x}" cy="${y}" r="${r/2}" fill="none" stroke="#cbd2df" stroke-width="3" stroke-dasharray="4 3"/>`;
-const roof=(x,y,w,h)=>`<path d="M${x} ${y}l${w/2} -26 ${w/2} 26z" fill="#8d9aab"/><rect x="${x+5}" y="${y}" width="${w-10}" height="${h}" fill="#dfe4ea"/>`;
-const win=(x,y,n)=>many(n,i=>`<rect class="lamp" x="${x+i*24}" y="${y}" width="13" height="16" rx="2" style="animation-delay:-${i*.7}s"/>`);
-const PATH='M70 322H1150';
-const svg=`<svg viewBox="0 0 1200 340" role="img" aria-label="เส้นทางอ้อยจากไร่สู่น้ำตาลและไฟฟ้า">
-<defs><linearGradient id="ksky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5aa9e6"/><stop offset=".7" stop-color="#d9efff"/><stop offset="1" stop-color="#ffe3b0"/></linearGradient>
-<radialGradient id="ksun"><stop stop-color="#fff6cf"/><stop offset=".35" stop-color="#ffc85a"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient></defs>
-<rect width="1200" height="340" fill="url(#ksky)"/><circle cx="130" cy="150" r="110" fill="url(#ksun)"/>
-<path d="M0 225Q200 160 420 215T850 200T1200 205V340H0z" fill="#9cc58a"/><rect y="248" width="1200" height="92" fill="#6d9f4a"/><rect y="276" width="1200" height="36" fill="#5b6270"/><path class="flow" d="M0 294H1200" stroke="#fff" stroke-width="2"/>
-<g stroke="#3e8e41" stroke-width="4" fill="none">${many(17,i=>`<path class="sway" style="animation-delay:-${i*.3}s" d="M${12+i*13} 270V${208+i%3*9}q-12-8-20 4m20-4q12-14 22-2"/>`)}</g>
-<g><animateTransform attributeName="transform" type="translate" dur="30s" repeatCount="indefinite" values="30 0;130 0;30 0"/>
-<path d="M62 262v-30h34v-22h30l12 30v22z" fill="#2f8f4e"/><rect x="101" y="216" width="22" height="20" fill="#cfe8f5"/><path d="M62 244L28 222l10-10 36 30z" fill="#f2b63d"/>${wheel(78,266,13)}${wheel(126,266,13)}</g>
-${roof(520,150,170,115)}${roof(670,125,190,140)}${roof(850,160,120,105)}
-<g stroke="#1f8f7a" stroke-width="4" fill="none"><path d="M530 265v-70h150v70M530 228h150M565 195v70M645 195v70M700 160h140v105M700 210h140M735 160v105M805 160v105"/><path d="M680 180h30M840 190h60" stroke-width="9"/></g>
-${win(705,135,5)}${win(858,175,4)}
-<g>${[585,625].map(x=>`<circle cx="${x}" cy="248" r="17" fill="#46536b"/><circle class="spin" cx="${x}" cy="248" r="11" fill="none" stroke="#f2b63d" stroke-width="6" stroke-dasharray="6 5.5"/>`).join('')}</g>
-<path d="M430 270L570 238" stroke="#2d3446" stroke-width="10"/><path class="flow" d="M430 265L570 233" stroke="#9ac23c" stroke-width="8"/>
-<g transform="translate(750 228)"><path d="M0 40l8-36h30l8 36z" fill="#fff" stroke="#c3ccd8"/><path d="M50 40l8-30h26l8 30z" fill="#fff" stroke="#c3ccd8"/>${many(8,i=>`<circle class="grain" cx="${20+i%3*5}" cy="-22" r="2.5" fill="#fff" style="animation-delay:-${i*.2}s"/>`)}</g>
-<rect x="972" y="55" width="30" height="210" fill="#f4f4f4"/>${many(3,i=>`<rect x="972" y="${55+i*48}" width="30" height="24" fill="#c4161c"/>`)}<g fill="#fff">${puff(987,45,13,7)}${puff(720,108,8)}</g>
-<g stroke="#46536b" stroke-width="3" fill="none"><path d="M1060 265l22-130 22 130M1068 218h28M1074 180h16M1052 150h60M1150 265l16-100 16 100M1144 178h44"/></g>
-<path class="flow" d="M1002 205Q1030 170 1052 150M1112 150Q1130 190 1144 178M1188 178L1200 172" stroke="#f15a1c" stroke-width="3" fill="none"/>
-<path class="glow" d="M1122 92l-20 34h15l-8 28 30-40h-16l11-22z" fill="#ffc31f"/>
-<g><animateMotion dur="30s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.12;.4;1" calcMode="linear" path="M190 280H520"/>
-<g><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.1;.4;.44;1"/>
-<path d="M-70 2v-26q12-14 24-6t24-4 24 2v34z" fill="#9ac23c"/><rect x="-72" y="-6" width="74" height="16" fill="#2866c4"/><path d="M6 10v-32h20l12 18v14z" fill="#f15a1c"/><rect x="12" y="-17" width="12" height="11" fill="#cfe8f5"/>${wheel(-54,14,9)}${wheel(-30,14,9)}${wheel(24,14,9)}</g></g>
-<g fill="#fff6d8">${many(18,i=>`<circle class="dust" cx="${(i*137)%1200}" cy="${90+(i*53)%180}" r="${1+i%3*.7}" style="animation-delay:-${i*.5}s"/>`)}</g>
-<path d="${PATH}" stroke="#ffffff55" stroke-width="4"/><path d="${PATH}" class="trail" pathLength="1" stroke="#f15a1c" stroke-width="4"/>
-<circle r="8" fill="#fff" stroke="#f15a1c" stroke-width="5"><animateMotion dur="30s" repeatCount="indefinite" path="${PATH}"/></circle></svg>`;
-const STEPS=[['ตัดอ้อยในไร่','cutter'],['ขนอ้อยเข้าโรงงาน','cane'],['สายพานและลูกหีบ'],['ผลิตน้ำตาล'],['ผลิตไฟฟ้าจากชีวมวล','power']];
-document.head.insertAdjacentHTML('beforeend',`<style>
-#ks{position:relative;margin-bottom:14px;border-radius:20px;overflow:hidden;background:#0e1b3d;box-shadow:0 14px 34px #0e1b3d33;flex:none}
-#ks svg{display:block;width:100%;height:auto;max-height:360px}
-#ks h2{position:absolute;left:22px;top:12px;margin:0;color:#0e1b3d;font-size:clamp(18px,2.6vw,34px);line-height:1.2}#ks h2 small{display:block;font-size:max(11px,.45em);font-weight:500}
-#ks ol{display:flex;flex-wrap:wrap;margin:0;padding:6px;gap:6px;list-style:none}#ks li{flex:1 1 130px;display:flex}
-#ks li>*{flex:1;text-align:center;color:#cfd8f0;text-decoration:none;font-size:13px;padding:8px 6px;border-radius:12px;animation:ks-on 30s linear infinite;animation-delay:inherit}
-#ks li a:hover,#ks li a:focus-visible{outline:2px solid #f2b63d}
-#ks .puff,#ks .spin,#ks .sway,#ks .glow,#ks .dust{transform-box:fill-box;transform-origin:center}
-#ks .sway{transform-origin:bottom;animation:ks-sway 3s ease-in-out infinite alternate}
-#ks .puff{opacity:0;animation:ks-puff 6s linear infinite}#ks .spin{animation:ks-spin 2.5s linear infinite}
-#ks .flow{stroke-dasharray:12 9;animation:ks-flow 1s linear infinite}#ks .trail{stroke-dasharray:1;animation:ks-trail 30s linear infinite}
-#ks .lamp{fill:#ffcf5c;animation:ks-lamp 3s ease-in-out infinite alternate}#ks .glow{animation:ks-lamp 1.2s ease-in-out infinite alternate}
-#ks .grain{animation:ks-grain 1.6s linear infinite}#ks .dust{opacity:.6;animation:ks-dust 9s ease-in-out infinite alternate}
-#ks.off *{animation-play-state:paused!important}
-@keyframes ks-on{0%,19%{background:#f15a1c;color:#fff}21%,100%{background:transparent}}
-@keyframes ks-puff{0%{opacity:0;transform:scale(.6)}15%{opacity:.95}100%{opacity:0;transform:translate(70px,-60px) scale(2.6)}}
-@keyframes ks-spin{to{transform:rotate(360deg)}}@keyframes ks-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-@keyframes ks-flow{to{stroke-dashoffset:-21}}@keyframes ks-trail{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes ks-lamp{from{opacity:.45}}@keyframes ks-grain{to{transform:translateY(30px)}}@keyframes ks-dust{to{transform:translate(25px,-30px)}}
-@media print{#ks{display:none}}</style>`);
-const el=document.createElement('section');el.id='ks';el.className='np';
-el.innerHTML=`<h2>KTIS 3<small>จากไร่อ้อย สู่น้ำตาลและพลังงาน</small></h2>${svg}<ol>${STEPS.map(([t,id],i)=>`<li style="animation-delay:${i*6}s">${id&&MODS.some(m=>m.id===id)?`<a href="#${id}">${t}</a>`:`<span>${t}</span>`}</li>`).join('')}</ol>`;
-home.prepend(el);
-/* หยุดเมื่อมองไม่เห็น เพื่อประหยัดเครื่อง */
-const s=el.querySelector('svg'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let seen=true;
-const sync=()=>{const run=seen&&!document.hidden&&!still;el.classList.toggle('off',!run);run?s.unpauseAnimations():s.pauseAnimations()};
-if(still)s.setCurrentTime(9);
-new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;sync()}).observe(el);
-document.addEventListener('visibilitychange',sync);sync();
-})();
+const home=document.getElementById('home'),head=document.querySelector('main>header');
+if(!home||!head||document.getElementById('cr'))return;
+const POS={cutter:[12,30],cane:[27,77],moist:[36,27],leaf:[47,52],loss:[65,37],byproduct:[75,70],power:[85,20]};
+const FLOW='M12 30L27 77L47 52L65 37L85 20M47 52L75 70';
+const h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=v=>v==null?'–':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+const iso=t=>new Date(t+252e5).toISOString().slice(0,10);
+const icon=id=>`<svg class="ki" viewBox="0 0 24 24">${IC[id]||IC.home}</svg>`;
+let data=[],pick=0,pinned=false,busy=false,key='';
 
-/* ===== เมนูข้าง บล็อก และแถบบนมือถือ ===== */
-(()=>{
-const home=document.getElementById('home'),ks=document.getElementById('ks'),head=document.querySelector('main>header');
-if(!home||!head)return;
-if(ks)new MutationObserver(()=>{if(ks.parentNode!==home)home.prepend(ks)}).observe(home,{childList:true});
 document.head.insertAdjacentHTML('beforeend',`<style>
-body aside{background:linear-gradient(180deg,#0e1b3d,#15275a);color:#fff;border:0}
-aside .logo small{color:#aebbdc}
-aside nav a{color:#cfd8f0}aside nav a:hover{background:#ffffff17;color:#fff}aside nav a.on{color:#fff}
-#home .box,#home .blk{border:0;border-radius:20px;box-shadow:0 8px 24px #0e1b3d17}
-#home .blk{transition:transform .25s,box-shadow .25s}
-#home .blk:hover{transform:translateY(-4px);box-shadow:0 16px 34px #0e1b3d29}
-#home .big{border-radius:16px}
+.ki,aside nav a svg,#tabs svg,.blk header i svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ki{width:20px;height:20px;flex:none;color:#f15a1c}
+aside nav a:not(.on) svg{color:#596275}
+body aside nav a[href="#loss"] svg,#tabs a[href="#loss"] svg{width:22px;height:22px;margin:0;padding:0;background:none;box-shadow:none;stroke:currentColor}
+.blk header i.ic{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff2e;color:#fff;font-size:0;flex:none}.blk header i svg{width:22px;height:22px}
+#cr{display:grid;gap:12px;margin-bottom:14px;min-width:0}#cr>*,#cr .two>*{min-width:0}
+#cr .p{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px}#cr h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;gap:8px}#cr h3 small{font-weight:400;color:var(--mu)}
+#cr .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+#cr .k{text-align:left;font:inherit;cursor:pointer}#cr .k.on{border-color:#f15a1c;box-shadow:0 0 0 2px #f15a1c33}
+#cr .k span{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu)}#cr .k b{display:block;font-size:22px}#cr .k em{font-style:normal;font-size:12px}
+#cr .up{color:#15803d}#cr .dn{color:#c4161c}#cr svg.sp{width:100%;height:30px}
+#cr polyline{fill:none;stroke:#f15a1c;stroke-width:2;vector-effect:non-scaling-stroke}
+#cr .two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}
+#cr .ph{position:relative;aspect-ratio:1672/941;border-radius:10px;overflow:hidden;background:url(ktis3_bg.jpg) center/cover}
+#cr .ph>svg{position:absolute;inset:0;width:100%;height:100%}
+#cr .fl{fill:none;stroke:#f15a1c;stroke-width:3;stroke-dasharray:8 10;vector-effect:non-scaling-stroke;animation:cr-fl 1s linear infinite}
+#cr .tg{position:absolute;transform:translate(-50%,-50%);background:#fffffff0;border-radius:10px;padding:4px 9px;font-size:11px;box-shadow:0 4px 14px #0004;text-decoration:none;color:#172033;white-space:nowrap}#cr .tg b{display:block;font-size:14px}
+#cr i.d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9aa3b2}#cr i.ok{background:#16a34a;animation:cr-bk 1.4s infinite}#cr i.late{background:#e8a20c}
+#cr .big{height:220px;width:100%}#cr .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}
+#cr table{width:100%;font-size:12px}#cr td,#cr th{padding:5px 6px;position:static}
+#cr .dnw{display:flex;gap:18px;align-items:center;justify-content:center}#cr .dnt{width:130px;height:130px;border-radius:50%;display:grid;place-items:center}#cr .dnt b{width:94px;height:94px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+#cr .tk{overflow:hidden;white-space:nowrap;padding:8px 0}#cr .tk div{display:inline-block;animation:cr-tk 40s linear infinite}#cr .tk span{margin:0 18px;font-size:13px}
+@keyframes cr-fl{to{stroke-dashoffset:-18}}@keyframes cr-bk{50%{box-shadow:0 0 0 5px #16a34a33}}@keyframes cr-tk{to{transform:translateX(-50%)}}
+#pls{display:none}
+@media(max-width:1100px){#cr .two{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:760px){
-body aside{display:flex;position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(82vw,300px);overflow:auto}
-body.hide aside{margin-left:-310px;box-shadow:none}
-aside nav{overflow:visible;padding-bottom:30px}
-main>header{gap:10px;justify-content:space-between}
-main>header>*:not(#tg):not(#user){display:none!important}
-main>header>#tg{display:block;width:44px;height:44px;flex:none}
-main>header>#user{margin:0 0 0 auto;border:0;padding:0;flex:none}
-#user>div:nth-child(2),#user>#lo{display:none}
-#user .av{cursor:pointer}
-main>header.open>#prb:not(#tg):not(#user),main>header.open>#rf:not(#tg):not(#user),main>header.open>button:not(#tg):not(#user):not(#x),main>header.open #lo{display:block!important;position:fixed;right:10px;z-index:35;width:170px;min-height:44px;margin:0;background:#fff;color:#172033;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 20px #0e1b3d33;top:calc(62px + env(safe-area-inset-top))}
-main>header.open>#prb{top:calc(112px + env(safe-area-inset-top))!important}
-main>header.open>#rf{top:calc(162px + env(safe-area-inset-top))!important}
-main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}
-#rf button{width:100%;border:0;background:none}
-}</style>`);
-document.addEventListener('click',e=>{
-  if(innerWidth>760)return;
-  if(e.target.closest('#user .av'))head.classList.toggle('open');else head.classList.remove('open');
-  if(!e.target.closest('#tg')&&(e.target.closest('aside a')||!e.target.closest('aside')))document.body.classList.add('hide');
-},true);
+#cr .kp{grid-template-columns:repeat(2,minmax(0,1fr))}#cr .k b{font-size:18px}
+#cr .ph{aspect-ratio:auto;background:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#cr .ph::before{content:'';grid-column:1/-1;aspect-ratio:1672/941;background:url(ktis3_bg.jpg) center/cover;border-radius:10px}
+#cr .ph>svg{display:none}#cr .tg{position:static;transform:none;box-shadow:none;border:1px solid var(--bd);white-space:normal}
+main>header{justify-content:flex-end;gap:10px}
+main>header>*:not(#pls):not(#user){display:none!important}
+#pls{display:block;width:44px;height:44px;border-radius:50%;font-size:24px;padding:0;background:#fff;border:1px solid var(--bd);order:2}
+main>header>#user{margin:0;border:0;padding:0;order:3}#user>div:nth-child(2),#user>#lo{display:none}
+main>header.open>#prb:not(#pls):not(#user),main>header.open>#rf:not(#pls):not(#user),main>header.open>button:not(#tg):not(#pls):not(#user),main>header.open #lo{display:block!important;position:fixed;right:10px;z-index:35;width:180px;min-height:44px;margin:0;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 20px #0002;top:calc(62px + env(safe-area-inset-top))}
+main>header.open>#prb:not(#pls):not(#user){top:calc(112px + env(safe-area-inset-top))}
+main>header.open>#rf:not(#pls):not(#user){top:calc(162px + env(safe-area-inset-top))}
+main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}#rf button{width:100%;border:0;background:none}
+#tabs{overflow-x:auto;touch-action:pan-x}#tabs a{flex:1 0 62px}
+}
+@media print{#cr{display:none}}</style>`);
+
+head.insertAdjacentHTML('beforeend','<button id="pls" aria-label="เมนูเพิ่มเติม">＋</button>');
+document.addEventListener('click',e=>{if(e.target.closest('#pls'))head.classList.toggle('open');else head.classList.remove('open')},true);
+const el=document.createElement('div');el.id='cr';home.prepend(el);
+
+const line=(y,cls,H)=>{const v=y.filter(n=>n!=null);if(v.length<2)return`<svg class="${cls}"></svg>`;const a=Math.min(...v),b=Math.max(...v);
+ return`<svg class="${cls}" viewBox="0 0 300 ${H}" preserveAspectRatio="none"><polyline points="${v.map((n,i)=>`${i*300/(v.length-1)},${H-4-(n-a)/(b-a||1)*(H-8)}`).join(' ')}"/></svg>`};
+const delta=d=>d.pct==null?'':`<em class="${d.pct<0?'dn':'up'}">${d.pct<0?'▼':'▲'} ${f(Math.abs(d.pct))}%</em>`;
+function trend(){const d=data[pick],box=el.querySelector('#tr');if(!d||!box)return;
+ box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)} · 14 วัน</small></h3>${line(d.y,'big',220)}<div class="ax"><span>${h(d.x[0])}</span><span>ต่ำสุด ${f(d.min)} · สูงสุด ${f(d.max)}</span><span>${h(d.x.at(-1))}</span></div>`;
+ el.querySelectorAll('.k').forEach((k,i)=>k.classList.toggle('on',i===pick))}
+function draw(at){
+ if(!data.length){el.innerHTML='<div class="p">เข้าสู่ระบบด้านล่างเพื่อแสดงห้องควบคุม</div>';return}
+ const c=['ok','late','none'].map(s=>data.filter(d=>d.st===s).length),n=data.length,a=c[0]/n*360,b=a+c[1]/n*360;
+ const tick=data.map(d=>`<span>${h(d.name)} <b>${f(d.v)}</b> ${delta(d)}</span>`).join('');
+ el.innerHTML=`<div class="p tk"><div>${tick}${tick}</div></div>
+ <div class="kp">${data.map((d,i)=>`<button class="p k" data-i="${i}"><span>${icon(d.id)}${h(d.name)}</span><b>${f(d.v)}</b><span>${h(d.label)} ${delta(d)}</span>${line(d.y,'sp',30)}</button>`).join('')}</div>
+ <div class="two"><div class="p"><h3>ผังการผลิต<small>อัปเดต ${at}</small></h3><div class="ph"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fl" d="${FLOW}"/></svg>${data.filter(d=>POS[d.id]).map(d=>`<a class="tg" href="#${d.id}" style="left:${POS[d.id][0]}%;top:${POS[d.id][1]}%"><i class="d ${d.st}"></i>${h(d.name)}<b>${f(d.v)}</b></a>`).join('')}</div></div>
+ <div class="p" id="tr"></div></div>
+ <div class="two"><div class="p"><h3>สถานะข้อมูลแต่ละระบบ</h3><table><thead><tr><th>ระบบ</th><th>สถานะ</th><th>ข้อมูลล่าสุด</th><th>ค่าล่าสุด</th></tr></thead><tbody>${data.map(d=>`<tr><td>${h(d.name)}</td><td><i class="d ${d.st}"></i>${d.err?'โหลดไม่สำเร็จ':{ok:'เป็นปัจจุบัน',late:'ล่าช้า',none:'ไม่มีข้อมูล'}[d.st]}</td><td>${h(d.date||'–')}</td><td>${f(d.v)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="p"><h3>ความครบของข้อมูล</h3><div class="dnw"><div class="dnt" style="background:conic-gradient(#16a34a 0 ${a}deg,#e8a20c 0 ${b}deg,#c9ced8 0)"><b>${c[0]}/${n}</b></div><div>${['เป็นปัจจุบัน','ล่าช้า','ไม่มีข้อมูล'].map((t,i)=>`<div><i class="d ${['ok','late',''][i]}"></i>${t} ${c[i]}</div>`).join('')}</div></div></div></div>`;
+ pick=Math.min(pick,n-1);trend()}
+async function load(){
+ if(busy||document.hidden||!home.offsetParent)return;busy=true;
+ const to=iso(Date.now()-864e5),from=iso(Date.now()-14*864e5);
+ data=await Promise.all(MODS.filter(m=>S[m.id]?.user&&m.report).map(async m=>{const o={id:m.id,name:m.name,label:'',x:[],y:[],st:'none'};
+  try{const{chart:c}=await m.report(S[m.id].sb,from,to);o.label=c.label;
+   const p=c.x.map((x,i)=>[x,c.y[i]===''||c.y[i]==null?null:+c.y[i]]).filter(p=>p[1]!=null);
+   if(p.length){o.x=p.map(q=>q[0]);o.y=p.map(q=>q[1]);o.v=o.y.at(-1);o.date=o.x.at(-1);o.min=Math.min(...o.y);o.max=Math.max(...o.y);o.st=o.date>=to?'ok':'late';const prev=o.y.at(-2);if(prev)o.pct=(o.v-prev)/Math.abs(prev)*100}
+  }catch(e){o.err=true}return o}));
+ draw(new Date().toLocaleTimeString('th-TH'));busy=false}
+el.addEventListener('click',e=>{const k=e.target.closest('.k');if(k){pick=+k.dataset.i;pinned=true;trend()}});
+setInterval(()=>{if(!pinned&&data.length&&!document.hidden&&home.offsetParent){pick=(pick+1)%data.length;trend()}},7000);
+setInterval(load,120000);
+/* โหลดใหม่เมื่อสถานะล็อกอินหรือเมนูเปลี่ยน */
+const check=()=>{const k=MODS.filter(m=>S[m.id]?.user).map(m=>m.id).join();if(k!==key&&!busy&&home.offsetParent){key=k;load()}};
+setInterval(check,1500);
+const icons=()=>home.querySelectorAll('.blk header i.ic:not([data-k])').forEach(i=>{const id=i.className.match(/i_(\w+)/)?.[1];i.dataset.k=1;if(IC[id])i.innerHTML=`<svg viewBox="0 0 24 24">${IC[id]}</svg>`});
+new MutationObserver(()=>{if(el.parentNode!==home||home.firstChild!==el)home.prepend(el);icons()}).observe(home,{childList:true,subtree:true});
+draw();
 })();
