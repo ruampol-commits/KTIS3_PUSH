@@ -224,7 +224,7 @@ if(nr){a.slice(a.indexOf(nr)+1).forEach(r=>{const d=/ณ/.test(String(r[0]))?nul
 /* แผ่นรายกอง (ถ้ามีข้อมูล) */
 const s2=S.find(n=>/ประจำวัน/.test(n)&&/\(2\)/.test(n));
 if(s2){const g=grid(wb.Sheets[s2]),pr=g.findIndex(r=>r.filter(c=>typeof c=='number'&&c>=1&&c<=60).length>=20);if(pr>=0){const pc={};g[pr].forEach((c,i)=>{if(typeof c=='number')pc[i]=c});const p=+((String((g[2]||[])[1]).match(/เฟส\s*(\d)/)||[])[1])||1,e2=g.findIndex((r,i)=>i>pr&&/^\s*คงเหลือ/.test(String(r[0])));
-g.slice(pr+1,e2<0?undefined:e2).forEach(r=>{const d=/ณ/.test(String(r[0]))?null:pd(r[0]);if(!d)return;Object.entries(pc).forEach(([i,n])=>{const t=num(r,+i);if(t>0)pm.push({d,phase:p,pile:n,in_tons:t,out_tons:0,dest:'',owner:'',quota:'',zone:'',remark:'นำเข้าไฟล์'})})})}}
+let prevD=null;g.slice(pr+1,e2<0?undefined:e2).forEach(r=>{let d=/ณ/.test(String(r[0]))?null:pd(r[0]);if(!d)return;if(day.length&&d<day[0].d&&prevD){const t=new Date(prevD+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+1);d=t.toISOString().slice(0,10)}prevD=d;Object.entries(pc).forEach(([i,n])=>{const t=num(r,+i);if(t>0)pm.push({d,phase:p,pile:n,in_tons:t,out_tons:0,dest:'',owner:'',quota:'',zone:'',remark:'นำเข้าไฟล์'})})})}}
 if(!day.length&&!open.length)throw new Error('ไม่พบแถววันที่ในไฟล์');ST={kind:'day',day,out,open,ct,pm};
 return`แผ่น "${nm.trim()}" · ${day.length} วัน (${day.length?fd(day[0].d)+' – '+fd(day[day.length-1].d):''}) · เบิกรายล็อค ${out.length} รายการ (${fm(sum(out,'tons'),2)} ตัน)${open.length?' · ยอดยกมา '+fd(open[0].d)+' รวม '+fm(sum(open,'tons'),2)+' ตัน':''} · ผู้รับเหมา ${ct.length} รายการ · รายกอง ${pm.length} รายการ · ล็อค: ${cols.map(c=>'เฟส'+c[1]+' '+c[2]).join(', ')}`};
 push=async function(){const s=ST;
@@ -233,7 +233,7 @@ const{day,out,open,ct,pm}=s,ds=day.map(x=>x.d);
 if(ds.length){ck(await sb.from('leaf_out').delete().in('d',ds));ck(await sb.from('leaf_contract').delete().in('d',ds));ck(await sb.from('leaf_daily').upsert(day,{onConflict:'d'}))}
 if(out.length)ck(await sb.from('leaf_out').insert(out));if(ct.length)ck(await sb.from('leaf_contract').insert(ct));
 for(const o of open)ck(await sb.from('leaf_lot').update({open_tons:o.tons,open_d:o.d}).eq('phase',o.phase).eq('code',o.lot_code));
-const pdd=[...new Set(pm.map(x=>x.d))];if(pdd.length){ck(await sb.from('leaf_move').delete().eq('remark','นำเข้าไฟล์').in('d',pdd));ck(await sb.from('leaf_move').insert(pm))}
+const pdd=[...new Set(pm.map(x=>x.d))];if(pdd.length){ck(await sb.from('leaf_move').delete().eq('remark','นำเข้าไฟล์').in('phase',[...new Set(pm.map(x=>x.phase))]));ck(await sb.from('leaf_move').insert(pm))}
 await load()};
 load=async function(){const g=async t=>ck(await sb.from(t).select('*').range(0,9999)).data;[D.piles,D.lots,D.day,D.out,D.move,D.plan,D.al,D.ct]=await Promise.all(['leaf_pile','leaf_lot','leaf_daily','leaf_out','leaf_move','leaf_plan','leaf_plan_alloc','leaf_contract'].map(g));setDates();render()};
 const imp0=imp;imp=function(){imp0();const z=$('#dz');if(z)z.innerHTML='ลากไฟล์ .xlsx มาวาง หรือคลิกเลือกไฟล์<br><small class="mu">รองรับ 2 แบบ ระบบดูเองว่าเป็นไฟล์ไหน: ① งานใบอ้อยประจำวัน (เฟส/ล็อค/ผู้รับเหมา/รายกอง) ② แผนจัดเก็บ · วันเดิมถูกแทนที่</small>'};
@@ -1093,6 +1093,70 @@ catch(e){console.warn(e);SHEET_ERR=e.message;toast('บันทึกยอด�
 const draw0=prDraw;prDraw=function(){draw0.apply(this,arguments);const btn=$('#prpng');if(!btn)return;let el=$('#sheetInfo');if(!el){el=document.createElement('div');el.id='sheetInfo';el.style.cssText='margin-top:8px;font-weight:600';btn.parentElement.after(el)}
 const r=sheetRow(window.PR_DAY);el.style.color=r&&r.synced!==false?'#0f8a4b':'#c62f3b';
 el.textContent='[รุ่น 9] '+(r?'เชรดสะสมจากแผ่น "ยอดเชรด": '+fm(shNum(r.new_cumulative)+shNum(r.old_cumulative),2)+' ตัน'+(r.synced===false?' (เก็บในเครื่องนี้เท่านั้น'+(SHEET_ERR?' · ฐานข้อมูลแจ้ง: '+SHEET_ERR:'')+')':''):'ยังไม่มียอดจากแผ่น "ยอดเชรด" ของวันนี้ ยอดสะสมจึงคำนวณจากรายวัน · นำเข้าไฟล์งานประจำวันอีกครั้ง')};
+})();
+</script>
+<style>
+#cmpo{position:fixed;inset:0;z-index:900;background:#eef4fb;display:flex;flex-direction:column;color:#0f2238}
+#cmpo .bar1{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#fff;flex-wrap:wrap}
+#cmpo .two{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}
+#cmpo .two.one{grid-template-columns:1fr}#cmpo .two.one .mapside{display:none}
+#cmpo .pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff;border-radius:10px;padding:6px;gap:6px}
+#cmpo .view{flex:1;min-height:0;overflow:auto;cursor:grab}
+#cmpo .view>img{display:block;max-width:none}
+#cmpo .mw{overflow:visible}#cmpo .mp{min-width:0;width:100%}
+.th{display:flex;gap:8px;overflow-x:auto}.th figure{margin:0;position:relative;flex:0 0 auto}
+.th img{height:74px;border-radius:8px;cursor:pointer;display:block;border:2px solid transparent}.th img.on{border-color:#1565c0}
+.th button{position:absolute;top:2px;right:2px;border:0;border-radius:6px;background:#c62f3b;color:#fff;cursor:pointer}
+@media(max-width:760px){#cmpo .two{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#cmpo .two.one{grid-template-rows:1fr}}
+@media(max-width:760px){#md{z-index:1000!important}}#md{z-index:1000!important}
+</style>
+<script>
+/* v16: สต๊อกกองยึดไฟล์ล่าสุด · เทียบรูปจริง · PNG ตรงกับใบ PR บนจอ */
+(()=>{
+const isFile=x=>x.remark==='นำเข้าไฟล์';
+/* ล็อครับเข้าในเฟสที่มีข้อมูลรายกองจากไฟล์: ยอดกอง = ไฟล์ (+ รายการกรอกเองหลังวันสุดท้ายของไฟล์) ไม่เฉลี่ยยอดล็อคไปกองอื่น */
+const calc1=calc;calc=function(as){const r=calc1(as),mv=window.FMV||D.move,last={};
+mv.filter(isFile).forEach(x=>{if(!last[x.phase]||x.d>last[x.phase])last[x.phase]=x.d});
+Object.values(r.L).forEach(k=>{if(k.dir!=='in'||!last[k.phase])return;let s=0;
+k.piles.forEach(p=>{const a=sm(mv.filter(x=>x.phase==p.phase&&x.pile==p.pile&&x.d<=as&&(isFile(x)||x.d>last[p.phase])),'in_tons')-sm(mv.filter(x=>x.phase==p.phase&&x.pile==p.pile&&x.d<=as&&(isFile(x)||x.d>last[p.phase])),'out_tons');r.P[p.phase+'|'+p.pile].a=a;s+=a});k.stock=s});return r};
+if(typeof prCalc==='function'){const pc=prCalc;prCalc=function(d){window.FMV=D.move;try{return pc(d)}finally{window.FMV=null}}}
+
+prPng=async function(){const el=$('#pr');if(!el||typeof html2canvas==='undefined')return toast('เปิดใบ PR และต่ออินเทอร์เน็ตก่อนบันทึก PNG',1);
+try{toast('กำลังสร้างรูป...');await document.fonts.ready;const c=await html2canvas(el,{scale:2480/el.offsetWidth,backgroundColor:'#ffffff',useCORS:true,logging:false});
+c.toBlob(b=>{if(!b)return toast('สร้างรูปไม่สำเร็จ',1);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='PR_ใบอ้อย_'+window.PR_DAY+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('บันทึกรูปแล้ว ✓')})}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}};
+document.addEventListener('click',e=>{if(e.target.closest('#prpng')){e.preventDefault();e.stopImmediatePropagation();prPng()}},true);
+
+/* รูปเก็บใน IndexedDB ของเบราว์เซอร์เครื่องนี้ */
+let dbp;const idb=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('leaf_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+const tx=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+let urls=[];
+const list=async()=>{urls.forEach(URL.revokeObjectURL);urls=[];return(await tx('readonly',s=>s.getAll())).map(x=>{const u=URL.createObjectURL(x.blob);urls.push(u);return{...x,u}})};
+const thumbs=(a,del)=>a.map(x=>`<figure><img src="${x.u}" alt="${esc(x.name)}" title="${esc(x.name)}" data-id="${x.id}">${del?`<button data-del="${x.id}" aria-label="ลบรูป">✕</button>`:''}</figure>`).join('');
+
+async function gallery(){let all=[];try{all=await list()}catch(e){toast('เปิดที่เก็บรูปไม่ได้: '+e.message,1)}
+$('#mn').innerHTML=`<h2>ดูภาพเทียบข้อมูล</h2><p><button class="b s" id="gb">← กลับแผนที่กอง</button></p>${[1,2,3].map(p=>{const a=all.filter(x=>x.phase===p);return`<div class="c" style="margin-bottom:12px"><h3>เฟส ${p}</h3><div class="th">${thumbs(a,1)||'<p class="mu">ยังไม่มีรูป กด "เพิ่มรูปภาพ"</p>'}</div><p><label class="b" style="display:inline-block;cursor:pointer">➕ เพิ่มรูปภาพ<input type="file" accept="image/*" multiple hidden data-add="${p}"></label> <button class="b s" data-cmp="${p}">🔍 เทียบรูปจริง</button></p></div>`}).join('')}`;
+$('#gb').onclick=()=>render();
+document.querySelectorAll('[data-add]').forEach(i=>i.onchange=async()=>{try{for(const f of i.files){try{(await createImageBitmap(f)).close()}catch(e){toast('เปิดรูปนี้ไม่ได้: '+f.name,1);continue}await tx('readwrite',s=>s.add({phase:+i.dataset.add,name:f.name,blob:f}))}}catch(e){toast('บันทึกรูปไม่สำเร็จ: '+e.message,1)}gallery()});
+document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบรูปนี้?'))return;await tx('readwrite',s=>s.delete(+b.dataset.del));gallery()});
+document.querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>compare(+b.dataset.cmp,all));
+document.querySelectorAll('.th img').forEach(im=>im.onclick=()=>{const x=all.find(y=>y.id==im.dataset.id);compare(x.phase,all,x.id,1)})}
+
+function compare(ph,all,id,full){const a=all.filter(x=>x.phase===ph),o=document.createElement('div');o.id='cmpo';let zi=1,zm=1;
+const zb=k=>`<div><button class="b s" data-z="${k}-">−</button> <button class="b s" data-z="${k}+">+</button> <button class="b s" data-z="${k}0">พอดีจอ</button></div>`;
+o.innerHTML=`<div class="bar1"><b>เทียบรูปจริง เฟส ${ph} · ข้อมูล ณ ${fd(AS)}</b><button class="b s" id="cf">ขยายรูปเต็มจอ / แบ่ง 2 จอ</button><button class="b" id="cx">ปิด</button></div><div class="two ${full?'one':''}"><div class="pane">${zb('i')}<div class="view" id="vi">${a.length?'<img id="big" alt="รูปจริง">':'<p class="mu">ยังไม่มีรูปของเฟสนี้</p>'}</div><div class="th">${thumbs(a)}</div></div><div class="pane mapside">${zb('m')}<div class="view" id="vm">${mapBox(ph)}</div></div></div>`;
+document.body.appendChild(o);
+const q=s=>o.querySelector(s),mp=q('#vm .mw');
+const size=()=>{if(q('#big'))q('#big').style.width=zi*100+'%';if(mp)mp.style.width=Math.max(850,q('#vm').clientWidth||850)*zm+'px'};
+const pick=n=>{const x=a.find(y=>y.id==n);if(!x)return;q('#big').src=x.u;zi=1;size();o.querySelectorAll('.th img').forEach(e=>e.classList.toggle('on',e.dataset.id==n))};
+if(a.length)pick(id||a[0].id);size();
+o.querySelectorAll('.th img').forEach(e=>e.onclick=()=>pick(e.dataset.id));
+o.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const[k,s]=b.dataset.z,f=z=>s=='0'?1:Math.min(6,Math.max(.4,z*(s=='+'?1.25:.8)));if(k=='i')zi=f(zi);else zm=f(zm);size()});
+o.querySelectorAll('.view').forEach(v=>{v.onpointerdown=e=>{if(e.pointerType!='mouse'||e.target.closest('.pp'))return;e.preventDefault();const x=e.clientX+v.scrollLeft,y=e.clientY+v.scrollTop;v.onpointermove=m=>{v.scrollLeft=x-m.clientX;v.scrollTop=y-m.clientY}};v.onpointerup=v.onpointerleave=()=>v.onpointermove=null});
+o.querySelectorAll('.pp').forEach(e=>e.onclick=()=>openP(ph,+e.dataset.n));
+q('#cf').onclick=()=>{q('.two').classList.toggle('one');size()};q('#cx').onclick=()=>o.remove()}
+
+const addBtn=()=>{const h=$('#mn h2'),pl=$('#mn .pl');if(!h||!pl||!/แผนที่กอง/.test(h.textContent)||pl.querySelector('#cmpbtn'))return;const b=document.createElement('button');b.id='cmpbtn';b.className='b s';b.textContent='🖼 ดูภาพเทียบข้อมูล';b.onclick=e=>{e.stopPropagation();gallery()};pl.appendChild(b)};
+new MutationObserver(addBtn).observe($('#mn'),{childList:true,subtree:true});addBtn();
 })();
 </script>
 </body></html>
