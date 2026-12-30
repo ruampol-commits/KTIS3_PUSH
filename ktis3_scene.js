@@ -66,7 +66,7 @@ main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}#rf button{width
 @media print{#cr{display:none}}</style>`);
 
 head.insertAdjacentHTML('beforeend','<button id="pls" aria-label="เมนูเพิ่มเติม">＋</button>');
-document.addEventListener('click',e=>{if(e.target.closest('#pls'))head.classList.toggle('open');else head.classList.remove('open')},true);
+
 const el=document.createElement('div');el.id='cr';home.prepend(el);
 
 const line=(y,cls,H)=>{const v=y.filter(n=>n!=null);if(v.length<2)return`<svg class="${cls}"></svg>`;const a=Math.min(...v),b=Math.max(...v);
@@ -78,7 +78,7 @@ function trend(){const d=data[pick],box=el.querySelector('#tr');if(!d||!box)retu
 
 /* ผังคอนโทรลกระบวนการผลิต */
 function mimic(at){
- const by=id=>data.find(d=>d.id===id),yd=iso(Date.now()-864e5),loss=by('loss'),sh=n=>loss?.sheets?.find(x=>x.name===n)?.rows||[];
+ const by=id=>data.find(d=>d.id===id),yd=window.KTIS_DATE||iso(Date.now()-864e5),loss=by('loss'),sh=n=>loss?.sheets?.find(x=>x.name===n)?.rows||[];
  const day=sh('รายวัน').find(r=>r[0]===yd),C={ok:'#16a34a',late:'#e8a20c',none:'#9aa3b2'};
  const val=(id,t)=>{const d=by(id);return[`${t} ${d?f(d.v):'–'}`,d?.st||'none',id]};
  const line=i=>day?[day[i]?`หยุด ${f(day[i])} ชม.`:'ไม่มีบันทึกหยุด',day[i]?'late':'ok','loss']:['ไม่มีข้อมูลหยุด','none','loss'];
@@ -111,7 +111,7 @@ function draw(at){
  pick=Math.min(pick,data.length-1);trend()}
 async function load(){
  if(busy||document.hidden||!home.offsetParent)return;busy=true;
- const to=iso(Date.now()-864e5),from=iso(Date.now()-14*864e5);
+ const to=window.KTIS_DATE||iso(Date.now()-864e5),from=iso(Date.parse(to)-13*864e5);
  const any=MODS.find(m=>S[m.id]?.user);
  data=await Promise.all(MODS.filter(m=>any&&m.report).map(async m=>{const o={id:m.id,name:m.name,label:'',x:[],y:[],st:'none'};
   try{const{chart:c,sheets}=await m.report((S[m.id].user?S[m.id]:S[any.id]).sb,from,to);o.label=c.label;o.sheets=sheets;
@@ -123,10 +123,45 @@ el.addEventListener('click',e=>{if(e.target.closest('#fs')){const m=el.querySele
  const k=e.target.closest('.k');if(k){pick=+k.dataset.i;pinned=true;trend()}});
 setInterval(()=>{if(!pinned&&data.length&&!document.hidden&&home.offsetParent){pick=(pick+1)%data.length;trend()}},7000);
 setInterval(load,120000);
+addEventListener('ktis-date',()=>{const t=setInterval(()=>{if(!busy){clearInterval(t);load()}},200)});
 /* โหลดใหม่เมื่อสถานะล็อกอินหรือเมนูเปลี่ยน */
 const check=()=>{const k=MODS.filter(m=>S[m.id]?.user).map(m=>m.id).join();if(k!==key&&!busy&&home.offsetParent){key=k;load()}};
 setInterval(check,1500);
 const icons=()=>home.querySelectorAll('.blk header i.ic:not([data-k])').forEach(i=>{const id=i.className.match(/i_(\w+)/)?.[1];i.dataset.k=1;if(IC[id])i.innerHTML=`<svg viewBox="0 0 24 24">${IC[id]}</svg>`});
-new MutationObserver(()=>{if(el.parentNode!==home||home.firstChild!==el)home.prepend(el);icons()}).observe(home,{childList:true,subtree:true});
+new MutationObserver(()=>{if(el.parentNode!==home)home.prepend(el);icons()}).observe(home,{childList:true,subtree:true});
 draw();
+})();
+
+/* เลือกวันที่ โหมดมืด/สว่าง และเมนู ＋ */
+(()=>{
+const home=document.getElementById('home'),head=document.querySelector('main>header'),pls=document.getElementById('pls');if(!pls)return;
+const today=()=>new Date(Date.now()+252e5).toISOString().slice(0,10);
+document.head.insertAdjacentHTML('beforeend',`<style>
+#dt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px}#dt input{width:auto;min-height:40px}#dt button{min-height:40px}
+#pm{position:fixed;right:10px;top:calc(62px + env(safe-area-inset-top));z-index:45;width:210px;display:grid;gap:6px;padding:8px;background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 30px #0004}#pm[hidden]{display:none}#pm button{min-height:44px;text-align:left}
+#pls{touch-action:manipulation}
+@media(min-width:1101px){#home:not([style*="none"]):not(.off){grid-template-rows:auto auto 1fr}#home>#dt{grid-area:1/1/2/3}#home>#dash{grid-area:2/1}#home>#cr{grid-area:2/2}#home>#old{grid-area:3/1/4/3}}
+@media screen and (max-width:760px){
+#home:not([style*="none"]):not(.off){display:flex!important;flex-direction:column}
+#home>#dash,#home #dash .blks{display:contents}#home>*,#home .blk{flex-shrink:0}
+#home>#dt{order:0}#home #dash .blks>.blk:has(i.i_cane){order:1}#home>#cr{order:2}#dash>*,#home #dash .blks>.blk{order:3}#home>#old{order:4}}
+body.dark{--bg:#101318;--card:#1a1f27;--tx:#e8ebf1;--mu:#9aa4b5;--bd:#2d3440;background:var(--bg);color:var(--tx);color-scheme:dark}
+body.dark :is(aside,main>header,#tabs,#pm,#home .box,#home .blk,#cr .p,#old,input,select,.jump button){background:var(--card);color:var(--tx);border-color:var(--bd)}
+body.dark :is(.blk .cells>*,.kpi div,.top3,th,nav a:hover){background:#232a35;color:var(--tx)}
+body.dark :is(.blk .cells b,aside nav a:not(.on),#user b,#tabs a,#pm button){color:var(--tx)}
+body.dark #cr .nm{fill:#e8ebf1}
+</style>`);
+home.insertAdjacentHTML('afterbegin','<div id="dt" class="np"><label>ดูข้อมูลวันที่ <input type="date" id="dd"></label><button id="dy">ล่าสุด</button></div>');
+const dd=document.getElementById('dd');dd.max=today();
+const go=v=>{window.KTIS_DATE=v&&v<today()?v:'';dd.value=window.KTIS_DATE;if(window.KTIS_DATE)document.getElementById('to').value=v;report();window.dispatchEvent(new Event('ktis-date'))};
+dd.onchange=()=>go(dd.value);document.getElementById('dy').onclick=()=>go('');
+const thm=document.createElement('button');thm.id='thm';document.getElementById('clk')?.before(thm);
+const theme=d=>{document.body.classList.toggle('dark',d);thm.textContent=d?'☀️ โหมดสว่าง':'🌙 โหมดมืด';try{localStorage.setItem('ktis_dark',d?1:0)}catch(e){}};
+let saved;try{saved=localStorage.getItem('ktis_dark')}catch(e){}theme(saved==='1');
+thm.onclick=()=>theme(!document.body.classList.contains('dark'));
+const pm=document.createElement('div');pm.id='pm';pm.hidden=true;document.body.append(pm);
+pls.onclick=e=>{e.stopPropagation();if(!pm.hidden){pm.hidden=true;return}
+ const list=[['ข้อมูลสด',head.querySelector('#rf button')],['ใบ PR',head.querySelector('#prb')],['แจ้งเตือนวันที่ไม่มีข้อมูล',head.querySelector(':scope>button:not(#tg):not(#prb):not(#pls):not(#thm)')],[thm.textContent,thm],['ออกจากระบบ',head.querySelector('#lo')]];
+ pm.replaceChildren(...list.filter(x=>x[1]).map(([t,src])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pm.hidden=true;src.click()};return b}));pm.hidden=false};
+document.addEventListener('click',e=>{if(!e.target.closest('#pm'))pm.hidden=true});
 })();
