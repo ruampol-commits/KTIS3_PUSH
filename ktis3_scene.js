@@ -151,6 +151,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #dt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px}#dt input{width:auto;min-height:40px}#dt button{min-height:40px}
 #pm{position:fixed;right:10px;top:calc(62px + env(safe-area-inset-top));z-index:45;width:210px;display:grid;gap:6px;padding:8px;background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 30px #0004}#pm[hidden]{display:none}#pm button{min-height:44px;text-align:left}
 #pls{touch-action:manipulation}
+#pm{left:10px;width:auto;grid-template-columns:1fr 1fr;max-height:calc(100dvh - 150px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#pm a{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--bd);border-radius:12px;text-decoration:none;color:var(--tx,#172033);font-size:13px}
+#pm a.on{background:#f15a1c;color:#fff}#pm a svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+body.dark #pm a:not(.on){color:var(--tx)}
 @media(min-width:1101px){#home:not([style*="none"]):not(.off){grid-template-rows:auto auto 1fr}#home>#dt{grid-area:1/1/2/3}#home>#dash{grid-area:2/1}#home>#cr{grid-area:2/2}#home>#old{grid-area:3/1/4/3}}
 @media screen and (max-width:760px){
 #home:not([style*="none"]):not(.off){display:flex!important;flex-direction:column}
@@ -173,7 +177,8 @@ thm.onclick=()=>theme(!document.body.classList.contains('dark'));
 const pm=document.createElement('div');pm.id='pm';pm.hidden=true;document.body.append(pm);
 pls.onclick=e=>{e.stopPropagation();if(!pm.hidden){pm.hidden=true;return}
  const list=[['ข้อมูลสด',head.querySelector('#rf button')],['ใบ PR',head.querySelector('#prb')],['แจ้งเตือนวันที่ไม่มีข้อมูล',head.querySelector(':scope>button:not(#tg):not(#prb):not(#pls):not(#thm)')],[thm.textContent,thm],['ออกจากระบบ',head.querySelector('#lo')]];
- pm.replaceChildren(...list.filter(x=>x[1]).map(([t,src])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pm.hidden=true;src.click()};return b}));pm.hidden=false};
+ const links=[...document.querySelectorAll('#nav a')].map(a=>{const c=a.cloneNode(true);c.querySelector('s')?.remove();c.onclick=()=>pm.hidden=true;return c});
+ pm.replaceChildren(...links,...list.filter(x=>x[1]).map(([t,src])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pm.hidden=true;src.click()};return b}));pm.hidden=false};
 document.addEventListener('click',e=>{if(!e.target.closest('#pm'))pm.hidden=true});
 })();
 
