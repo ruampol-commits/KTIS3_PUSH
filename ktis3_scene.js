@@ -62,3 +62,39 @@ if(still)s.setCurrentTime(9);
 new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;sync()}).observe(el);
 document.addEventListener('visibilitychange',sync);sync();
 })();
+
+/* ===== เมนูข้าง บล็อก และแถบบนมือถือ ===== */
+(()=>{
+const home=document.getElementById('home'),ks=document.getElementById('ks'),head=document.querySelector('main>header');
+if(!home||!head)return;
+if(ks)new MutationObserver(()=>{if(ks.parentNode!==home)home.prepend(ks)}).observe(home,{childList:true});
+document.head.insertAdjacentHTML('beforeend',`<style>
+body aside{background:linear-gradient(180deg,#0e1b3d,#15275a);color:#fff;border:0}
+aside .logo small{color:#aebbdc}
+aside nav a{color:#cfd8f0}aside nav a:hover{background:#ffffff17;color:#fff}aside nav a.on{color:#fff}
+#home .box,#home .blk{border:0;border-radius:20px;box-shadow:0 8px 24px #0e1b3d17}
+#home .blk{transition:transform .25s,box-shadow .25s}
+#home .blk:hover{transform:translateY(-4px);box-shadow:0 16px 34px #0e1b3d29}
+#home .big{border-radius:16px}
+@media screen and (max-width:760px){
+body aside{display:flex;position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(82vw,300px);overflow:auto}
+body.hide aside{margin-left:-310px;box-shadow:none}
+aside nav{overflow:visible;padding-bottom:30px}
+main>header{gap:10px;justify-content:space-between}
+main>header>*:not(#tg):not(#user){display:none!important}
+main>header>#tg{display:block;width:44px;height:44px;flex:none}
+main>header>#user{margin:0 0 0 auto;border:0;padding:0;flex:none}
+#user>div:nth-child(2),#user>#lo{display:none}
+#user .av{cursor:pointer}
+main>header.open>#prb:not(#tg):not(#user),main>header.open>#rf:not(#tg):not(#user),main>header.open>button:not(#tg):not(#user):not(#x),main>header.open #lo{display:block!important;position:fixed;right:10px;z-index:35;width:170px;min-height:44px;margin:0;background:#fff;color:#172033;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 20px #0e1b3d33;top:calc(62px + env(safe-area-inset-top))}
+main>header.open>#prb{top:calc(112px + env(safe-area-inset-top))!important}
+main>header.open>#rf{top:calc(162px + env(safe-area-inset-top))!important}
+main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}
+#rf button{width:100%;border:0;background:none}
+}</style>`);
+document.addEventListener('click',e=>{
+  if(innerWidth>760)return;
+  if(e.target.closest('#user .av'))head.classList.toggle('open');else head.classList.remove('open');
+  if(!e.target.closest('#tg')&&(e.target.closest('aside a')||!e.target.closest('aside')))document.body.classList.add('hide');
+},true);
+})();
