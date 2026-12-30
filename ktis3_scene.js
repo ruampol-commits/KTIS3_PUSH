@@ -67,15 +67,23 @@ main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}#rf button{width
 
 head.insertAdjacentHTML('beforeend','<button id="pls" aria-label="เมนูเพิ่มเติม">＋</button>');
 
-const el=document.createElement('div');el.id='cr';home.prepend(el);
+const el=document.createElement('div');el.id='cr';home.prepend(el);setTimeout(()=>el.after(gr));
 
 const line=(y,cls,H)=>{const v=y.filter(n=>n!=null);if(v.length<2)return`<svg class="${cls}"></svg>`;const a=Math.min(...v),b=Math.max(...v);
  return`<svg class="${cls}" viewBox="0 0 300 ${H}" preserveAspectRatio="none"><polyline points="${v.map((n,i)=>`${i*300/(v.length-1)},${H-4-(n-a)/(b-a||1)*(H-8)}`).join(' ')}"/></svg>`};
 const delta=d=>d.pct==null?'':`<em class="${d.pct<0?'dn':'up'}">${d.pct<0?'▼':'▲'} ${f(Math.abs(d.pct))}%</em>`;
-function trend(){const d=data[pick],box=el.querySelector('#tr');if(!d||!box)return;
- box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)} · 14 วัน</small></h3>${line(d.y,'big',220)}<div class="ax"><span>${h(d.x[0])}</span><span>ต่ำสุด ${f(d.min)} · สูงสุด ${f(d.max)}</span><span>${h(d.x.at(-1))}</span></div>`;
- el.querySelectorAll('.k').forEach((k,i)=>k.classList.toggle('on',i===pick))}
-
+const gr=document.createElement('div');gr.id='gr';let chart,days=14;
+function trend(){const d=data[pick],box=gr.querySelector('#tr');if(!d||!box)return;
+ chart?.destroy();gr.querySelectorAll('.k').forEach((k,i)=>k.classList.toggle('on',i===pick));
+ const x=d.x.slice(-days),y=d.y.slice(-days);if(!y.length){box.innerHTML=`<h3>${h(d.name)}</h3><p>ยังไม่มีข้อมูลในช่วงนี้</p>`;return}
+ const sum=y.reduce((a,b)=>a+b,0),avg=sum/y.length,pct=/%|CCS/.test(d.label),last=y.at(-1),diff=y.length>1?last-y.at(-2):null;
+ const stat=[['ล่าสุด',f(last)],['เทียบครั้งก่อน',diff==null?'–':(diff<0?'▼ ':'▲ ')+f(Math.abs(diff))],['เฉลี่ย',f(avg)],['สูงสุด',f(Math.max(...y))],['ต่ำสุด',f(Math.min(...y))],...(pct?[]:[['รวม',f(sum)]])];
+ box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)}</small></h3><div class="rg">${[7,14,30].map(n=>`<button data-d="${n}" class="${n===days?'on':''}">${n} วัน</button>`).join('')}</div><div class="st">${stat.map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div><div class="cv"><canvas></canvas></div>`;
+ const css=getComputedStyle(document.body),mu=css.getPropertyValue('--mu').trim()||'#667085',grid=css.getPropertyValue('--bd').trim()||'#dde1e9',ax={ticks:{color:mu},grid:{color:grid}};
+ chart=new Chart(box.querySelector('canvas'),{type:'line',data:{labels:x.map(v=>new Date(v).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),datasets:[
+  {label:d.label,data:y,borderColor:'#f15a1c',backgroundColor:'#f15a1c22',fill:true,tension:.25,pointRadius:days>14?2:4,pointHoverRadius:7,pointBackgroundColor:y.map(v=>v===Math.max(...y)?'#16a34a':v===Math.min(...y)?'#c4161c':'#f15a1c')},
+  {label:'ค่าเฉลี่ย',data:y.map(()=>+avg.toFixed(2)),borderColor:'#2866c4',borderDash:[6,5],borderWidth:1.5,pointRadius:0}]},
+  options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:mu}}},scales:{x:ax,y:{...ax,grace:'8%'}}}})}
 /* ผังคอนโทรลกระบวนการผลิต */
 function mimic(at){
  const by=id=>data.find(d=>d.id===id),yd=window.KTIS_DATE||iso(Date.now()-864e5),loss=by('loss'),sh=n=>loss?.sheets?.find(x=>x.name===n)?.rows||[];
@@ -107,11 +115,12 @@ function mimic(at){
  </svg><h3>เหตุหยุดล่าสุด</h3>${ev.map(r=>`<div class="ev"><b>${h(r[2])} · ${f(r[5])} นาที</b><span>${h(r[0])} ${h(r[1])} — ${h(r[3])}</span></div>`).join('')||'<div class="ev">ไม่มีบันทึกในช่วง 14 วัน</div>'}</div>`}
 function draw(at){
  if(!data.length){el.innerHTML='<div class="p">เข้าสู่ระบบด้านล่างเพื่อแสดงห้องควบคุม</div>';return}
- el.innerHTML=`${mimic(at)}<div class="p"><div class="cp">${data.map((d,i)=>`<button class="k" data-i="${i}">${h(d.name)}</button>`).join('')}</div><div id="tr"></div></div><div class="p ph"></div>`;
+ el.innerHTML=`${mimic(at)}<div class="p ph"></div>`;
+ gr.innerHTML=`<div class="p"><div class="cp">${data.map((d,i)=>`<button class="k" data-i="${i}">${h(d.name)}</button>`).join('')}</div><div id="tr"></div></div>`;
  pick=Math.min(pick,data.length-1);trend()}
 async function load(){
  if(busy||document.hidden||!home.offsetParent)return;busy=true;
- const to=window.KTIS_DATE||iso(Date.now()-864e5),from=iso(Date.parse(to)-13*864e5);
+ const to=window.KTIS_DATE||iso(Date.now()-864e5),from=iso(Date.parse(to)-29*864e5);
  const any=MODS.find(m=>S[m.id]?.user);
  data=await Promise.all(MODS.filter(m=>any&&m.report).map(async m=>{const o={id:m.id,name:m.name,label:'',x:[],y:[],st:'none'};
   try{const{chart:c,sheets}=await m.report((S[m.id].user?S[m.id]:S[any.id]).sb,from,to);o.label=c.label;o.sheets=sheets;
@@ -119,6 +128,8 @@ async function load(){
    if(p.length){o.x=p.map(q=>q[0]);o.y=p.map(q=>q[1]);o.v=o.y.at(-1);o.date=o.x.at(-1);o.min=Math.min(...o.y);o.max=Math.max(...o.y);o.st=o.date>=to?'ok':'late';const prev=o.y.at(-2);if(prev)o.pct=(o.v-prev)/Math.abs(prev)*100}
   }catch(e){o.err=true}return o}));
  draw(new Date().toLocaleTimeString('th-TH'));busy=false}
+gr.addEventListener('click',e=>{const k=e.target.closest('.k'),r=e.target.closest('[data-d]');if(k){pick=+k.dataset.i;pinned=true;trend()}if(r){days=+r.dataset.d;pinned=true;trend()}});
+gr.addEventListener('pointerdown',()=>pinned=true);
 el.addEventListener('click',e=>{if(e.target.closest('#fs')){const m=el.querySelector('#mim');e.target.textContent=m.classList.toggle('full')?'✕ ปิด':'⛶ เต็มจอ';return}
  const k=e.target.closest('.k');if(k){pick=+k.dataset.i;pinned=true;trend()}});
 setInterval(()=>{if(!pinned&&data.length&&!document.hidden&&home.offsetParent){pick=(pick+1)%data.length;trend()}},7000);
@@ -164,4 +175,30 @@ pls.onclick=e=>{e.stopPropagation();if(!pm.hidden){pm.hidden=true;return}
  const list=[['ข้อมูลสด',head.querySelector('#rf button')],['ใบ PR',head.querySelector('#prb')],['แจ้งเตือนวันที่ไม่มีข้อมูล',head.querySelector(':scope>button:not(#tg):not(#prb):not(#pls):not(#thm)')],[thm.textContent,thm],['ออกจากระบบ',head.querySelector('#lo')]];
  pm.replaceChildren(...list.filter(x=>x[1]).map(([t,src])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pm.hidden=true;src.click()};return b}));pm.hidden=false};
 document.addEventListener('click',e=>{if(!e.target.closest('#pm'))pm.hidden=true});
+})();
+
+/* พับห้องควบคุม และจัดบล็อกให้เต็มจอ */
+(()=>{
+const home=document.getElementById('home'),dt=document.getElementById('dt');if(!dt)return;
+document.head.insertAdjacentHTML('beforeend',`<style>
+#gr{min-width:0;margin-bottom:14px}#gr:empty{display:none}#gr .p{background:var(--card,#fff);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+#gr h3{margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;font-size:15px}#gr h3 small{font-weight:400;color:var(--mu)}
+#gr .cp,#gr .rg{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;touch-action:pan-x pan-y}#gr button{white-space:nowrap;border-radius:99px;font-size:12px;padding:5px 12px}#gr button.on{background:#f15a1c;color:#fff}
+#gr .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin-bottom:8px}#gr .st div{border-left:3px solid #f15a1c;padding:2px 8px}#gr .st small{display:block;color:var(--mu);font-size:11px}#gr .st b{font-size:16px}
+#gr .cv{height:320px;position:relative}
+#fold{margin-left:auto}
+body.nocr #cr{display:none!important}
+@media(min-width:1101px){
+#home:not([style*="none"]):not(.off){grid-template-rows:auto auto 1fr auto}
+#home>#dt{grid-area:1/1/2/3}#home>#dash{grid-area:2/1/4/2}#home>#cr{grid-area:2/2/3/3;animation:in .35s}#home>#gr{grid-area:3/2/4/3;align-self:start}#home>#old{grid-area:4/1/5/3}
+body.nocr #home>#gr{grid-area:2/1/3/3}body.nocr #home>#dash{grid-area:3/1/4/3}
+body.nocr #home #dash .blks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media screen and (max-width:760px){#home>#gr{order:3}#home #dash .blks>.blk,#dash>*{order:4}#home #dash .blks>.blk:has(i.i_cane){order:1}#home>#old{order:5}#gr .cv{height:260px}}
+@keyframes in{from{opacity:0;transform:translateX(40px)}}
+@media print{#gr{display:none}}</style>`);
+dt.insertAdjacentHTML('beforeend','<button id="fold"></button>');
+const b=dt.querySelector('#fold');
+const set=v=>{document.body.classList.toggle('nocr',v);b.textContent=v?'◀ แสดงห้องควบคุม':'พับห้องควบคุม ▶';try{localStorage.setItem('ktis_fold',v?1:0)}catch(e){}};
+let v;try{v=localStorage.getItem('ktis_fold')}catch(e){}set(v==='1');
+b.onclick=()=>set(!document.body.classList.contains('nocr'));
 })();
