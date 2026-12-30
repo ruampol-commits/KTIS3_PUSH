@@ -369,7 +369,7 @@ function rank(){const s=secs[1],box=$('#rank');if(!box||!s.rows)return;
 
 function otherView(s,i){const[first,...rest]=s.stats;return head(i,s,s.d?'ข้อมูลวันที่ '+th(s.d):'ยังไม่มีข้อมูล')+(s.err?`<p class="err pad">${esc(s.err)}</p>`:'')+(first?`<div class="row4">${hero(s,first[0],first[1],'',s.name,'')}${rest.map(([k,v])=>mini(s,k,v,'','',s.color,k.startsWith('เกณฑ์')?'data-lim':'')).join('')}</div>${chart_(s)}`:'')}
 
-async function collect(sb){const td=iso(Date.now()),yd=iso(Date.now()-864e5);
+async function collect(sb){const td=window.KTIS_DATE||iso(Date.now()),yd=window.KTIS_DATE||iso(Date.now()-864e5);
  const get=(t,c,dc,o)=>every(()=>{let q=sb.from(t).select(c).lte(dc,yd).order(dc);if(o)q=q.order(o);return q});
  const last=a=>a.length?a[a.length-1]:[null,null],on=(a,d,dc='d')=>a.filter(r=>r[dc]==d);
  const jobs=[
