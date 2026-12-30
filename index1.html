@@ -563,6 +563,9 @@ try{await document.fonts.ready;const c=await html2canvas(h.firstElementChild,{sc
 $('#tpf').onclick=()=>{const w=window.open('','_blank');if(!w)return alert('เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>PR เทียบเป้า</title><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet"><style>'+[...document.querySelectorAll('style')].map(x=>x.textContent).join('')+'@page{size:A4 '+(TO=='l'?'landscape':'portrait')+';margin:0}html,body{margin:0;padding:0;background:#fff}.pst{margin:0}</style></head><body>'+tgHTML()+'</body></html>');w.document.close();setTimeout(()=>w.print(),900)}}
 </script>
 
+
+
+
 <script>/* ===== PR: กรอบเป้า 500,000 ตัน (บล็อกเสริม) ===== */
 (()=>{
 const SEASON_GOAL=500000; /* แก้เป้าฤดูกาลที่นี่ */
