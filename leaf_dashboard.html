@@ -599,7 +599,7 @@ $('#nv').insertAdjacentHTML('beforeend','<button data-v="pr">🖼 ใบ PR</but
 /* PR v11: one selectable date, source data only, A4 portrait */
 function prv(){
  const d=window.PR_DAY||AS||TD();
- $('#mn').innerHTML=`<h2 class="nop">📄 ใบ PR รายงานใบอ้อย KTIS-3 (A4)</h2><div class="c nop" id="prc"><div class="fr"><label>ตั้งแต่วันที่<input type="date" id="prstart" value="${window.PR_START||d}"></label><label>ถึงวันที่<input type="date" id="prdate" value="${d}"></label><button type="button" class="b s" id="prtoday">วันที่ข้อมูลล่าสุด</button><span class="mu">ประจำวัน = วันที่ในช่อง “ถึงวันที่” · ในช่วงที่เลือก = ตั้งแต่–ถึง · สะสม = ตั้งแต่ต้นฤดูถึงวันที่เลือก</span></div><p style="margin:12px 0 0"><button type="button" class="b" id="prpng">📥 บันทึก PNG</button> <button type="button" class="b s" id="prpr">🖨 พิมพ์ / บันทึก PDF ขนาด A4</button></p></div><div class="prw"><div id="pr" class="pr-a4"></div></div>`;
+ $('#mn').innerHTML=`<h2 class="nop">📄 ใบ PR รายงานใบอ้อย KTIS-3 (A4)</h2><div class="c nop" id="prc"><div class="fr"><label>กราฟเริ่มวันที่<input type="date" id="prstart" value="${window.PR_START||d}"></label><label>ถึงวันที่<input type="date" id="prdate" value="${d}"></label><button type="button" class="b s" id="prtoday">วันที่ข้อมูลล่าสุด</button><span class="mu">ยอดประจำวันและยอดสะสมจะคำนวณถึงวันที่เลือก</span></div><p style="margin:12px 0 0"><button type="button" class="b" id="prpng">📥 บันทึก PNG</button> <button type="button" class="b s" id="prpr">🖨 พิมพ์ / บันทึก PDF ขนาด A4</button></p></div><div class="prw"><div id="pr" class="pr-a4"></div></div>`;
  $('#prstart').addEventListener('change',prDraw);$('#prdate').addEventListener('input',prDraw);$('#prdate').addEventListener('change',prDraw);
  $('#prc').insertAdjacentHTML('beforeend','<p class="mu" style="margin:8px 0 0">✏️ คลิกตัวเลขในใบ PR เพื่อแก้ไขเฉพาะรายงาน (ไม่เปลี่ยนข้อมูลระบบ) กด Enter เพื่อยืนยัน</p>');
  $('#prc').insertAdjacentHTML('beforeend','<p style="margin:8px 0"><button type="button" class="b" id="prEditOpen">✏️ แก้ไขตัวเลขใบ PR</button></p><div id="prEditPanel" style="display:none;background:#fff;border:1px solid #a8c8e8;border-radius:10px;padding:12px;max-height:380px;overflow:auto"></div>');
@@ -621,30 +621,29 @@ function prv(){
 }
 function prDraw(){
  const d=$('#prdate')?.value,a=$('#prstart')?.value||d;if(!d||!a)return;if(a>d){toast('วันที่เริ่มต้นต้องไม่เกินวันสิ้นสุด',1);return}window.PR_DAY=d;window.PR_START=a;window.PA=a;window.PB=d;
- const rows=D.day.filter(x=>x.d<=d),today=D.day.filter(x=>x.d===d),rng=D.day.filter(x=>x.d>=a&&x.d<=d),ranged=a<d,has=today.length>0,day=today[0]||{};
- const newDay=sm(today.map(nIn)),oldDay=oInR(d,d),inDay=newDay+oldDay,inRng=sm(rng.map(nIn))+oInR(a,d),shredRng=sm(rng.map(x=>nS(x)+oS(x)));
+ const rows=D.day.filter(x=>x.d<=d),today=D.day.filter(x=>x.d>=a&&x.d<=d),has=today.length>0,hasD=D.day.some(x=>x.d===d);
+ const newDay=sm(rows.filter(x=>x.d===d).map(nIn)),oldDay=oInR(d,d),inDay=newDay+oldDay;
  const newCum=sm(rows.map(nIn)),oldCum=oInR('0000-00-00',d),inCum=newCum+oldCum;
- const shredDay=sm(today.map(x=>nS(x)+oS(x))),shredCum=sm(rows.map(x=>nS(x)+oS(x)));
- const phases=[1,2].map(p=>{const {L}=calc(d),v=ps(L,p),lots=Object.values(L).filter(x=>+x.phase===p),daily=sm(D.out.filter(x=>+x.phase===p&&x.d===d),'tons'),inbound=lots.some(x=>x.dir==='in');return{p,stock:v.s,target:v.t,daily,inbound,configured:lots.length>0}});
+ const shredOf=x=>{const m=SHROWS.find(r=>r.d===x),y=D.day.find(r=>r.d===x);return m?shNum(m.new_daily)+shNum(m.old_daily):y?nS(y)+oS(y):0},shredDay=shredOf(d),shredCum=sm([...new Set([...D.day,...SHROWS].map(x=>x.d))].filter(x=>x<=d).map(shredOf));
+ const phases=[1,2].map(p=>{const {L}=prCalc(d),v=ps(L,p),lots=Object.values(L).filter(x=>+x.phase===p),daily=sm(D.out.filter(x=>+x.phase===p&&x.d===d),'tons'),inbound=lots.some(x=>x.dir==='in');return{p,stock:v.s,target:v.t,daily,inbound,configured:lots.length>0}});
  const fmt=v=>fm(Number(v)||0,2),value=(v,known=true)=>known?fmt(v)+' ตัน':'–',
  row=(label,v,known=true)=>`<div class="pr-row"><span>• ${label}</span><b>${value(v,known)}</b></div>`,
  box=(title,body,strong=false)=>`<div class="pr-box"><header class="${strong?'strong':''}">${title}</header><div class="pr-rows">${body}</div></div>`,
- totalStock=nLeft(d)+stk(d),hasStock=D.day.some(x=>x.d<=d)||D.lots.length>0,
- dateText=a===d?fd(d):fd(a)+" ถึง "+fd(d),exists=has||D.out.some(x=>x.d===d)||D.move.some(x=>x.d===d);
- $('#pr').innerHTML=`<div class="pr-head"><small>KTIS-3 | บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3</small><h1>รายงานใบอ้อย ช่วงวันที่ ${dateText}</h1></div><div class="pr-sub">สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย · ประจำวัน = วันที่ ${fd(d)} · สะสม = ตั้งแต่ต้นฤดูถึง ${fd(d)}</div><div class="pr-content">
+ totalStock=sm(phases.map(x=>x.stock)),hasStock=D.day.some(x=>x.d<=d)||D.lots.length>0,
+ dateText=a===d?fd(d):fd(a)+" ถึง "+fd(d),exists=has||D.out.some(x=>x.d>=a&&x.d<=d)||D.move.some(x=>x.d>=a&&x.d<=d);
+ $('#pr').innerHTML=`<div class="pr-head"><small>KTIS-3 | บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3</small><h1>รายงานใบอ้อย ประจำวันที่ ${fd(d)}</h1></div><div class="pr-sub">สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย</div><div class="pr-content">
  ${!exists?'<div class="pr-empty">ไม่พบรายการเคลื่อนไหวในวันที่เลือก ข้อมูลรายวันแสดงเป็นขีด และยอดสะสม/คงเหลือคำนวณจากข้อมูลถึงวันดังกล่าว</div>':''}
  <section class="pr-section"><h2>🌱 ใบอ้อยเข้าโรงงาน / การเชรด (KTIS-3)</h2><div class="pr-grid">
- ${box('🚚 ใบอ้อยรับเข้า',row('รับใบอ้อยประจำวัน',inDay,has||oldDay>0)+row('รับเข้าสะสม',inCum)+row('ใบอ้อยใหม่ประจำวัน',newDay,has)+row('จำนวนคันรถประจำวัน',prTruckCount(d,d),prTruckCount(d,d)!==null)+(ranged?row('รับใบอ้อยในช่วงที่เลือก',inRng)+row('จำนวนคันรถในช่วงที่เลือก',prTruckCount(a,d),prTruckCount(a,d)!==null):''),true)}
- ${box('⚙️ การเชรดใบอ้อย',prShredRows(a,d,row))}
+ ${box('🚚 ใบอ้อยรับเข้า',row('ใบอ้อยประจำวัน',inDay,hasD||oldDay>0)+row('รับเข้าสะสม',inCum)+`<div class="pr-row"><span>• จำนวนคันรถประจำวัน</span><b>${prTruckCount(d,d)===null?'–':fm(prTruckCount(d,d))+' คัน'}</b></div>`,true)}
+  ${box('⚙️ การเชรดใบอ้อย',prShredRows(a,d,row))}
  </div></section>
  <section class="pr-section"><h2>🏡 เข้าลานสต๊อกคลองจันทร์ (เฟส 1 และ เฟส 2)</h2><div class="pr-grid">${phases.map(x=>box('🏭 ลานสต๊อกคลองจันทร์ เฟส '+x.p,row(x.inbound?'รับเข้า':'เบิกออก',x.daily,x.configured&&exists)+row('สต๊อกคงเหลือสะสม',x.stock,x.configured)+row('ความจุเป้าหมาย',x.target,x.configured&&x.target>0),x.p===1)).join('')}</div><div class="pr-note">หมายเหตุ: รายการเคลื่อนไหวของเฟสแสดงตามประเภทกองที่บันทึกในระบบ (รับเข้าหรือเบิกออก) เฟส 3 ยังไม่แสดงตามที่กำหนด</div></section>
  <section class="pr-section"><h2>📈 แนวโน้มสต๊อกคลองจันทร์ เฟส 1 และ 2</h2><div class="pr-combined"><canvas id="prCombined"></canvas></div><div class="pr-note">เส้น 2 เส้น = รับเข้าเฟส 1 และเฟส 2 · แท่ง = สต๊อกคงเหลือรวมสองเฟส (ตัน)</div></section>
  <section class="pr-section"><h2>📊 สรุปภาพรวมทั้งหมด</h2><div class="pr-summary">
- <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,has||oldDay>0)}</b></div>
+ <div class="pr-sumitem"><small>🌱 รวมใบอ้อยรับเข้าประจำวัน</small><b>${value(inDay,hasD||oldDay>0)}</b></div>
  <div class="pr-sumitem"><small>🚚 รวมใบอ้อยรับเข้าสะสม</small><b>${value(inCum)}</b></div>
- <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,has)}</b></div>
- <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value(shredCum)}</b></div>
- ${ranged?`<div class="pr-sumitem"><small>🌱 รวมรับเข้าในช่วงที่เลือก</small><b>${value(inRng)}</b></div><div class="pr-sumitem"><small>⚙️ รวมเชรดในช่วงที่เลือก</small><b>${value(shredRng)}</b></div>`:''}
+ <div class="pr-sumitem"><small>⚙️ รวมเชรดประจำวัน</small><b>${value(shredDay,hasD||SHROWS.some(x=>x.d===d))}</b></div>
+ <div class="pr-sumitem"><small>📦 รวมเชรดสะสม</small><b>${value((q=>q?shNum(q.new_cumulative)+shNum(q.old_cumulative):shredCum)(sheetRow(d)))}</b></div>
  <div class="pr-sumitem pr-full"><small>🏡 คงเหลือสต๊อกคลองจันทร์ ใบอ้อยใหม่ + ใบอ้อยเก่า</small><b>${value(totalStock,hasStock)}</b></div>
  </div></section></div><div class="pr-foot"><span>ที่มา: ข้อมูลที่บันทึกในระบบบริหารใบอ้อย KTIS-3 ณ วันที่ ${dateText}</span><span>รายงานใบ PR | A4</span></div>`;
  // PR-only manual display overrides. Never modify D, calculations, or other screens.
@@ -718,16 +717,17 @@ function shDates(a,b,limit=1100){let z=[],t=new Date(a+'T12:00:00'),end=new Date
 function shNum(v){return Number(v)||0}
 function shRows(a,b){return SHROWS.filter(x=>x.d>=a&&x.d<=b)}
 function shLatest(d){return [...SHROWS].filter(x=>x.d<=d).sort((x,y)=>y.d.localeCompare(x.d))[0]}
-function prShredRows(a,d,row){const dq=shRows(d,d),last=shLatest(d),rq=shRows(a,d),dayRows=D.day.filter(x=>x.d===d),rngRows=D.day.filter(x=>x.d>=a&&x.d<=d),ranged=a<d,
-hasD=dq.length>0||dayRows.length>0,hasR=rq.length>0||rngRows.length>0,
-nD=dq.length?sm(dq,'new_daily'):sm(dayRows.map(nS)),oD=dq.length?sm(dq,'old_daily'):sm(dayRows.map(oS)),
-nR=rq.length?sm(rq,'new_daily'):sm(rngRows.map(nS)),oR=rq.length?sm(rq,'old_daily'):sm(rngRows.map(oS)),
-cn=last?shNum(last.new_cumulative):sm(D.day.filter(x=>x.d<=d).map(nS)),co=last?shNum(last.old_cumulative):sm(D.day.filter(x=>x.d<=d).map(oS));
-return row('ยอดเชรดใบอ้อยใหม่ ประจำวัน',nD,hasD)+row('ยอดเชรดใบอ้อยใหม่ สะสม',cn)+row('ยอดเชรดใบอ้อยเก่า ประจำวัน',oD,hasD)+row('ยอดเชรดใบอ้อยเก่า สะสม',co)
-+(ranged?row('ยอดเชรดใบอ้อยใหม่ ในช่วงที่เลือก',nR,hasR)+row('ยอดเชรดใบอ้อยเก่า ในช่วงที่เลือก',oR,hasR):'')}
+function prShredRows(a,d,row){const get=x=>{const m=SHROWS.find(r=>r.d===x),y=D.day.find(r=>r.d===x);return{n:m?shNum(m.new_daily):y?nS(y):0,o:m?shNum(m.old_daily):y?oS(y):0,has:!!(m||y)}};
+const ds=[...new Set([...D.day,...SHROWS].map(x=>x.d))].filter(x=>x<=d),t=get(d),cn=sm(ds.map(x=>get(x).n)),co=sm(ds.map(x=>get(x).o));
+const days=D.day.filter(x=>x.d<=d).sort((x,y)=>x.d.localeCompare(y.d)),today=days.find(x=>x.d===d),lastOld=[...days].reverse().find(x=>+x.old_left>0);
+const left=sm(days,'new_left')+(lastOld?+lastOld.old_left:0);
+const sh=sheetRow(d);
+return row('ยอดเชรดใบอ้อยใหม่ ประจำวัน',t.n,t.has)+row('ยอดเชรดใบอ้อยใหม่ สะสม',sh?shNum(sh.new_cumulative):cn)+row('ยอดเชรดใบอ้อยเก่า ประจำวัน',t.o,t.has)+row('ยอดเชรดใบอ้อยเก่า สะสม',sh?shNum(sh.old_cumulative):co)+row('ยอดคงเหลือ ประจำวัน',today?+today.new_left||0:0,!!today)+row('ยอดคงเหลือ สะสม',left,days.length>0)}
 function prTruckCount(a,b){const q=D.day.filter(x=>x.d>=a&&x.d<=b);if(q.some(x=>x.farm_trips!=null||x.canal_trips!=null))return q.reduce((t,x)=>t+shNum(x.farm_trips)+shNum(x.canal_trips),0);const r=shRows(a,b);return r.some(x=>x.truck_count!=null)?sm(r,'truck_count'):null}
-function prPhaseIn(d,p){return sm(D.move.filter(x=>x.d===d&&+x.phase===p&&IO(x)),'in_tons')}
-function prCombinedChart(a,b){const all=shDates(a,b,400),step=Math.max(1,Math.ceil(all.length/14)),days=all.filter((_,i)=>i%step===0||i===all.length-1);shChart('prCombined',{type:'bar',data:{labels:days.map(d=>d.slice(8)+'/'+d.slice(5,7)),datasets:[{type:'bar',label:'คงเหลือรวม เฟส 1+2',data:days.map(d=>ps(calc(d).L,1).s+ps(calc(d).L,2).s),backgroundColor:'#83b8ed',borderRadius:3},{type:'line',label:'รับเข้าเฟส 1',data:days.map(d=>prPhaseIn(d,1)),borderColor:'#e89b28',backgroundColor:'#e89b28',pointRadius:2},{type:'line',label:'รับเข้าเฟส 2',data:days.map(d=>prPhaseIn(d,2)),borderColor:'#d85085',backgroundColor:'#d85085',pointRadius:2}]},options:{scales:{x:{ticks:{font:{size:8}}},y:{beginAtZero:true,ticks:{font:{size:9},maxTicksLimit:4}}}}})}
+function prPhaseIn(d,p){return sm(D.out.filter(x=>x.d===d&&+x.phase===p),'tons')}
+/* สต๊อกสำหรับใบ PR: ไม่นับรายการรายกองที่นำเข้าจากไฟล์ซ้ำกับคอลัมน์ล็อค */
+function prCalc(d){const m=D.move;const fileDays=new Set(D.out.map(x=>x.d));D.move=m.filter(x=>x.remark!=='นำเข้าไฟล์'&&!fileDays.has(x.d));try{return calc(d)}finally{D.move=m}}
+function prCombinedChart(a,b){const all=shDates(a,b,400),step=Math.max(1,Math.ceil(all.length/14)),days=all.filter((_,i)=>i%step===0||i===all.length-1);shChart('prCombined',{type:'bar',data:{labels:days.map(d=>d.slice(8)+'/'+d.slice(5,7)),datasets:[{type:'bar',label:'คงเหลือรวม เฟส 1+2',data:days.map(d=>ps(prCalc(d).L,1).s+ps(prCalc(d).L,2).s),backgroundColor:'#83b8ed',borderRadius:3},{type:'line',label:'รับเข้าเฟส 1',data:days.map(d=>prPhaseIn(d,1)),borderColor:'#e89b28',backgroundColor:'#e89b28',pointRadius:2},{type:'line',label:'เบิกออกเฟส 2',data:days.map(d=>prPhaseIn(d,2)),borderColor:'#d85085',backgroundColor:'#d85085',pointRadius:2}]},options:{scales:{x:{ticks:{font:{size:8}}},y:{beginAtZero:true,ticks:{font:{size:9},maxTicksLimit:4}}}}})}
 async function shLoad(){try{const {data,error}=await sb.from('leaf_shred_daily').select('*').order('d',{ascending:true}).limit(5000);if(error)throw error;SHROWS=data||[];return true}catch(e){console.warn('Shred ledger unavailable:',e.message);return false}}
 function shView(){const d=window.SH_DAY||AS||TD();$('#mn').innerHTML=`<div class="sh-wrap"><div class="sh-title"><h2>⚙️ บันทึกยอดเชรดใบอ้อย ฤดูการผลิต 2569/70</h2><div>KTIS-3 · ประจำวัน / สะสม / คงเหลือ</div></div><div class="sh-controls"><label>วันที่บันทึก<input id="shDate" type="date" value="${d}"></label><button class="b s" id="shReload">โหลดข้อมูล</button></div><table class="sh-table"><thead><tr><th>รายการ</th><th>ประจำวัน (ตัน)</th><th>สะสม (ตัน)</th><th>คงเหลือ (ตัน)</th></tr></thead><tbody><tr><td>1. ยอดเชรดใบอ้อยใหม่</td><td><input id="shNew" type="number" min="0" step="0.01"></td><td id="shNewCum">–</td><td><input id="shNewLeft" type="number" min="0" step="0.01"></td></tr><tr><td>2. ยอดเชรดใบอ้อยเก่า</td><td><input id="shOld" type="number" min="0" step="0.01"></td><td id="shOldCum">–</td><td><input id="shOldLeft" type="number" min="0" step="0.01"></td></tr><tr class="total"><td colspan="3">สรุปยอดเชรดใบอ้อยประจำวัน</td><td id="shDaily">–</td></tr><tr class="total"><td colspan="3">ยอดคงเหลือสะสมใบอ้อยเก่า + ใบอ้อยใหม่</td><td id="shLeft">–</td></tr></tbody></table><div class="sh-controls"><label>จำนวนคันรถประจำวัน<input id="shTrucks" type="number" min="0" step="1"></label><label>หมายเหตุ<input id="shNote" type="text" maxlength="500"></label></div><div class="sh-actions"><button class="b" id="shSave">💾 บันทึกลง Supabase</button><button class="b s" id="shPrint">🖨️ พิมพ์</button></div><p class="sh-status" id="shStatus">ข้อมูลนี้บันทึกในตาราง leaf_shred_daily แยกจากตารางเดิม</p></div>`;$('#shDate').onchange=shFill;$('#shReload').onclick=async()=>{await shLoad();shFill()};$('#shSave').onclick=shSave;$('#shPrint').onclick=()=>window.print();['shNew','shOld','shNewLeft','shOldLeft'].forEach(id=>$('#'+id).oninput=shCalc);shFill()}
 function shFill(){const d=$('#shDate').value;window.SH_DAY=d;const r=SHROWS.find(x=>x.d===d)||{};$('#shNew').value=r.new_daily??'';$('#shOld').value=r.old_daily??'';$('#shNewLeft').value=r.new_remaining??'';$('#shOldLeft').value=r.old_remaining??'';$('#shTrucks').value=r.truck_count??'';$('#shNote').value=r.note??'';shCalc()}
@@ -846,28 +846,28 @@ const num=v=>Number(v)||0,fmt=v=>v==null?'–':Number(v).toLocaleString('en-US',
 const inRange=(d,a,b)=>d>=a&&d<=b;
 const getShred=d=>{const row=typeof SHROWS!=='undefined'?SHROWS.find(x=>x.d===d):null;const y=D.day.find(x=>x.d===d);return row?{n:num(row.new_daily),o:num(row.old_daily),source:'leaf_shred_daily',other:y?num(y.new_shed)+num(y.old_shed):null}:y?{n:num(y.new_shed),o:num(y.old_shed),source:'leaf_daily',other:null}:null};
 function dateRange(){return{a:window.PR_START||window.PR_DAY,b:window.PR_DAY}}
-function drawShredTrend(){const el=document.getElementById('prShredTrend');if(!el||typeof Chart==='undefined')return;const {a,b}=dateRange();if(!a||!b)return;
+function drawShredTrend(){const el=document.getElementById('prShredTrend');if(!el||typeof Chart==='undefined')return;let {a,b}=dateRange();if(!a||!b)return;if(a===b){const f=D.day.map(x=>x.d).filter(x=>x<=b).sort().slice(-14);a=f[0]||b}
 const days=[],dt=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');for(let i=0;i<370&&dt<=end;i++,dt.setDate(dt.getDate()+1))days.push(dt.toISOString().slice(0,10));
 const stride=Math.max(1,Math.ceil(days.length/16)),shown=days.filter((_,i)=>i%stride===0||i===days.length-1);
 const actual=shown.map(d=>{const x=getShred(d);return x?x.n+x.o:null});const target=shown.map(d=>{const x=D.plan.find(p=>p.d===d);return x?num(x.shed_plan):null});
 if(window.PR_SHRED_TREND)window.PR_SHRED_TREND.destroy();window.PR_SHRED_TREND=new Chart(el,{type:'bar',data:{labels:shown.map(d=>d.slice(8)+'/'+d.slice(5,7)),datasets:[{label:'เชรดจริง (ตัน)',data:actual,backgroundColor:'#66a5e3',borderRadius:3},{type:'line',label:'เป้าหมายเชรด (ตัน)',data:target,borderColor:'#e89d26',backgroundColor:'#e89d26',pointRadius:2,borderWidth:2,tension:.1}]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:9},maxRotation:0}},y:{beginAtZero:true,ticks:{font:{size:9},maxTicksLimit:5}}}}});}
-function addTrend(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;const sum=pr.querySelector('.pr-summary')?.closest('.pr-section');if(!sum)return;
+function addTrend(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;if(pr.querySelector('.pr-shred-trend'))return;const sum=[...pr.querySelectorAll('.pr-content>.pr-section')].pop();if(!sum)return;
 const stock=pr.querySelector('.pr-combined');if(stock){stock.style.height='220px';stock.style.minHeight='220px';if(typeof SH_CH!=='undefined'&&SH_CH.prCombined)SH_CH.prCombined.resize()}
 const block=document.createElement('section');block.className='pr-section pr-shred-trend';block.innerHTML='<h2>📊 เชรดใบอ้อยประจำวัน เทียบเป้าหมาย</h2><div class="pr-trend-box"><canvas id="prShredTrend"></canvas></div><div class="pr-trend-note">แท่ง = เชรดจริงใบใหม่ + ใบเก่า | เส้น = เป้าหมายเชรดจากแผน (ตัน/วัน)</div>';
-sum.before(block);drawShredTrend();}
-function sourceFor(el){const label=(el.querySelector('span,small')?.textContent||'').replace(/[•🌱🚚⚙️📦🏡]/gu,'').trim();const value=el.querySelector('b')?.textContent||'–';const {a,b}=dateRange();const days=D.day.filter(x=>inRange(x.d,a,b)),all=D.day.filter(x=>x.d<=b),plans=D.plan.filter(x=>inRange(x.d,a,b));
+sum.after(block);drawShredTrend();}
+function sourceFor(el){const label=(el.querySelector('span,small')?.textContent||'').replace(/[•🌱🚚⚙️📦🏡]/gu,'').trim();const value=el.querySelector('b')?.textContent||'–';let {a,b}=dateRange();if(/ประจำวัน|รับเข้า$|เบิกออก/.test(label))a=b;const days=D.day.filter(x=>inRange(x.d,/สะสม/.test(label)?'':a,b)),all=D.day.filter(x=>x.d<=b),plans=D.plan.filter(x=>inRange(x.d,a,b));
 const shred=days.map(x=>getShred(x.d)).filter(Boolean),shredN=shred.reduce((s,x)=>s+x.n,0),shredO=shred.reduce((s,x)=>s+x.o,0);
 const sum=(rows,key)=>rows.reduce((s,x)=>s+num(x[key]),0);let formula='',sources=[],detail=[];
 if(/เป้าหมายเชรด|เป้าเชรด/.test(label)){formula='ผลรวม shed_plan ในช่วงวันที่เลือก';sources=['leaf_plan.shed_plan'];detail=[`รวมเป้า ${fmt(sum(plans,'shed_plan'))} ตัน`,`จำนวนวันตามแผน ${plans.length} วัน`];}
 else if(/เชรด/.test(label)){formula='ยอดเชรดใบใหม่ + ใบเก่า โดยเลือกข้อมูลบันทึกเชรดของวันนั้นก่อน ถ้าไม่มีใช้ข้อมูลนำเข้า';sources=['leaf_shred_daily.new_daily / old_daily','leaf_daily.new_shed / old_shed'];detail=[`ใบใหม่ ${fmt(shredN)} ตัน`,`ใบเก่า ${fmt(shredO)} ตัน`,`รวม ${fmt(shredN+shredO)} ตัน`,`จำนวนวันที่มีข้อมูล ${shred.length} วัน`];}
-else if(/คงเหลือ|สต๊อก/.test(label)){formula='คำนวณสต๊อก ณ วันสิ้นสุด ด้วยสูตร calc() ของระบบเดิม';sources=['leaf_lot','leaf_pile','leaf_move','leaf_out'];const L=calc(b).L;detail=[`เฟส 1 ${fmt(ps(L,1).s)} ตัน`,`เฟส 2 ${fmt(ps(L,2).s)} ตัน`,`รวม ${fmt(ps(L,1).s+ps(L,2).s)} ตัน`];}
+else if(/คงเหลือ|สต๊อก/.test(label)){formula='คำนวณสต๊อก ณ วันสิ้นสุด ด้วยสูตร calc() ของระบบเดิม';sources=['leaf_lot','leaf_pile','leaf_move','leaf_out'];const L=prCalc(b).L;detail=[`เฟส 1 ${fmt(ps(L,1).s)} ตัน`,`เฟส 2 ${fmt(ps(L,2).s)} ตัน`,`รวม ${fmt(ps(L,1).s+ps(L,2).s)} ตัน`];}
 else if(/คันรถ/.test(label)){formula='จำนวนเที่ยวรถชาวไร่ + เที่ยวรถคลองจันทร์';sources=['leaf_daily.farm_trips','leaf_daily.canal_trips'];detail=[`ชาวไร่ ${fmt(sum(days,'farm_trips'))} คัน`,`คลองจันทร์ ${fmt(sum(days,'canal_trips'))} คัน`];}
 else if(/รับเข้า|ใบอ้อยใหม่/.test(label)){formula='รวมรับเข้าจากชาวไร่ และรายการรับเข้าเก่าตามช่วงวันที่';sources=['leaf_daily.farm_tons','leaf_move.in_tons'];detail=[`ชาวไร่ในช่วง ${fmt(sum(days,'farm_tons'))} ตัน`,`รับจากรายการเก่าในช่วง ${fmt(oInR(a,b))} ตัน`,`รับจากชาวไร่สะสม ${fmt(sum(all,'farm_tons'))} ตัน`];}
 else if(/เป้า|ความจุ/.test(label)){formula='รวมเป้าหมายกองในเฟส ณ วันสิ้นสุด';sources=['leaf_pile.target'];detail=[`เป้ารวมเฟส 1 และ 2 ${fmt(ps(calc(b).L,1).t+ps(calc(b).L,2).t)} ตัน`];}
 else{formula='แสดงข้อมูลจากรายการที่บันทึกในระบบตามช่วงวันที่';sources=['leaf_daily','leaf_plan','leaf_move','leaf_out'];detail=['ดูรายการวันที่ที่เลือกและสูตรคำนวณในระบบ'];}
 return{label,value,formula,sources,detail,a,b};}
 function showProvenance(el){const p=sourceFor(el);document.getElementById('pr-provenance-overlay')?.remove();const overlay=document.createElement('div');overlay.id='pr-provenance-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','ที่มาของตัวเลข');overlay.innerHTML=`<div id="pr-provenance-card"><h2>🔎 ที่มาของตัวเลข</h2><strong>${p.label}</strong><div class="pr-prov-value">${p.value}</div><div class="pr-prov-lines"><b>ช่วงวันที่:</b> ${p.a} ถึง ${p.b}<br><b>วิธีคำนวณ:</b> ${p.formula}<br>${p.detail.map(x=>'• '+x).join('<br>')}</div><p class="pr-prov-foot"><b>แหล่งข้อมูล:</b> ${p.sources.join(' · ')}<br>เป็นรายละเอียดประกอบเพื่อสอบทาน ไม่เปลี่ยนค่าที่บันทึกในฐานข้อมูล</p><button type="button" id="pr-prov-close">ปิดหน้าต่าง</button></div>`;document.body.appendChild(overlay);const close=()=>overlay.remove();overlay.addEventListener('click',e=>{if(e.target===overlay)close()});overlay.querySelector('#pr-prov-close').onclick=close;overlay.querySelector('button').focus();}
-function activate(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;pr.querySelectorAll('.pr-row,.pr-sumitem').forEach(el=>{el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('title','กดเพื่อดูที่มาของตัวเลข');el.addEventListener('click',()=>showProvenance(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showProvenance(el)}})});}
+function activate(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;pr.querySelectorAll('.pr-row,.pr-sumitem').forEach(el=>{el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('title','กดเพื่อดูที่มาของตัวเลข');if(el.dataset.prv)return;el.dataset.prv=1;el.addEventListener('click',()=>showProvenance(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showProvenance(el)}})});}
 function refresh(){const pr=document.querySelector('#pr.pr-a4');if(!pr)return;addTrend();activate();}
 if(typeof prDraw==='function'){const prev=prDraw;prDraw=function(){prev();refresh()};}
 if(typeof prv==='function'){const prev=prv;prv=function(){prev();refresh()};}
@@ -923,36 +923,176 @@ if(typeof prv==='function'){const old=prv;prv=function(){old();schedule()}}
 window.addEventListener('beforeprint',fitPR);
 })();
 
-</script><script>
-/* ===== v11 : ตรวจยอดเชรด/คงเหลือ ตอนนำเข้า เทียบ (ผลรวมรายวัน) กับ (แถวรวมท้ายตาราง) และ (แผ่น ยอดเชรด) ===== */
-const parse4=parse;parse=function(wb){const t=parse4(wb);if(!(ST&&ST.kind=='day'))return t;
-try{const S=wb.SheetNames,nm=S.find(n=>/^รายงานใบอ้อยประจำวัน\s*$/.test(n))||S.find(n=>/ประจำวัน/.test(n)&&!/\(/.test(n))||S[0],a=grid(wb.Sheets[nm]),hi=a.findIndex(r=>r.filter(c=>/^L\.?\s*\d$/i.test(String(c).trim())).length>=4),
-ix=re=>{for(const r of a.slice(0,hi+1)){const i=r.findIndex(c=>re.test(String(c).replace(/\s+/g,'')));if(i>=0)return i}return -1},
-fr=a.find((r,i)=>i>hi&&/^\s*คงเหลือ/.test(String(r[0]))),F=re=>fr?num(fr,ix(re)):null,
-fT=F(/ใบอ้อยใหม่ชาวไร่เข้าเชรด/),fU=F(/ใบอ้อยเก่ากลับเชรด/),fV=F(/^เชรดรวม/),fW=F(/ใบอ้อยใหม่คงเหลือ/),fX=F(/ใบอ้อยเก่าคงเหลือ/),fY=F(/รวมใหม่\+เก่า/),
-sn=S.find(n=>n.trim()=='ยอดเชรด'),sh={};if(sn)grid(wb.Sheets[sn]).forEach(r=>{const l=String(r[1]).trim(),k=/ยอดเชรดใบอ้อยเก่า/.test(l)?'o':/ยอดเชรดใบอ้อยใหม่/.test(l)?'n':String(r[0]).trim()=='รวม'?'t':'';if(k)sh[k]={e:num(r,4),f:num(r,5)}});
-const dy=ST.day,nSum=sm(dy.map(nS)),oSum=sm(dy.map(oS)),nl=sm(dy,'farm_tons')-nSum,oldLeft=fX,tl=oldLeft==null?null:nl+oldLeft,
-rows=[['เชรดใบอ้อยใหม่ สะสม',nSum,fT,sh.n&&sh.n.e],['เชรดใบอ้อยเก่า สะสม',oSum,fU,sh.o&&sh.o.e],['เชรดรวม สะสม',nSum+oSum,fV,sh.t&&sh.t.e],['ใบอ้อยใหม่คงเหลือ',nl,fW,sh.n&&sh.n.f],['คงเหลือรวมใหม่+เก่า',tl,fY,sh.t&&sh.t.f]],
-bad=[];rows.forEach(([l,sys,ft,sm2])=>{const o=[['ผลรวมรายวัน',sys],['แถวรวมท้ายตาราง',ft],['แผ่นยอดเชรด',sm2]].filter(x=>x[1]!=null&&!isNaN(x[1]));if(o.length>1&&Math.max(...o.map(x=>x[1]))-Math.min(...o.map(x=>x[1]))>.01)bad.push(`${l}: ${o.map(x=>x[0]+' '+fm(x[1],2)).join(' · ')}`)});
-ST.check=bad;return t+(bad.length?' | ⚠️ ตรวจยอดไม่ตรงกัน → '+bad.join(' | '):' | ✓ ตรวจยอดเชรดและคงเหลือ ตรงกันทุกรายการ')}catch(e){return t}};
+</script><style>
+.rcv{background:#fff;color:#12365f;border:1px solid #cfe0f3;border-radius:18px;padding:18px;box-shadow:0 6px 20px #12427814}
+.rcv h2{margin:0 0 4px;color:#12427a}.rcv .f{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.rcv input{padding:6px 8px;border:1px solid #bcd3ec;border-radius:8px;background:#fff;color:#12365f}
+.rcv .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rcv .k div{border-radius:14px;padding:12px 14px;background:#f2f8ff;border:1px solid #d6e6f8}.rcv .k small{display:block}.rcv .k b{font-size:22px}
+.rcv .g{overflow-x:auto}.rcv .g>div{position:relative;height:360px}.rcv table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.rcv th{background:#12427a;color:#fff;padding:7px}.rcv td{padding:6px 8px;border-bottom:1px solid #e3edf8;text-align:right}.rcv td:first-child{text-align:center}.rcv .up{color:#0f8a4b}.rcv .dn{color:#c62f3b}
+</style>
+<script>
+(()=>{let ch=[],A='',B='';
+const n=v=>+v||0,f=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=v=>(v>0?'+':'')+f(v),cl=v=>v<0?'dn':'up';
+const labels={id:'rcvLabels',afterDatasetsDraw(c){const m=c.getDatasetMeta(0),x=c.ctx;if(c.data.labels.length>31)return;x.save();x.font='bold 11px sans-serif';x.fillStyle='#12427a';x.textAlign='center';m.data.forEach((bar,i)=>{const v=c.data.datasets[0].data[i];if(v>0)x.fillText(Math.round(v).toLocaleString('en-US'),bar.x,bar.y-5)});x.restore()}};
+function view(){ch.forEach(c=>c.destroy());ch=[];
+const plan=new Map(D.plan.map(x=>[x.d,n(x.farm_plan)])),act=new Map(D.day.map(x=>[x.d,n(x.farm_tons)]));
+const last=[...act.keys()].sort().pop(),first=[...plan.keys()].sort().find(d=>plan.get(d)>0)||[...act.keys()].sort()[0];
+if(!first){$('#mn').innerHTML='<div class="rcv"><h2>📈 แผนรับใบอ้อยเทียบรับจริง</h2>ยังไม่มีข้อมูล ให้นำเข้าไฟล์แผนและไฟล์ประจำวันก่อน</div>';return}
+const a=A||first,b=B||(typeof AS!=='undefined'&&AS)||last||first;
+const ds=[...new Set([...plan.keys(),...act.keys()])].filter(d=>d>=a&&d<=b).sort();
+const P=ds.map(d=>plan.has(d)?plan.get(d):null),R=ds.map(d=>act.has(d)?act.get(d):null);
+/* เทียบสะสมเฉพาะวันที่มีข้อมูลรับจริง */
+let tp=0,tr=0;const cp=[],cr=[];ds.forEach((d,i)=>{if(act.has(d)){tp+=n(P[i]);tr+=n(R[i])}cp.push(act.has(d)?tp:null);cr.push(act.has(d)?tr:null)});
+const short=d=>d.slice(8)+'/'+d.slice(5,7);
+$('#mn').innerHTML=`<div class="rcv"><h2>📈 แผนรับใบอ้อยเทียบรับจริง</h2><div>จากแปลงชาวไร่ (ตัน)</div>
+<div class="f"><label>ตั้งแต่ <input type="date" id="rcvA" value="${a}"></label><label>ถึง <input type="date" id="rcvB" value="${b}"></label><button class="b" id="rcvPng">📥 บันทึก PNG (A4)</button></div>
+<div class="k"><div><small>🎯 แผนสะสม</small><b>${f(tp)}</b></div><div><small>🚚 รับจริงสะสม</small><b>${f(tr)}</b></div><div><small>ผลต่าง</small><b class="${cl(tr-tp)}">${sg(tr-tp)}</b></div><div><small>ทำได้เทียบแผน</small><b class="${cl(tr-tp)}">${tp?f(tr/tp*100)+'%':'–'}</b></div></div>
+<h3>รายวัน</h3><div class="g"><div style="min-width:${Math.max(320,ds.length*46)}px"><canvas id="rcvDay"></canvas></div></div>
+<h3>สะสม</h3><div class="g"><div style="height:280px"><canvas id="rcvCum"></canvas></div></div>
+<div class="g"><table><tr><th>วันที่</th><th>แผน</th><th>รับจริง</th><th>ผลต่าง</th><th>%</th></tr>${ds.map((d,i)=>{const r=R[i],p=P[i],df=r===null||p===null?null:r-p;return`<tr><td>${fd(d)}</td><td>${p===null?'–':f(p)}</td><td>${r===null?'–':f(r)}</td><td class="${df===null?'':cl(df)}">${df===null?'–':sg(df)}</td><td>${r!==null&&p?f(r/p*100)+'%':'–'}</td></tr>`}).join('')}</table></div></div>`;
+window.RCV={ds,P,R,cp,cr,tp,tr};$('#rcvPng').onclick=rcvPng;
+$('#rcvA').onchange=e=>{A=e.target.value;view()};$('#rcvB').onchange=e=>{B=e.target.value;view()};
+const make=(id,bar,line,plugins)=>ch.push(new Chart($('#'+id),{data:{labels:ds.map(short),datasets:[
+{type:'bar',label:'รับจริง',data:bar,backgroundColor:c=>{const h=c.chart.chartArea;if(!h)return'#2f86d0';const g=c.chart.ctx.createLinearGradient(0,h.top,0,h.bottom);g.addColorStop(0,'#2f86d0');g.addColorStop(1,'#9fd0f5');return g},borderRadius:7,maxBarThickness:38,order:2},
+{type:'line',label:'แผน (เป้าหมาย)',data:line,borderColor:'#f08a24',backgroundColor:'#f08a24',borderWidth:3,pointRadius:4,pointBackgroundColor:'#fff',pointBorderWidth:2,tension:0,order:1}]},
+options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:'#12365f',usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+f(c.parsed.y)+' ตัน'}}},scales:{x:{grid:{display:false},ticks:{color:'#46678c'}},y:{beginAtZero:true,grace:'8%',grid:{color:'#e6eef8'},ticks:{color:'#46678c'}}}},plugins}));
+make('rcvDay',R,P,[labels]);make('rcvCum',cr,cp,[])}
+function canvasA4(){
+const {ds,P,R,cp,cr,tp,tr}=window.RCV;if(!ds.length)throw new Error('ไม่มีข้อมูลในช่วงวันที่เลือก');
+const C=document.createElement('canvas');C.width=2480;C.height=3508;const x=C.getContext('2d');x.scale(2480/794,3508/1123);
+const F="Prompt,'Noto Sans Thai',sans-serif",int=v=>Math.round(v).toLocaleString('en-US');
+const box=(X,Y,w,h,r,fill,line)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(line){x.strokeStyle=line;x.lineWidth=1.2;x.stroke()}};
+const t=(s,X,Y,z,col,al,bold,max)=>{x.font=(bold?'700 ':'400 ')+z+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y,max)};
+const panel=(Y,h,title)=>{box(24,Y,746,h,10,'#fff','#c5d8ee');box(24,Y,746,24,9,'#102f62');t(title,36,Y+17,12,'#fff','left',1)};
+x.fillStyle='#fff';x.fillRect(0,0,794,1123);
+const g=x.createLinearGradient(24,0,770,0);g.addColorStop(0,'#0d2a57');g.addColorStop(1,'#1c64b4');box(24,18,746,82,14,g);
+t('รายงานแผนรับใบอ้อยเทียบรับจริง',397,52,25,'#fff','center',1);
+t('KTIS 3 · บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3',397,73,11.5,'#dcecff','center');
+t('จากแปลงชาวไร่ · วันที่ '+fd(ds[0])+' – '+fd(ds[ds.length-1]),397,91,11.5,'#ffd978','center',1);
+const diff=tr-tp,ok=diff>=0,dc=ok?'#23864e':'#c62f3b';
+[['แผนรับสะสม',f(tp),'ตัน','#e0761a'],['รับจริงสะสม',f(tr),'ตัน','#1d72c2'],[ok?'สูงกว่าแผน':'ต่ำกว่าแผน',sg(diff),'ตัน',dc],['ทำได้เทียบแผน',tp?f(tr/tp*100)+'%':'–','ของแผนสะสม',dc]].forEach(([a,b,u,col],i)=>{const X=24+i*188;box(X,112,182,82,12,'#fff',col);box(X,112,182,7,3,col);t(a,X+91,137,11.5,'#3b5170','center',1);t(b,X+91,166,22,col,'center',1,170);t(u,X+91,184,10,'#5b6f8c','center')});
+const chart=(Y,h,title,bars,line)=>{panel(Y,h,title);const X=44,w=706,base=Y+h-24,H=h-78,step=w/ds.length,bw=Math.min(30,step*.62);
+box(572,Y+32,10,10,2,'#3f93d6');t('รับจริง',587,Y+41,10,'#526985');x.fillStyle='#e8731c';x.fillRect(645,Y+36,18,3);t('แผน (เป้าหมาย)',668,Y+41,10,'#526985');
+const max=Math.max(1,...bars.map(n),...line.map(n))*1.12;
+x.lineWidth=1;x.strokeStyle='#e4edf8';for(let i=0;i<5;i++){const y=base-H*i/4;x.beginPath();x.moveTo(X,y);x.lineTo(X+w,y);x.stroke()}
+const every=Math.ceil(ds.length/16);
+ds.forEach((d,i)=>{const cx=X+step*i+step/2,v=bars[i];if(v!==null){const bh=n(v)/max*H,gr=x.createLinearGradient(0,base-bh,0,base);gr.addColorStop(0,'#2b7fc9');gr.addColorStop(1,'#a9d4f5');box(cx-bw/2,base-bh,bw,bh,[4,4,0,0],gr)}if(i%every===0)t(d.slice(8)+'/'+d.slice(5,7),cx,base+15,9.5,'#526985','center')});
+x.strokeStyle=x.fillStyle='#e8731c';x.lineWidth=2.5;x.beginPath();let on=false;line.forEach((v,i)=>{if(v===null){on=false;return}const cx=X+step*i+step/2,cy=base-v/max*H;on?x.lineTo(cx,cy):x.moveTo(cx,cy);on=true});x.stroke();
+line.forEach((v,i)=>{if(v===null)return;x.beginPath();x.arc(X+step*i+step/2,base-v/max*H,3,0,7);x.fill()});
+if(ds.length<=16)bars.forEach((v,i)=>{if(!(v>0))return;const s=int(v),cx=X+step*i+step/2,y=base-v/max*H-6;x.font='700 9px '+F;const tw=x.measureText(s).width+6;box(cx-tw/2,y-9,tw,12,3,'rgba(255,255,255,.93)');t(s,cx,y,9,'#102f55','center',1)})};
+chart(206,252,'รับใบอ้อยรายวัน (ตัน)',R,P);
+chart(468,208,'ยอดสะสม (ตัน)',cr,cp);
+/* ตาราง: แสดง 16 วันล่าสุด ยอดรวมคิดทั้งช่วง */
+const idx=ds.map((_,i)=>i).slice(-16),rh=Math.min(20,320/(idx.length+1));
+panel(686,362,'รายละเอียดรายวัน (ตัน)'+(ds.length>16?' · แสดง 16 วันล่าสุด':''));
+const cx=[92,234,374,514,628,718];box(30,714,734,22,4,'#1c58a0');['วันที่','แผนรับ','รับจริง','ผลต่าง','% แผน','ผลการรับ'].forEach((h,i)=>t(h,cx[i],729,10.5,'#fff','center',1));
+idx.forEach((i,k)=>{const Y=738+k*rh,p=P[i],r=R[i],df=p===null||r===null?null:r-p,col=df===null?'#8798ad':df<0?'#c62f3b':'#0f8a4b';if(k%2)box(30,Y,734,rh,0,'#eef5fd');
+[fd(ds[i]),p===null?'–':f(p),r===null?'–':f(r),df===null?'–':sg(df),p&&r!==null?f(r/p*100)+'%':'–',df===null?'รอข้อมูล':df<0?'ต่ำกว่าแผน':'ถึงแผน'].forEach((v,j)=>t(v,cx[j],Y+rh*.72,10,j>2?col:'#17365e','center',j===5))});
+const Yt=738+idx.length*rh;box(30,Yt,734,22,4,'#ffefc4');['รวมทั้งช่วง',f(tp),f(tr),sg(diff),tp?f(tr/tp*100)+'%':'–',ok?'ถึงแผน':'ต่ำกว่าแผน'].forEach((v,j)=>t(v,cx[j],Yt+15,10.5,'#6b4300','center',1));
+t('ยอดสะสมและยอดรวมนับเฉพาะวันที่มีข้อมูลรับจริง',30,1041,9,'#6c7f97');
+['ผู้จัดทำ','ผู้ตรวจสอบ','ผู้อนุมัติ'].forEach((s,i)=>{const X=150+i*247;x.strokeStyle='#64798f';x.lineWidth=1;x.beginPath();x.moveTo(X-85,1064);x.lineTo(X+85,1064);x.stroke();t(s,X,1078,10.5,'#324d70','center')});
+box(24,1088,746,24,8,'#102f62');t('ที่มา: ไฟล์แผนจัดเก็บ และงานใบอ้อยประจำวัน',36,1104,9.5,'#fff');t('พิมพ์เมื่อ '+new Date().toLocaleString('th-TH'),758,1104,9.5,'#fff','right');
+return C}
+window.rcvA4Canvas=canvasA4;
+async function rcvPng(){try{toast('กำลังสร้างรูป A4...');await document.fonts.ready;const ds=window.RCV.ds;canvasA4().toBlob(b=>{if(!b)return toast('สร้างรูปไม่สำเร็จ',1);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='PR_แผนรับเทียบจริง_'+ds[ds.length-1]+'_A4.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('บันทึกรูปแล้ว ✓')},'image/png')}catch(e){console.error(e);toast('สร้างรูปไม่สำเร็จ: '+e.message,1)}}
+const prev=render;render=function(){if(V==='rcv'){document.querySelectorAll('#nv button').forEach(x=>x.classList.toggle('on',x.dataset.v==='rcv'));return view()}ch.forEach(c=>c.destroy());ch=[];prev()};
+$('#nv').insertAdjacentHTML('beforeend','<button data-v="rcv">📈 แผนรับ vs จริง</button>');$('#nv [data-v=rcv]').onclick=()=>{V='rcv';render()};})();
 </script>
 <script>
-/* ===== v12 : PNG ขนาด A4 (2480×3508) · ยอดเชรดสะสมใช้ผลรวมรายวันที่นำเข้า (ไม่ใช้ค่าสะสมตั้งต้นในตารางบันทึก) ===== */
-prShredRows=function(a,d,row){const dq=shRows(d,d),rq=shRows(a,d),last=shLatest(d),dayRows=D.day.filter(x=>x.d===d),rngRows=D.day.filter(x=>x.d>=a&&x.d<=d),upto=D.day.filter(x=>x.d<=d),ranged=a<d,
-hasD=dayRows.length>0||dq.length>0,hasR=rngRows.length>0||rq.length>0,
-nD=dayRows.length?sm(dayRows.map(nS)):sm(dq,'new_daily'),oD=dayRows.length?sm(dayRows.map(oS)):sm(dq,'old_daily'),
-nR=rngRows.length?sm(rngRows.map(nS)):sm(rq,'new_daily'),oR=rngRows.length?sm(rngRows.map(oS)):sm(rq,'old_daily'),
-cn=upto.length?sm(upto.map(nS)):(last?shNum(last.new_cumulative):0),co=upto.length?sm(upto.map(oS)):(last?shNum(last.old_cumulative):0);
-return row('ยอดเชรดใบอ้อยใหม่ ประจำวัน',nD,hasD)+row('ยอดเชรดใบอ้อยใหม่ สะสม',cn)+row('ยอดเชรดใบอ้อยเก่า ประจำวัน',oD,hasD)+row('ยอดเชรดใบอ้อยเก่า สะสม',co)
-+(ranged?row('ยอดเชรดใบอ้อยใหม่ ในช่วงที่เลือก',nR,hasR)+row('ยอดเชรดใบอ้อยเก่า ในช่วงที่เลือก',oR,hasR):'')};
-const prDraw5=prDraw;prDraw=function(){prDraw5();const d=window.PR_DAY,c=$('#prc');if(!c||!d)return;let w=$('#prwarn');if(!w){c.insertAdjacentHTML('beforeend','<p id="prwarn" style="margin:8px 0 0;color:#c62828;font-size:13px"></p>');w=$('#prwarn')}
-const L=shLatest(d),up=D.day.filter(x=>x.d<=d),n=sm(up.map(nS)),o=sm(up.map(oS));
-w.innerHTML=L&&up.length&&(Math.abs(shNum(L.new_cumulative)-n)>.01||Math.abs(shNum(L.old_cumulative)-o)>.01)?`⚠️ ยอดเชรดสะสมในตารางบันทึกยอดเชรด (${fd(L.d)}) ใหม่ ${fm(L.new_cumulative,2)} / เก่า ${fm(L.old_cumulative,2)} ไม่ตรงกับผลรวมรายวันที่นำเข้า ใหม่ ${fm(n,2)} / เก่า ${fm(o,2)} · ใบ PR ใช้ผลรวมรายวัน (ตรวจค่าสะสมตั้งต้นในแผ่น "ยอดเชรด" ของ Excel)`:''};
-prPng=async function(){if(typeof html2canvas==='undefined')return toast('ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อบันทึก PNG',1);const src=$('#pr');if(!src)return;toast('กำลังสร้างรูป A4...');const W=794,H=1123,host=document.createElement('div');
-try{host.style.cssText=`position:absolute;left:-10000px;top:0;width:${W}px;height:${H}px;overflow:hidden;background:#fff`;const cl=src.cloneNode(true);cl.style.cssText+=`;width:${W}px!important;height:${H}px!important;min-height:${H}px!important;max-width:none!important;margin:0!important;box-shadow:none!important`;
-const oc=src.querySelectorAll('canvas');cl.querySelectorAll('canvas').forEach((c,i)=>{const im=new Image();im.src=oc[i].toDataURL('image/png');im.style.cssText='width:100%;height:100%;display:block';c.replaceWith(im)});
-host.appendChild(cl);document.body.appendChild(host);if(document.fonts)await document.fonts.ready;await Promise.all([...cl.querySelectorAll('img')].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
-const c=await html2canvas(cl,{scale:3,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1200,width:W,height:H,scrollX:0,scrollY:0}),o=document.createElement('canvas');o.width=2480;o.height=3508;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2480,3508);x.drawImage(c,0,0,2480,3508);
-o.toBlob(b=>{if(!b)return toast('สร้างรูปไม่สำเร็จ',1);const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=`KTIS3_PR_A4_${window.PR_DAY}.png`;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('บันทึกใบ PR ขนาด A4 (2480×3508) แล้ว ✓')},'image/png')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message,1)}finally{host.remove()}};
+/* บันทึก PNG ขนาด A4 (2480×3508 / 300dpi) วาดลง canvas โดยตรง ตัวเลขดึงจากใบ PR ที่แสดงอยู่ */
+function prA4Canvas(){
+const d=window.PR_DAY,S=[...document.querySelectorAll('#pr .pr-row b')].map(e=>e.textContent.trim());
+if(!d||S.length<15)throw new Error('เปิดใบ PR ให้แสดงข้อมูลก่อน');
+const C=document.createElement('canvas');C.width=2480;C.height=3508;const x=C.getContext('2d');x.scale(2480/794,3508/1123);
+const F="Prompt,'Noto Sans Thai',sans-serif",n=v=>+v||0,f=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const box=(X,Y,w,h,r,fill,line)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(line){x.strokeStyle=line;x.lineWidth=1.2;x.stroke()}};
+const t=(s,X,Y,size,col,al,bold,max)=>{x.font=(bold?'700 ':'400 ')+size+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y,max)};
+const grad=(Y,h,a,b)=>{const g=x.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+x.fillStyle='#fff';x.fillRect(0,0,794,1123);
+/* หัวรายงาน */
+const hg=x.createLinearGradient(24,0,770,0);hg.addColorStop(0,'#0d2a57');hg.addColorStop(1,'#1c64b4');box(24,18,746,82,14,hg);
+t('รายงานใบอ้อย ประจำวันที่ '+fd(d),397,52,25,'#fff','center',1);
+t('KTIS 3 · บริษัท เกษตรไทย อินเตอร์เนชั่นแนล ซูการ์ คอร์ปอเรชั่น จำกัด (มหาชน) สาขา 3',397,73,11.5,'#dcecff','center');
+t('สรุปการรับเข้า การเชรด และสต๊อกใบอ้อย',397,91,11,'#ffd978','center',1);
+/* การ์ดหลัก */
+const total=document.querySelectorAll('#pr .pr-sumitem b'),V=i=>total[i]?total[i].textContent.trim():'–';
+[['ใบอ้อยประจำวัน',V(0),'สะสม '+V(1),'#1d72c2'],['เชรดประจำวัน',V(2),'สะสม '+V(3),'#d97f14'],['สต๊อกคลองจันทร์คงเหลือ',V(4),'ใบใหม่ + ใบเก่า','#23864e']].forEach(([a,b,c,col],i)=>{const X=24+i*251;box(X,110,244,78,12,'#fff',col);box(X,110,244,6,3,col);t(a,X+122,133,11.5,'#3b5170','center',1);t(b,X+122,160,23,col,'center',1,232);t(c,X+122,178,10.5,'#5b6f8c','center',0,232)});
+/* 4 การ์ดรายละเอียด */
+[['ใบอ้อยรับเข้า','#1d72c2',[['ประจำวัน',S[0]],['สะสม',S[1]],['รถประจำวัน',S[2]]]],['การเชรด','#d97f14',[['ใหม่ วันนี้',S[3]],['ใหม่ สะสม',S[4]],['เก่า วันนี้',S[5]],['เก่า สะสม',S[6]]]],['ลานสต๊อก เฟส 1','#23864e',[['รับเข้า',S[9]],['คงเหลือ',S[10]],['ความจุ',S[11]]]],['ลานสต๊อก เฟส 2','#7652b5',[['เบิกออก',S[12]],['คงเหลือ',S[13]],['ความจุ',S[14]]]]].forEach(([h,col,rows],i)=>{const X=24+i*188;box(X,198,182,106,10,'#fff',col);box(X,198,182,24,10,col);t(h,X+91,215,11.5,'#fff','center',1);rows.forEach((r,k)=>{const Y=239+k*18.5;t(r[0],X+8,Y,9.5,'#526985');t(r[1],X+174,Y,10.5,'#102f55','right',1,108)})});
+/* ข้อมูลรายวัน */
+const all=[...new Set([...D.day,...SHROWS].map(r=>r.d))].filter(v=>v<=d).sort(),days=all.slice(-7);
+const Y_=v=>D.day.find(r=>r.d===v),plan=v=>{const p=D.plan.find(r=>r.d===v);return p?n(p.farm_plan):null};
+const shred=v=>{const m=SHROWS.find(r=>r.d===v),y=Y_(v);return m?[shNum(m.new_daily),shNum(m.old_daily)]:y?[nS(y),oS(y)]:[0,0]};
+const rows=days.map(v=>{const y=Y_(v),L=prCalc(v).L;return{d:v,in:y?n(y.farm_tons):0,pl:plan(v),s:shred(v),st:ps(L,1).s+ps(L,2).s}});
+const panel=(Y,h,title)=>{box(24,Y,746,h,10,'rgba(255,255,255,.95)','#c5d8ee');box(24,Y,746,23,9,'#102f62');t(title,36,Y+16,11.5,'#fff','left',1)};
+const chart=(X,Y,w,h,title,bars,line,col,lname)=>{t(title,X,Y,10.5,'#102f55','left',1);box(X+w-128,Y-8,9,9,2,col);t('จริง',X+w-115,Y,9,'#526985');x.fillStyle='#e8731c';x.fillRect(X+w-84,Y-4,14,3);t(lname,X+w-65,Y,9,'#526985');
+const max=Math.max(1,...bars,...line.map(n))*1.18,base=Y+h,H=h-14,step=w/rows.length;
+x.strokeStyle='#e3ecf7';x.lineWidth=1;for(let i=0;i<4;i++){x.beginPath();x.moveTo(X,base-H*i/3);x.lineTo(X+w,base-H*i/3);x.stroke()}
+rows.forEach((r,i)=>{const cx=X+step*i+step/2,bh=bars[i]/max*H;box(cx-13,base-bh,26,bh,[4,4,0,0],col);t(r.d.slice(8)+'/'+r.d.slice(5,7),cx,base+13,9,'#526985','center')});
+x.strokeStyle=x.fillStyle='#e8731c';x.lineWidth=2.5;x.beginPath();let on=false;line.forEach((v,i)=>{if(v===null){on=false;return}const cx=X+step*i+step/2,cy=base-v/max*H;on?x.lineTo(cx,cy):x.moveTo(cx,cy);on=true});x.stroke();line.forEach((v,i)=>{if(v===null)return;x.beginPath();x.arc(X+step*i+step/2,base-v/max*H,3,0,7);x.fill()});rows.forEach((r,i)=>{const s=Math.round(bars[i]).toLocaleString('en-US'),cx=X+step*i+step/2,Y=base-bars[i]/max*H-7;x.font='700 9px '+F;const w=x.measureText(s).width+6;box(cx-w/2,Y-8,w,11,3,'rgba(255,255,255,.92)');t(s,cx,Y+1,9,'#102f55','center',1)})};
+panel(314,220,'กราฟ 7 วันล่าสุด (ตัน)');
+chart(40,357,346,150,'รับใบอ้อยเทียบแผน',rows.map(r=>r.in),rows.map(r=>r.pl),'#4b9ad8','แผนรับ');
+chart(408,357,346,150,'เชรดเทียบเป้าหมาย',rows.map(r=>r.s[0]+r.s[1]),rows.map(r=>{const p=D.plan.find(q=>q.d===r.d);return p?n(p.shed_plan):null}),'#54a96a','เป้าเชรด');
+/* ตาราง */
+panel(544,230,'สรุปรายวัน (7 วันล่าสุด · ตัน)');
+const cx=[72,162,250,332,426,518,610,710],head=['วันที่','รับจริง','แผนรับ','% แผน','เชรดใหม่','เชรดเก่า','เชรดรวม','สต๊อกคงเหลือ'];
+box(30,572,734,22,4,'#1c58a0');head.forEach((h,i)=>t(h,cx[i],587,10,'#fff','center',1));
+rows.forEach((r,k)=>{const Y=594+k*22;if(k%2)box(30,Y,734,22,0,'#eef5fd');[fd(r.d),f(r.in),r.pl===null?'–':f(r.pl),r.pl?f(r.in/r.pl*100)+'%':'–',f(r.s[0]),f(r.s[1]),f(r.s[0]+r.s[1]),f(r.st)].forEach((v,i)=>t(v,cx[i],Y+15,10,'#17365e','center'))});
+const sum=g=>rows.reduce((a,r)=>a+n(g(r)),0),Yt=594+rows.length*22,pt=sum(r=>r.pl);box(30,Yt,734,23,4,'#ffefc4');
+['รวม '+rows.length+' วัน',f(sum(r=>r.in)),f(pt),pt?f(sum(r=>r.in)/pt*100)+'%':'–',f(sum(r=>r.s[0])),f(sum(r=>r.s[1])),f(sum(r=>r.s[0]+r.s[1])),'–'].forEach((v,i)=>t(v,cx[i],Yt+16,10,'#6b4300','center',1));
+/* ตารางใบเก่า + ใบใหม่ */
+panel(784,190,'รายงานเชรดประจำวันที่ '+fd(d)+' (ตัน)');
+const num=v=>parseFloat(String(v).replace(/,/g,''))||0,ty=Y_(d),canal=ty?n(ty.canal_tons):0;
+const R=[['ยอดเชรดใบอ้อยเก่า',canal,num(S[5]),num(S[6]),num(S[13])],['ยอดเชรดใบอ้อยใหม่',num(S[0]),num(S[3]),num(S[4]),num(S[10])]];
+R.push(['รวม',...[1,2,3,4].map(k=>R[0][k]+R[1][k])]);
+const tx=[134,300,420,545,682];box(30,812,734,28,4,'#1c58a0');['รายการ','รับเข้า','เข้าเชรด','สะสม','คงเหลือคลองจันทร์'].forEach((h,i)=>t(h,tx[i],831,11.5,'#fff','center',1));
+R.forEach((r,k)=>{const Y=842+k*31;box(30,Y,734,30,4,k===2?'#ffefc4':k?'#eef5fd':'#fff','#d5e3f3');r.forEach((v,i)=>t(i?f(v):v,tx[i],Y+20,12,'#102f55','center',k===2||!i))});
+const td=rows.find(r=>r.d===d),diff=td&&td.pl!==null?td.in-td.pl:null;
+t('รถขนประจำวัน '+S[2]+(diff===null?'':'  ·  รับจากชาวไร่'+(diff>=0?'สูง':'ต่ำ')+'กว่าแผน '+f(Math.abs(diff))+' ตัน'),397,957,11,'#324d70','center');
+/* ลายเซ็น */
+['ผู้จัดทำ','ผู้ตรวจสอบ','ผู้อนุมัติ'].forEach((s,i)=>{const X=150+i*247;x.strokeStyle='#64798f';x.lineWidth=1;x.beginPath();x.moveTo(X-85,1037);x.lineTo(X+85,1037);x.stroke();t(s,X,1055,11,'#324d70','center')});
+box(24,1082,746,26,8,'#102f62');t('ที่มา: ระบบบริหารใบอ้อย KTIS 3',36,1099,9.5,'#fff');t('พิมพ์เมื่อ '+new Date().toLocaleString('th-TH'),758,1099,9.5,'#fff','right');
+return C}
+prPng=async function(){try{toast('กำลังสร้างรูป A4...');await document.fonts.ready;const c=prA4Canvas();c.toBlob(b=>{if(!b)return toast('สร้างรูปไม่สำเร็จ',1);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='PR_ใบอ้อย_'+window.PR_DAY+'_A4.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('บันทึกรูปแล้ว ✓')},'image/png')}catch(e){console.error(e);toast('สร้างรูปไม่สำเร็จ: '+e.message,1)}};
+</script>
+<script>
+(()=>{const prev=push;push=async function(){const st=ST;await prev.apply(this,arguments);
+if(!st||st.kind!=='day'||!st.day.length)return;
+try{if(!await shLoad())throw new Error('อ่านยอดเชรดที่กรอกมือไม่ได้');
+const file=new Map(st.day.map(x=>[x.d,x]));let n=0,o=0;
+for(const r of [...SHROWS].sort((a,b)=>a.d.localeCompare(b.d))){const y=file.get(r.d),nd=y?+y.new_shed||0:shNum(r.new_daily),od=y?+y.old_shed||0:shNum(r.old_daily);
+ const before=D.day.filter(x=>x.d<r.d&&!SHROWS.some(q=>q.d===x.d));n=shNum(n)+nd;o=shNum(o)+od;
+ const rec={new_daily:nd,old_daily:od,new_cumulative:n+sm(before.map(nS)),old_cumulative:o+sm(before.map(oS))};
+ if(!y&&r.note===SHEET_NOTE){n=shNum(r.new_cumulative)-sm(before.map(nS));o=shNum(r.old_cumulative)-sm(before.map(oS));continue}
+ const {error}=await sb.from('leaf_shred_daily').update(rec).eq('d',r.d);if(error)throw error}
+await shLoad()}catch(e){console.warn(e);toast('นำเข้าแล้ว แต่ทับยอดเชรดที่กรอกมือไม่สำเร็จ: '+e.message,1)}}})();
+</script>
+<script>
+/* อ่านยอดจากแผ่น "ยอดเชรด" ตอนนำเข้าไฟล์งานประจำวัน แล้วเก็บลง leaf_shred_daily ของวันล่าสุดในไฟล์ */
+var SHEET_NOTE='จากแผ่นยอดเชรด';
+/* เก็บสำเนาในเครื่องด้วย เผื่อบันทึกลงฐานข้อมูลไม่ได้ */
+var SHEET_ERR='',SHEET_LOCAL={};try{SHEET_LOCAL=JSON.parse(localStorage.getItem('leafSheet')||'{}')}catch(e){}
+function sheetKeep(row,synced){SHEET_LOCAL[row.d]={...row,synced};try{localStorage.setItem('leafSheet',JSON.stringify(SHEET_LOCAL))}catch(e){}}
+function sheetRow(d){const l=SHEET_LOCAL[d];if(l&&!l.synced)return l;return SHROWS.find(r=>r.d===d&&r.note===SHEET_NOTE)||l||null}
+function readShredSheet(rows){const num=v=>parseFloat(String(v??'').replace(/,/g,''));
+const get=name=>{for(const r of rows){const i=r.findIndex(c=>String(c).trim()===name);if(i>=0){const v=[1,2,3,4].map(k=>num(r[i+k]));return v.every(Number.isFinite)?v:null}}return null};
+const o=get('ยอดเชรดใบอ้อยเก่า'),n=get('ยอดเชรดใบอ้อยใหม่');return o&&n?{o,n}:null}
+(()=>{const parse0=parse;parse=function(wb){const msg=parse0.apply(this,arguments);
+if(!ST||ST.kind!=='day')return msg;
+const name=wb.SheetNames.find(v=>v.trim()==='ยอดเชรด'),v=name&&readShredSheet(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:true}));
+if(!v)return msg+' · ไม่พบยอดในแผ่น "ยอดเชรด"';
+const near=(a,b)=>Math.abs((+a||0)-b)<.01,days=[...ST.day].sort((a,b)=>a.d.localeCompare(b.d)),hit=[...days].reverse().find(x=>near(x.farm_tons,v.n[0])&&near(x.new_shed,v.n[1])&&near(x.old_shed,v.o[1]));
+if(!hit)return msg+' · แผ่น "ยอดเชรด" ไม่ตรงกับวันใดในแผ่นรายวัน จึงไม่ได้ใช้';
+ST.sheet={d:hit.d,new_daily:v.n[1],old_daily:v.o[1],new_cumulative:v.n[2],old_cumulative:v.o[2],new_remaining:v.n[3],old_remaining:v.o[3]};
+return msg+' · แผ่นยอดเชรด '+fd(hit.d)+': สะสม '+fm(v.n[2]+v.o[2],2)+' ตัน'};
+const push0=push;push=async function(){const st=ST;if(st&&st.sheet){SHEET_ERR='';sheetKeep(st.sheet,false)}await push0.apply(this,arguments);
+if(!st||!st.sheet)return;
+try{if(!await shLoad())throw new Error('อ่านตารางยอดเชรดไม่ได้');
+const old=SHROWS.find(x=>x.d===st.sheet.d);
+const {error}=await sb.from('leaf_shred_daily').upsert({...st.sheet,truck_count:old?old.truck_count:null,note:SHEET_NOTE},{onConflict:'d'});if(error)throw error;sheetKeep(st.sheet,true);await shLoad();if(V==='pr')render()}
+catch(e){console.warn(e);SHEET_ERR=e.message;toast('บันทึกยอดจากแผ่นยอดเชรดไม่สำเร็จ: '+e.message,1)}}/* บอกที่มาของยอดสะสมบนหน้าใบ PR (ไม่ติดไปในรูป) */
+const draw0=prDraw;prDraw=function(){draw0.apply(this,arguments);const btn=$('#prpng');if(!btn)return;let el=$('#sheetInfo');if(!el){el=document.createElement('div');el.id='sheetInfo';el.style.cssText='margin-top:8px;font-weight:600';btn.parentElement.after(el)}
+const r=sheetRow(window.PR_DAY);el.style.color=r&&r.synced!==false?'#0f8a4b':'#c62f3b';
+el.textContent='[รุ่น 9] '+(r?'เชรดสะสมจากแผ่น "ยอดเชรด": '+fm(shNum(r.new_cumulative)+shNum(r.old_cumulative),2)+' ตัน'+(r.synced===false?' (เก็บในเครื่องนี้เท่านั้น'+(SHEET_ERR?' · ฐานข้อมูลแจ้ง: '+SHEET_ERR:'')+')':''):'ยังไม่มียอดจากแผ่น "ยอดเชรด" ของวันนี้ ยอดสะสมจึงคำนวณจากรายวัน · นำเข้าไฟล์งานประจำวันอีกครั้ง')};
+})();
 </script>
 </body></html>
