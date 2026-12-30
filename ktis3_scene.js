@@ -51,6 +51,9 @@ main>header.open>#rf:not(#pls):not(#user){top:calc(162px + env(safe-area-inset-t
 main>header.open #lo{top:calc(212px + env(safe-area-inset-top))}#rf button{width:100%;border:0;background:none}
 #tabs{overflow-x:auto;touch-action:pan-x}#tabs a{flex:1 0 62px}
 }
+#cr .mm{overflow-x:auto;touch-action:pan-x pan-y}#cr .mm>svg{display:block;width:100%;min-width:760px}#cr .nm{font-size:12px;text-anchor:middle;fill:#475067}
+#cr .fl2{stroke-dasharray:8 10;animation:cr-fl .8s linear infinite}#cr .rt{transform-box:fill-box;transform-origin:center;animation:cr-rt 3s linear infinite}#cr .lv{transform-box:fill-box;transform-origin:bottom;animation:cr-lv 3s ease-in-out infinite alternate}#cr .bk{animation:cr-op 1s infinite alternate}
+@keyframes cr-rt{to{transform:rotate(360deg)}}@keyframes cr-lv{from{transform:scaleY(.45)}}@keyframes cr-op{to{opacity:.3}}
 @media print{#cr{display:none}}</style>`);
 
 head.insertAdjacentHTML('beforeend','<button id="pls" aria-label="เมนูเพิ่มเติม">＋</button>');
@@ -63,12 +66,38 @@ const delta=d=>d.pct==null?'':`<em class="${d.pct<0?'dn':'up'}">${d.pct<0?'▼':
 function trend(){const d=data[pick],box=el.querySelector('#tr');if(!d||!box)return;
  box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)} · 14 วัน</small></h3>${line(d.y,'big',220)}<div class="ax"><span>${h(d.x[0])}</span><span>ต่ำสุด ${f(d.min)} · สูงสุด ${f(d.max)}</span><span>${h(d.x.at(-1))}</span></div>`;
  el.querySelectorAll('.k').forEach((k,i)=>k.classList.toggle('on',i===pick))}
+
+/* ผังคอนโทรลกระบวนการผลิต */
+function mimic(at){
+ const by=id=>data.find(d=>d.id===id),yd=iso(Date.now()-864e5),loss=by('loss'),sh=n=>loss?.sheets?.find(x=>x.name===n)?.rows||[];
+ const day=sh('รายวัน').find(r=>r[0]===yd),C={ok:'#16a34a',late:'#e8a20c',none:'#9aa3b2'};
+ const tag=(x,y,title,val,st,id)=>`<a ${id?`href="#${id}"`:''}><g transform="translate(${x} ${y})"><rect width="142" height="40" rx="8" fill="#fff" stroke="${C[st]}" stroke-width="1.5"/><circle cx="12" cy="13" r="4" fill="${C[st]}" class="${st==='ok'?'bk':''}"/><text x="22" y="17" font-size="11" fill="#667085">${h(title)}</text><text x="12" y="34" font-size="14" font-weight="700" fill="#172033">${h(val)}</text></g></a>`;
+ const sys=(x,y,id,title)=>{const d=by(id);return tag(x,y,title,d?f(d.v):'ยังไม่เข้าสู่ระบบ',d?.st||'none',d?id:'')};
+ const line=(x,y,i,title)=>tag(x,y,title,day?(day[i]?`หยุด ${f(day[i])} ชม.`:'ไม่มีบันทึกหยุด'):'ไม่มีข้อมูล',day?(day[i]?'late':'ok'):'none',loss?'loss':'');
+ const tank=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${w/4}" fill="url(#mt)" stroke="#7b8798"/><rect class="lv" x="${x+w/2-4}" y="${y+14}" width="8" height="${ht-28}" rx="3" fill="#f2b63d"/><text x="${x+w/2}" y="${y+ht+14}" class="nm">${t}</text>`;
+ const gear=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#46536b"/><circle class="rt" cx="${x}" cy="${y}" r="${r-5}" fill="none" stroke="#cbd2df" stroke-width="7" stroke-dasharray="6 5"/>`;
+ const pipe=(d,c)=>`<path d="${d}" fill="none" stroke="#c5ccd8" stroke-width="9" stroke-linejoin="round"/><path class="fl2" d="${d}" fill="none" stroke="${c}" stroke-width="4"/>`;
+ const ev=sh('ละเอียด').slice(-5).reverse();
+ return`<div class="p"><h3>ห้องควบคุมกระบวนการผลิต<small>สถานะตามบันทึกของ ${yd} · อัปเดต ${at}</small></h3><div class="mm"><svg viewBox="0 0 1000 400">
+ <defs><linearGradient id="mt"><stop stop-color="#aab4c3"/><stop offset=".45" stop-color="#f6f8fb"/><stop offset="1" stop-color="#8f9aac"/></linearGradient></defs>
+ ${pipe('M90 140H470','#3e8e41')}${pipe('M470 140H840H900','#f15a1c')}${pipe('M320 165V230H260V300H400','#a8793a')}${pipe('M110 320H400','#3e8e41')}${pipe('M430 300H560H660H800','#2f7de1')}${pipe('M465 165V220H930V290','#7c3aed')}
+ <path d="M30 118h42v36H30z" fill="#2866c4"/><path d="M72 128h18l8 14v12H72z" fill="#f15a1c"/>${gear(45,160,10)}${gear(82,160,10)}<text x="62" y="187" class="nm">เทอ้อย</text>
+ <text x="155" y="170" class="nm">สายพาน</text>${[250,305,360].map(x=>gear(x,128,20)+gear(x,160,14)).join('')}<text x="355" y="193" class="nm">ชุดลูกหีบ</text>
+ ${tank(440,100,50,75,'พักใส')}${[535,577,619].map(x=>tank(x,88,32,90,'')).join('')}<text x="594" y="194" class="nm">หม้อต้ม</text>${tank(695,85,56,88,'หม้อเคี่ยว')}
+ ${gear(815,140,30)}<text x="815" y="190" class="nm">หม้อปั่น</text><path d="M885 165l8-42h34l8 42z" fill="#fff" stroke="#7b8798"/><text x="910" y="182" class="nm">น้ำตาล</text>
+ <path d="M50 340q40-60 80 0z" fill="#8aab3c"/><text x="90" y="357" class="nm">ใบอ้อย</text>${tank(400,255,62,95,'หม้อน้ำ')}${gear(560,300,28)}<text x="560" y="345" class="nm">กังหันไอน้ำ</text>
+ <rect x="630" y="278" width="62" height="44" rx="10" fill="url(#mt)" stroke="#7b8798"/><text x="661" y="345" class="nm">เครื่องกำเนิดไฟฟ้า</text><path d="M785 345l15-80 15 80M780 280h40M789 320h22" fill="none" stroke="#46536b" stroke-width="3"/>
+ <path d="M900 295h60v32h-60z" fill="#7c3aed"/>${gear(913,332,9)}${gear(947,332,9)}<text x="930" y="360" class="nm">ผลพลอยได้</text>
+ ${sys(10,12,'cutter','รถตัดอ้อย (ตัน)')}${sys(165,12,'cane','รับอ้อย (ตัน)')}${line(320,12,1,'ไลน์น้ำตาล')}${line(235,335,2,'ไลน์ไฟฟ้า')}${sys(10,230,'leaf','ใบอ้อยเข้า (ตัน)')}${sys(10,360,'moist','ความชื้นใบอ้อย (%)')}${sys(720,355,'power','ขายไฟฟ้า (kWh)')}${sys(850,235,'byproduct','By Product (ตัน)')}
+ </svg></div>
+ <h3 style="margin-top:10px">บันทึกเหตุหยุดล่าสุด<small>จากเมนูมูลค่าเสียโอกาส</small></h3><div class="mm"><table><tbody>${ev.map(r=>`<tr><td>${h(r[0])}</td><td>${h(r[1])}</td><td>${h(r[2])}</td><td style="white-space:normal">${h(r[3])}</td><td>${f(r[5])} นาที</td></tr>`).join('')||'<tr><td>ไม่มีบันทึกในช่วง 14 วัน</td></tr>'}</tbody></table></div></div>`}
 function draw(at){
  if(!data.length){el.innerHTML='<div class="p">เข้าสู่ระบบด้านล่างเพื่อแสดงห้องควบคุม</div>';return}
  const c=['ok','late','none'].map(s=>data.filter(d=>d.st===s).length),n=data.length,a=c[0]/n*360,b=a+c[1]/n*360;
  const tick=data.map(d=>`<span>${h(d.name)} <b>${f(d.v)}</b> ${delta(d)}</span>`).join('');
  el.innerHTML=`<div class="p tk"><div>${tick}${tick}</div></div>
  <div class="kp">${data.map((d,i)=>`<button class="p k" data-i="${i}"><span>${icon(d.id)}${h(d.name)}</span><b>${f(d.v)}</b><span>${h(d.label)} ${delta(d)}</span>${line(d.y,'sp',30)}</button>`).join('')}</div>
+ ${mimic(at)}
  <div class="two"><div class="p"><h3>ผังการผลิต<small>อัปเดต ${at}</small></h3><div class="ph"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fl" d="${FLOW}"/></svg>${data.filter(d=>POS[d.id]).map(d=>`<a class="tg" href="#${d.id}" style="left:${POS[d.id][0]}%;top:${POS[d.id][1]}%"><i class="d ${d.st}"></i>${h(d.name)}<b>${f(d.v)}</b></a>`).join('')}</div></div>
  <div class="p" id="tr"></div></div>
  <div class="two"><div class="p"><h3>สถานะข้อมูลแต่ละระบบ</h3><table><thead><tr><th>ระบบ</th><th>สถานะ</th><th>ข้อมูลล่าสุด</th><th>ค่าล่าสุด</th></tr></thead><tbody>${data.map(d=>`<tr><td>${h(d.name)}</td><td><i class="d ${d.st}"></i>${d.err?'โหลดไม่สำเร็จ':{ok:'เป็นปัจจุบัน',late:'ล่าช้า',none:'ไม่มีข้อมูล'}[d.st]}</td><td>${h(d.date||'–')}</td><td>${f(d.v)}</td></tr>`).join('')}</tbody></table></div>
@@ -78,7 +107,7 @@ async function load(){
  if(busy||document.hidden||!home.offsetParent)return;busy=true;
  const to=iso(Date.now()-864e5),from=iso(Date.now()-14*864e5);
  data=await Promise.all(MODS.filter(m=>S[m.id]?.user&&m.report).map(async m=>{const o={id:m.id,name:m.name,label:'',x:[],y:[],st:'none'};
-  try{const{chart:c}=await m.report(S[m.id].sb,from,to);o.label=c.label;
+  try{const{chart:c,sheets}=await m.report(S[m.id].sb,from,to);o.label=c.label;o.sheets=sheets;
    const p=c.x.map((x,i)=>[x,c.y[i]===''||c.y[i]==null?null:+c.y[i]]).filter(p=>p[1]!=null);
    if(p.length){o.x=p.map(q=>q[0]);o.y=p.map(q=>q[1]);o.v=o.y.at(-1);o.date=o.x.at(-1);o.min=Math.min(...o.y);o.max=Math.max(...o.y);o.st=o.date>=to?'ok':'late';const prev=o.y.at(-2);if(prev)o.pct=(o.v-prev)/Math.abs(prev)*100}
   }catch(e){o.err=true}return o}));
