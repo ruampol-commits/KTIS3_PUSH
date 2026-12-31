@@ -129,4 +129,45 @@ pr=c=>{pr1(c);const from=$('#a').value,to=$('#b').value;
 $('#a4 .ph p').textContent=`${th(from)} – ${th(to)}`;
 const d=$('#a4 .gt .rm>span:last-child');
 if(d)d.textContent=`(${th(to)})`};
+
+  /* ส่วนเสริม: บล็อก "เพิ่มล่าสุด" ของแต่ละโรง + บีบใบ PR ให้พอดี A4 (วางหลัง dt-loss.js) */
+(()=>{
+const baht=n=>Math.round(n).toLocaleString('th-TH'),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+
+// ตอนบันทึกไฟล์ปะหน้า: เทียบกับข้อมูลเดิมของโรงนั้น แล้วจำส่วนที่เพิ่ม/ลดไว้ในช่อง days
+const rpc0=sb.rpc.bind(sb);
+sb.rpc=async(name,args)=>{if(name!='dt_loss_save')return rpc0(name,args);
+const r=await sb.from('dt_loss').select('*');if(r.error)return r;
+for(const power of[false,true]){const is=x=>(x.no>1000)==power,old=r.data.filter(is),rows=args.p.filter(is);if(!old.length||!rows.length)continue;
+const diff=rows.map(x=>{const o=old.find(y=>+y.no==+x.no);return{x,o,m:x.minutes-(o?o.minutes:0),b:x.baht-(o?Number(o.baht):0)}});
+const changed=diff.some(q=>q.m||Math.abs(q.b)>.5);
+for(const q of diff)q.x.days=!changed?(q.o?.days||[]):(q.m||Math.abs(q.b)>.5)?[{t:today(),m:q.m,b:q.b}]:[]}
+return rpc0(name,args)};
+
+const st=document.createElement('style');
+st.textContent=`#a4 .nw{clear:both;margin-top:3px;border-radius:7px;padding:2px 8px;font-size:10px;line-height:1.35;background:#fdecea;border:1px solid #e9a19a;color:#7a1a12}#a4 .nw b{display:inline;font-size:12px}#a4 .nw.dn{background:#e8f6ec;border-color:#9fd3ae;color:#14532d}#a4 .nw div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#a4 table.ls td:nth-child(-n+3){white-space:nowrap}`;
+document.head.append(st);
+
+// บีบกราฟและตารางทีละขั้นจนช่องลงชื่ออยู่ในกระดาษ
+function fit(a4){const over=()=>a4.scrollHeight>a4.clientHeight+1;
+const steps=[[170,10,1.3],[150,10,1.25],[130,9.5,1.2],[115,9.5,1.15],[100,9,1.1],[85,8.5,1.05],[70,8,1]];
+for(const[svg,font,lh]of steps){a4.querySelectorAll('svg').forEach(e=>e.style.setProperty('max-height',svg+'px','important'));
+a4.querySelectorAll('table.ls').forEach(t=>{t.style.setProperty('font-size',font+'px','important');t.querySelectorAll('td,th').forEach(c=>c.style.setProperty('line-height',lh,'important'))});
+if(!over())break}
+const sg=a4.querySelector('.sg');if(over())sg.style.padding='4px 0 8px'}
+
+const pr1=pr;
+pr=c=>{pr1(c);const a4=$('#a4'),to=$('#b').value;
+a4.querySelector('.ph p').textContent=`${th($('#a').value)} – ${th(to)}`;
+const d=a4.querySelector('.gt .rm>span:last-child');if(d)d.textContent=`(${th(to)})`;
+fit(a4);
+sb.from('dt_loss').select('*').then(r=>{if(r.error||!a4.isConnected)return;
+a4.querySelectorAll('.kp').forEach((k,i)=>{const a=r.data.filter(x=>(x.no>1000)==(i==1)&&x.days?.[0]?.t).sort((p,q)=>q.days[0].b-p.days[0].b);if(!a.length)return;
+const m=sum(a,x=>x.days[0].m),b=sum(a,x=>x.days[0].b),up=b>=0,sg=n=>n<0?'−':'+',hm=n=>`${sg(n)}${h(Math.abs(n))}`,money=n=>`${sg(n)}${baht(Math.abs(n))}`;
+k.querySelector('.nw')?.remove();
+k.insertAdjacentHTML('beforeend',`<div class="nw${up?'':' dn'}"><b>${up?'▲':'▼'} ${money(b)} บาท</b> · ${hm(m)} <span>(อัปเดต ${th(a[0].days[0].t)})</span>${a.slice(0,2).map(x=>`<div>• ${esc(x.cause)}: ${hm(x.days[0].m)} · ${money(x.days[0].b)}</div>`).join('')}${a.length>2?`<div>และอีก ${a.length-2} รายการ</div>`:''}</div>`)});
+fit(a4);document.fonts.ready.then(()=>a4.isConnected&&fit(a4))})};
+})();
 })();
