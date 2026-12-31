@@ -121,4 +121,12 @@ await loadLoss();render()})};
 const load0=load;
 load=async()=>{await loadLoss();await load0()};
 loadLoss().then(()=>{if(D.length)render()});
+
+
+  // ให้วันที่บนใบ PR ตามช่อง "จาก / ถึง" ที่เลือก
+const pr1=pr;
+pr=c=>{pr1(c);const from=$('#a').value,to=$('#b').value;
+$('#a4 .ph p').textContent=`${th(from)} – ${th(to)}`;
+const d=$('#a4 .gt .rm>span:last-child');
+if(d)d.textContent=`(${th(to)})`};
 })();
