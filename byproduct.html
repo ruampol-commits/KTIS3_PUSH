@@ -35,19 +35,19 @@ input,textarea{cursor:text}textarea{width:100%;font:inherit;border:1px solid var
 [data-k]{cursor:pointer;transition:.2s}[data-k]:hover{transform:translateY(-4px);box-shadow:0 12px 28px #1d4ed840}.fx{background:#ffffff12;border:1px solid #ffffff22;border-radius:12px;padding:10px 14px;margin-bottom:10px}.fx small{display:block;color:#a9bce6}.fx b{font-size:20px;color:#5ee7ff}.bx tr.s td{background:#22407f;color:#fff}
 @media print{header,.np{display:none!important}body{background:#fff}}
 #ps{width:794px;height:1123px;overflow:hidden;margin:auto;background:#fff;padding:10px;color:#0f2a56;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#pin{display:flex;flex-direction:column;min-height:1103px;transform-origin:top center;line-height:1.35}
+#pin{display:flex;flex-direction:column;min-height:1103px;transform-origin:top left;line-height:1.35}
 .phd{background:#0f2a56;color:#fff;border-radius:14px;text-align:center;padding:8px}.phd h1{margin:0;font-size:27px}.phd h2{margin:0;font-size:18px}.phd p{margin:0;color:#ffd257}
 .pg3,.pg4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pg4{grid-template-columns:repeat(4,1fr)}
 .pk{border:2px solid #e9a800;background:#fff9e8;border-radius:14px;text-align:center;padding:8px}.pk small,.pk span,.pk em{display:block;font-style:normal;font-weight:600}.pk b{display:block;font-size:27px;color:#8a5a00;line-height:1.2}
 .pnt{margin-top:10px;background:#ffc533;border-radius:10px;padding:8px;text-align:center;font-weight:700}
-.pc{border:2px solid var(--c);border-radius:14px;overflow:hidden;text-align:center;padding-bottom:6px}.pc h4{margin:0 0 4px;background:var(--c);color:#fff;padding:6px 2px;font-size:14px}.pc small,.pc em{display:block;font-style:normal;font-size:12px;color:#667085}.pc b{display:block;font-size:19px;line-height:1.2}
+.pc{border:2px solid var(--c);border-radius:14px;overflow:hidden;text-align:center;padding-bottom:6px}.pc h4{margin:0 0 4px;background:var(--c);color:#fff;padding:6px 2px;font-size:14px}.pc small,.pc em{display:block;font-style:normal;font-size:12px;color:#667085}.pc b{display:block;font-size:18px;line-height:1.2}
 .ph1{background:#0f2a56;color:#fff;border-radius:8px;padding:3px 14px;margin-top:8px;font-weight:700;font-size:14px}
 .pch{flex:1;display:flex;gap:6px;min-height:130px;border-bottom:2px solid #0f2a56;margin-top:4px}.pch>div{flex:1;position:relative;font-size:11px;font-weight:600;text-align:center}.pch span{position:absolute;left:0;right:0}.pch small{position:absolute;left:0;right:0;bottom:0}.stk{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);width:100%;max-width:52px;display:flex;flex-direction:column-reverse}.stk i{min-height:0}
-.pg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start;margin-top:6px}.pg2 .pdt{margin:0}
+.pg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start;margin-top:6px}.pg2 .pdt{margin:0 0 6px}
 .plg{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:12px;margin-top:4px}.plg i{display:inline-block;width:11px;height:11px;margin-right:4px}
 .pdt{margin-top:8px;border:2px solid var(--c);border-radius:10px;overflow:hidden}.pdt table{font-size:11px}.pdt th{background:var(--c);color:#fff;text-align:right;line-height:1.3}.pdt th:first-child{text-align:left}.pdt th,.pdt td{padding:2px 5px}.pdt td:first-child{white-space:normal}
 .pft{text-align:right;font-size:12px;margin-top:8px;color:#667085}
-@media print{#ps{zoom:1!important;padding:8px}.tw{overflow:visible}}
+@media print{#ps{zoom:1!important;height:1120px}.tw{overflow:visible}}
 </style></head><body>
 <header><b>KTIS 3 <span>By Product</span></b><span id="nv"><button data-v="dash">แดชบอร์ด</button> <button data-v="entry">กรอกข้อมูล</button> <button data-v="day">สรุปประจำวัน</button> <button data-v="rep">รายงาน</button> <button data-v="pr">🖼 ใบ PR</button> <button data-v="imp">นำเข้าข้อมูล</button></span><span style="flex:1"></span>
 <label>จาก <input type="date" id="a"></label><label>ถึง <input type="date" id="b"></label><span id="pre"><button data-p="all">ทั้งหมด</button> <button data-p="1">วันล่าสุด</button> <button data-p="3">3 วัน</button> <button data-p="7">7 วัน</button></span><span id="who"></span></header>
@@ -56,12 +56,12 @@ input,textarea{cursor:text}textarea{width:100%;font:inherit;border:1px solid var
 const sb=supabase.createClient('https://ouiidxudnbscigzhfkvq.supabase.co','sb_publishable_nhODQDqcW0bcVwVXq_opTA_wnhMigGC');
 const $=s=>document.querySelector(s),f=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),th=d=>d?`${d.slice(8)}/${d.slice(5,7)}/${+d.slice(0,4)+543}`:'–';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),sum=(a,k)=>a.reduce((x,r)=>x+ +r[k],0),uq=(a,k)=>[...new Set(a.map(r=>r[k]))].sort();
-const P={81:'ฟิลเตอร์เค้ก',82:'ดินใต้สะพานเครน',83:'ขี้เถ้าแห้งโรงงาน',84:'ขี้เถ้าแห้ง RPBP'},COL=['#2563eb','#16a34a','#f59e0b','#9333ea'];
+const P={81:'ฟิลเตอร์เค้ก',82:'ดินใต้สะพานเครน',83:'ขี้เถ้าแห้งโรงงาน',84:'ขี้เถ้าแห้ง RPBP'},COL=['#2563eb','#16a34a','#f59e0b','#9333ea','#dc2626','#0891b2'];
 const PL=a=>uq(a,'product_code').map(c=>[c,a.find(r=>r.product_code==c).product]);
 let T=[],R=[],V='dash',ROLE,STG,CH=[];
 const ck=r=>{if(r.error)throw new Error(r.error.message);return r.data};
 async function all(t,keys){let a=[];for(let i=0;;i+=1000){let q=sb.from(t).select('*');keys.forEach(k=>q=q.order(k));const d=ck(await q.range(i,i+999));a=a.concat(d);if(d.length<1000)return a}}
-async function load(){[R,T]=await Promise.all([all('bp_report',['d']),all('bp_trip',['d','seq'])]);preset('all')}
+async function load(){[R,T]=await Promise.all([all('bp_report',['d']),all('bp_trip',['d','seq'])]);T.forEach(r=>P[r.product_code]??=r.product);preset('all')}
 function preset(v){if(!v)return;const ds=R.map(r=>r.d),e=ds[ds.length-1]||'';$('#b').value=e;$('#a').value=v=='all'?ds[0]||'':ds[Math.max(0,ds.length-v)]||'';render()}
 const inR=r=>r.d>=$('#a').value&&r.d<=$('#b').value;
 const table=(h,rows)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -79,19 +79,19 @@ $('#m').innerHTML=`<div class="top"><div class="hero" data-r="">ยอดสะ�
 ${tile('วันที่ '+th(last),f(dt),'ตัน',`${f(sum(day,'trips'),0)} เที่ยว${pt?` · ${dt>=pt?'▲':'▼'} ${f(Math.abs(dt-pt)/pt*100,1)}% จากวันก่อน`:''}<span class="go">ดูที่มา ›</span>`,'data-k="day"')}
 ${tile('เฉลี่ยต่อวัน',f(tot/(ds.length||1)),'ตัน',`${f(n/(ds.length||1),1)} เที่ยว/วัน · ${f(n?tot/n:0)} ตัน/เที่ยว<span class="go">ดูที่มา ›</span>`,'data-k="avg"')}
 ${tile('อ้อยเข้าหีบ/วัน',f(rp.cane_day),'ตัน',`สะสม ${f(rp.cane_total)} ตัน<span class="go">ดูที่มา ›</span>`,'data-k="cane"')}</div>
-<div class="g4">${PL(a).map(([c,p])=>{const x=a.filter(r=>r.product_code==c),w=sum(x,'tons'),pc=tot?w/tot*100:0,d=x.filter(r=>r.d==last);return`<div class="c t" data-r="${c}" style="border-top:5px solid ${COL[(no(c)-1)%4]};background:linear-gradient(160deg,${COL[(no(c)-1)%4]}22,#fff 70%)"><h3><i class="no" style="background:${COL[(no(c)-1)%4]}">${no(c)}</i>${esc(p)}</h3><div class="n">${f(w)} <u>ตัน</u></div><small>${f(sum(x,'trips'),0)} เที่ยว · ${f(pc,1)}% · ${uq(x,'dest').length} ปลายทาง</small><div class="bar"><i style="width:${pc}%"></i></div><small>วันล่าสุด ${f(sum(d,'tons'))} ตัน · ${f(sum(d,'trips'),0)} เที่ยว</small><span class="go">ดูเส้นทาง ›</span></div>`}).join('')}</div>
+<div class="g4">${PL(a).map(([c,p])=>{const x=a.filter(r=>r.product_code==c),w=sum(x,'tons'),pc=tot?w/tot*100:0,d=x.filter(r=>r.d==last);return`<div class="c t" data-r="${c}" style="border-top:5px solid ${COL[(no(c)-1)%COL.length]};background:linear-gradient(160deg,${COL[(no(c)-1)%COL.length]}22,#fff 70%)"><h3><i class="no" style="background:${COL[(no(c)-1)%COL.length]}">${no(c)}</i>${esc(p)}</h3><div class="n">${f(w)} <u>ตัน</u></div><small>${f(sum(x,'trips'),0)} เที่ยว · ${f(pc,1)}% · ${uq(x,'dest').length} ปลายทาง</small><div class="bar"><i style="width:${pc}%"></i></div><small>วันล่าสุด ${f(sum(d,'tons'))} ตัน · ${f(sum(d,'trips'),0)} เที่ยว</small><span class="go">ดูเส้นทาง ›</span></div>`}).join('')}</div>
 <div class="c"><h3>ปริมาณรายวัน (ตัน)</h3><div class="ch"><canvas id="c1"></canvas></div></div>
 <div class="g"><div class="c"><h3>ปลายทาง (ตัน)</h3><div class="ch"><canvas id="c2"></canvas></div></div><div class="c"><h3>ผู้ขนส่ง (ตัน)</h3><div class="ch"><canvas id="c3"></canvas></div></div></div>${sums()}
 <div class="c"><h3>แผนและคำขอจัดส่ง (${th(last)})</h3><div style="white-space:pre-wrap">${esc(rp.notes)||'–'}</div></div>`;
 document.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>openP(e.dataset.r));
 document.querySelectorAll('#m [data-k]').forEach(e=>e.onclick=()=>openK(e.dataset.k));
-draw('#c1',{type:'bar',data:{labels:ds.map(th),datasets:PL(a).map(([c,p],i)=>({label:no(c)+' '+p,backgroundColor:COL[i%4],borderRadius:4,data:ds.map(d=>sum(on(d).filter(r=>r.product_code==c),'tons'))}))},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+draw('#c1',{type:'bar',data:{labels:ds.map(th),datasets:PL(a).map(([c,p],i)=>({label:no(c)+' '+p,backgroundColor:COL[i%COL.length],borderRadius:4,data:ds.map(d=>sum(on(d).filter(r=>r.product_code==c),'tons'))}))},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
 const g=group(a,r=>r.dest),h=group(a,r=>r.hauler);
 draw('#c2',{type:'bar',data:{labels:g.map(x=>x.k),datasets:[{label:'ตัน',backgroundColor:COL[1],borderRadius:6,data:g.map(x=>x.tons)}]},options:{indexAxis:'y'}});
 draw('#c3',{type:'doughnut',data:{labels:h.map(x=>x.k),datasets:[{backgroundColor:COL,data:h.map(x=>x.tons)}]}})}
 function routes(a){const g=group(a,r=>r.dest),H=Math.max(3,g.length)*84,y0=H/2,max=g[0]?.tons||1;
 return`<div class="tw"><svg viewBox="0 0 900 ${H}" style="width:100%;min-width:620px;fill:#fff;font-size:14px">${g.map((x,i)=>{const y=(i+.5)*H/g.length,p=`M120 ${y0}C340 ${y0} 320 ${y} 560 ${y}`,w=4+x.tons/max*10,rn=uq(a.filter(r=>r.dest==x.k),'rate_note').filter(Boolean).join(', ');
-return`<path d="${p}" fill="none" stroke="${COL[i%4]}" stroke-width="${w}" opacity=".9"/><path class="fl" d="${p}" fill="none" stroke="#5ee7ff" stroke-width="2"/><g><text font-size="24" text-anchor="middle" transform="scale(-1,1)" dy="-4">🚚</text><animateMotion dur="${3+i%3*.7}s" begin="${i*.25}s" repeatCount="indefinite" path="${p}"/></g><circle cx="570" cy="${y}" r="10" fill="${COL[i%4]}"/><text x="590" y="${y-6}" font-weight="700">${esc(x.k)}</text><text x="590" y="${y+15}" fill="#5ee7ff">${f(x.trips,0)} เที่ยว · ${f(x.tons)} ตัน</text><text x="590" y="${y+33}" fill="#a9bce6" font-size="12">${esc(rn)}</text>`}).join('')}<circle cx="80" cy="${y0}" r="46" fill="#2563eb" class="pu"/><text x="80" y="${y0+12}" font-size="36" text-anchor="middle">🏭</text><text x="80" y="${y0+68}" text-anchor="middle">โรงงาน KTIS 3</text></svg></div>`}
+return`<path d="${p}" fill="none" stroke="${COL[i%COL.length]}" stroke-width="${w}" opacity=".9"/><path class="fl" d="${p}" fill="none" stroke="#5ee7ff" stroke-width="2"/><g><text font-size="24" text-anchor="middle" transform="scale(-1,1)" dy="-4">🚚</text><animateMotion dur="${3+i%3*.7}s" begin="${i*.25}s" repeatCount="indefinite" path="${p}"/></g><circle cx="570" cy="${y}" r="10" fill="${COL[i%COL.length]}"/><text x="590" y="${y-6}" font-weight="700">${esc(x.k)}</text><text x="590" y="${y+15}" fill="#5ee7ff">${f(x.trips,0)} เที่ยว · ${f(x.tons)} ตัน</text><text x="590" y="${y+33}" fill="#a9bce6" font-size="12">${esc(rn)}</text>`}).join('')}<circle cx="80" cy="${y0}" r="46" fill="#2563eb" class="pu"/><text x="80" y="${y0+12}" font-size="36" text-anchor="middle">🏭</text><text x="80" y="${y0+68}" text-anchor="middle">โรงงาน KTIS 3</text></svg></div>`}
 function openP(c){const all=T.filter(inR),a=c?all.filter(r=>r.product_code==c):all,list=PL(T).map(x=>x[0]),ds=uq(a,'d'),tot=sum(a,'tons'),n=sum(a,'trips'),name=c?(list.includes(c)?no(c)+' · '+T.find(r=>r.product_code==c).product:''):'ทุกประเภท';
 const S=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`;
 $('#md').className='on';$('#md').innerHTML=`<div class="bx"><div class="dh"><button id="cx">✕</button><small>เส้นทางขนส่ง By Product · ${th($('#a').value)} – ${th($('#b').value)}</small><h2>${esc(name)}</h2></div><div class="db">
@@ -138,7 +138,7 @@ const rows=used.map((r,i)=>{const m=r.dest.match(/^\s*(\d{2,4})\s*-\s*(.+)/);ret
 if(E.old&&!confirm('แทนที่ข้อมูลวันที่ '+th(E.d)+' ?'))return;e.target.disabled=true;
 try{ck(await sb.rpc('bp_save',{p_report:{d:E.d,cane_day:+E.cane_day||0,cane_total:+E.cane_total||0,notes:E.notes,summary:mkSummary(rows,E.base)},p_trips:rows}));RD=E.d;E=null;V='day';await load();alert('บันทึกแล้ว')}catch(x){alert(x.message);e.target.disabled=false}}}
 function day(){const d=R.some(r=>r.d==RD)?RD:R[R.length-1].d,rp=R.find(r=>r.d==d),a=T.filter(r=>r.d==d),cum=T.filter(r=>r.d<=d),two=x=>[f(sum(x,'trips'),0),f(sum(x,'tons'))];
-const body=PL(a).map(([c,n])=>{const x=a.filter(r=>r.product_code==c),i=no(c)-1;return`<tr style="background:${COL[i%4]}22;font-weight:700"><td>${no(c)}. ${esc(n)}</td><td></td><td></td>${[...two(x),...two(cum.filter(r=>r.product_code==c))].map(v=>`<td>${v}</td>`).join('')}</tr>`+x.map(r=>tr([esc(full(r)),esc(r.rate_note),esc(r.hauler),r.trips,f(r.tons),'',''])).join('')}).join('');
+const body=PL(a).map(([c,n])=>{const x=a.filter(r=>r.product_code==c),i=no(c)-1;return`<tr style="background:${COL[i%COL.length]}22;font-weight:700"><td>${no(c)}. ${esc(n)}</td><td></td><td></td>${[...two(x),...two(cum.filter(r=>r.product_code==c))].map(v=>`<td>${v}</td>`).join('')}</tr>`+x.map(r=>tr([esc(full(r)),esc(r.rate_note),esc(r.hauler),r.trips,f(r.tons),'',''])).join('')}).join('');
 const sm=rp.summary||{};
 $('#m').innerHTML=`<div class="pr np"><select id="rd">${R.map(r=>`<option value="${r.d}" ${r.d==d?'selected':''}>${th(r.d)}</option>`).reverse().join('')}</select><button class="p" id="pt">🖨 พิมพ์ / PDF</button><button id="png">🖼 รูป PNG</button><button id="xl">⬇ Excel</button></div>
 <div class="c" id="sh"><h2>สรุป By Product ขนย้ายออกนอกโรงงาน วันที่ ${th(d)}</h2><p>KTIS สาขา 3 · อ้อยเข้าหีบ ${f(rp.cane_day)} ตัน · อ้อยสะสม ${f(rp.cane_total)} ตัน</p>
@@ -165,25 +165,28 @@ $('#cx').onclick=closeP;$('#md').onclick=e=>{if(e.target.id=='md')closeP()}}
 let PRN='';
 function pr(){const a=T.filter(inR),ds=uq(a,'d');if(!a.length){$('#m').innerHTML='<div class="c">ไม่มีข้อมูลในช่วงวันที่เลือก</div>';return}
 const last=ds[ds.length-1],on=d=>a.filter(r=>r.d==d),day=on(last),list=PL(a),show=ds.slice(-14),A4=1103,rp=R.find(r=>r.d==last)||{};
-const tn=x=>sum(x,'tons'),tp=x=>sum(x,'trips'),tot=tn(a),max=Math.max(...show.map(d=>tn(on(d))),1),col=c=>COL[(no(c)-1)%4],sd=d=>`${+d.slice(8)}/${+d.slice(5,7)}`;
+const tn=x=>sum(x,'tons'),tp=x=>sum(x,'trips'),tot=tn(a),max=Math.max(...show.map(d=>tn(on(d))),1),col=c=>COL[(no(c)-1)%COL.length],sd=d=>`${+d.slice(8)}/${+d.slice(5,7)}`;
 const kpi=(t,x,u,s)=>`<div class="pk"><small>${t}</small><b>${x}</b><span>${u}</span><em>${s}</em></div>`;
 const bar=t=>`<div class="ph1">${t}</div>`;
 const dest=(x,head)=>{const d=x.filter(r=>r.d==last);return`<table><thead><tr><th>${head}</th><th>วันนี้<br>เที่ยว</th><th>วันนี้<br>ตัน</th><th>สะสม<br>เที่ยว</th><th>สะสม<br>ตัน</th></tr></thead><tbody>${group(x,r=>r.dest).map(g=>{const y=d.filter(r=>r.dest==g.k);return tr([esc(g.k),f(tp(y),0),f(tn(y)),f(g.trips,0),f(g.tons)])}).join('')}${tr(['รวม',f(tp(d),0),f(tn(d)),f(tp(x),0),f(tn(x))],'s')}</tbody></table>`};
+const cols=[[],[]],hs=[0,0];list.forEach(([c,n])=>{const x=a.filter(r=>r.product_code==c),i=hs[0]<=hs[1]?0:1;cols[i].push(`<div class="pdt" style="--c:${col(c)}">${dest(x,no(c)+'. '+esc(n))}</div>`);hs[i]+=uq(x,'dest').length+3});
 let run=0;const rows=ds.map(d=>{const x=on(d);run+=tn(x);return{d,x,run}}).slice(-7);
 const html=`<div id="ps"><div id="pin"><div class="phd"><h1>รายงานการขนย้าย By Product</h1><h2>KTIS สาขา 3 · ประจำวันที่ ${th(last)}</h2><p>สะสม ${th(ds[0])} – ${th(last)} · ${ds.length} วันที่มีข้อมูล</p></div>
 <div class="pg3">${kpi('ประจำวัน',f(tn(day)),'ตัน',f(tp(day),0)+' เที่ยว')}${kpi('สะสมในช่วง',f(tot),'ตัน',f(tp(a),0)+' เที่ยว')}${kpi('เฉลี่ยต่อวัน',f(tot/ds.length),'ตัน',f(tp(a)/ds.length,1)+' เที่ยว')}</div>
 ${PRN?`<div class="pnt">${esc(PRN)}</div>`:''}
-<div class="pg4">${list.map(([c,n])=>{const x=a.filter(r=>r.product_code==c),d=x.filter(r=>r.d==last);return`<div class="pc" style="--c:${col(c)}"><h4>${no(c)}. ${esc(n)}</h4><small>ประจำวัน</small><b>${f(tn(d))}</b><em>${f(tp(d),0)} เที่ยว</em><small>สะสม</small><b>${f(tn(x))}</b><em>${f(tp(x),0)} เที่ยว · ${f(tot?tn(x)/tot*100:0,1)}%</em></div>`}).join('')}</div>
+<div class="pg4" style="grid-template-columns:repeat(${list.length},1fr)">${list.map(([c,n])=>{const x=a.filter(r=>r.product_code==c),d=x.filter(r=>r.d==last);return`<div class="pc" style="--c:${col(c)}"><h4>${no(c)}. ${esc(n)}</h4><small>ประจำวัน</small><b>${f(tn(d))}</b><em>${f(tp(d),0)} เที่ยว</em><small>สะสม</small><b>${f(tn(x))}</b><em>${f(tp(x),0)} เที่ยว · ${f(tot?tn(x)/tot*100:0,1)}%</em></div>`}).join('')}</div>
 ${bar('ปริมาณขนย้ายรายวัน (ตัน)'+(ds.length>14?' · 14 วันล่าสุด':''))}
 <div class="pch">${show.map(d=>{const x=on(d),t=tn(x),h=`calc((100% - 34px) * ${t/max})`;return`<div><span style="bottom:calc((100% - 34px) * ${t/max} + 17px)">${f(t,0)}</span><div class="stk" style="height:${h}">${list.map(([c])=>`<i style="flex:${tn(x.filter(r=>r.product_code==c))};background:${col(c)}"></i>`).join('')}</div><small>${sd(d)}</small></div>`}).join('')}</div>
 <div class="plg">${list.map(([c,n])=>`<span><i style="background:${col(c)}"></i>${no(c)}. ${esc(n)}</span>`).join('')}</div>
 ${bar('แต่ละประเภทไปลงที่ไหน')}
-<div class="pg2">${list.map(([c,n])=>`<div class="pdt" style="--c:${col(c)}">${dest(a.filter(r=>r.product_code==c),no(c)+'. '+esc(n))}</div>`).join('')}</div>
+<div class="pg2">${cols.map(q=>`<div>${q.join('')}</div>`).join('')}</div>
 ${bar('รายวันและยอดสะสม (ตัน)'+(ds.length>7?' · 7 วันล่าสุด':''))}<div class="pdt" style="--c:#0f2a56"><table><thead><tr><th>วันที่</th>${list.map(([c])=>`<th>ประเภท ${no(c)}</th>`).join('')}<th>รวมวัน</th><th>สะสม</th></tr></thead><tbody>${rows.map(o=>tr([th(o.d),...list.map(([c])=>f(tn(o.x.filter(r=>r.product_code==c)))),f(tn(o.x)),f(o.run)])).join('')}</tbody></table></div>
 <div class="pft">อ้อยเข้าหีบ ${f(rp.cane_day)} ตัน · อ้อยสะสม ${f(rp.cane_total)} ตัน</div></div></div>`;
 $('#m').innerHTML=`<div class="c np"><div class="pr" style="margin:0"><input id="pn" style="flex:1;min-width:220px" placeholder="ข้อความหมายเหตุบนใบ PR (ไม่บังคับ)" value="${esc(PRN)}"><button class="p" id="pp">⬇ รูป PNG</button><button id="pf">🖨 พิมพ์ / PDF</button></div><small>เลือกช่วงวันที่ได้จากแถบด้านบน · ยอดประจำวันคือวันล่าสุดในช่วง</small></div><div class="tw">${html}</div><style>@page{size:A4;margin:0}@media print{main{padding:0;margin:0}body{background:#fff}}</style>`;
 // ย่อเนื้อหาให้อยู่ใน A4 หน้าเดียวเสมอ
-const fit=()=>{const p=$('#pin');if(!p)return;p.style.transform='';const k=Math.min(1,A4/p.scrollHeight);if(k<1)p.style.transform=`scale(${k})`};
+const fit=()=>{const p=$('#pin');if(!p)return;p.style.transform='';p.style.minHeight='0';let k=1;
+for(let i=0;i<8;i++){p.style.width=774/k+'px';const n=Math.min(1,A4/p.scrollHeight);if(Math.abs(n-k)<.002){k=Math.min(k,n);break}k=n}
+p.style.width=774/k+'px';p.style.minHeight=A4/k+'px';p.style.transform=`scale(${k})`};
 fit();document.fonts?.ready.then(fit);
 $('#ps').style.zoom=Math.min(1,($('#m').clientWidth-24)/794);
 $('#pn').onchange=e=>{PRN=e.target.value;render()};$('#pf').onclick=()=>print();
