@@ -113,9 +113,12 @@ function mimic(at){
  ${unit(375,480,'กังหัน + เครื่องกำเนิดไฟฟ้า',`<path d="M-58 -16l42-16v58l-42-16z" fill="url(#mt)" stroke="#475569"/>`+body(-10,-26,62,56)+gear(21,2,19))}
  ${unit(525,480,'สายส่งไฟฟ้า',`<path d="M-28 38L0-46 28 38M-28-24H28M-20-6H20M-16 8L12 24M16 8L-12 24" fill="none" stroke="#334155" stroke-width="4"/>`,[val('power','kWh')])}
  </svg><h3>เหตุหยุดล่าสุด</h3>${ev.map(r=>`<div class="ev"><b>${h(r[2])} · ${f(r[5])} นาที</b><span>${h(r[0])} ${h(r[1])} — ${h(r[3])}</span></div>`).join('')||'<div class="ev">ไม่มีบันทึกในช่วง 14 วัน</div>'}</div>`}
+function routes(){const d=data.find(x=>x.id==='byproduct'),rows=(d?.sheets?.find(x=>x.name==='ตามปลายทาง')?.rows||[]).slice(0,6);
+ if(!rows.length)return'';const n=rows.length,H=Math.max(n*66,200),top=rows[0][2]||1,C=['#f15a1c','#16a34a','#2563eb','#7c3aed','#b45309','#0d9488'];
+ return`<div class="p"><h3>เส้นทาง By Product<small>30 วันล่าสุด</small></h3><svg class="mk" viewBox="0 0 600 ${H}">${rows.map(([nm,,t],i)=>{const y=(i+.5)*H/n,q=`M90 ${H/2}C210 ${H/2} 190 ${y} 330 ${y}`;return`<path d="${q}" fill="none" stroke="${C[i]}" opacity=".25" stroke-width="${5+t/top*12}"/><path class="fl2" d="${q}" fill="none" stroke="${C[i]}" stroke-width="3"/><g><rect x="-17" y="-9" width="22" height="15" rx="2" fill="${C[i]}"/><path d="M7 6v-12h7l6 7v5z" fill="#334155"/><circle cx="-9" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><animateMotion dur="${3+i*.5}s" repeatCount="indefinite" path="${q}"/></g><circle cx="338" cy="${y}" r="8" fill="${C[i]}"/><text x="354" y="${y-3}" class="rn">${h(String(nm).slice(0,30))}</text><text x="354" y="${y+17}" class="rt2">${f(t)} ตัน</text>`}).join('')}<circle cx="55" cy="${H/2}" r="42" fill="#0e1b3d"/><text x="55" y="${H/2+5}" text-anchor="middle" fill="#fff" font-size="15">โรงงาน</text></svg></div>`}
 function draw(at){
  if(!data.length){el.innerHTML='<div class="p">เข้าสู่ระบบด้านล่างเพื่อแสดงห้องควบคุม</div>';return}
- el.innerHTML=`${mimic(at)}<div class="p ph"></div>`;
+ el.innerHTML=`${mimic(at)}${routes()}`;
  gr.innerHTML=`<div class="p"><div class="cp">${data.map((d,i)=>`<button class="k" data-i="${i}">${h(d.name)}</button>`).join('')}</div><div id="tr"></div></div>`;
  pick=Math.min(pick,data.length-1);trend()}
 async function load(){
@@ -221,9 +224,17 @@ const mix=()=>cache('mix'+end(),async()=>{const sb=client('cane'),to=end(),from=
  const q=(c,o)=>sb.from('cane_weigh').select(c,o).gte('weigh_date',from).lte('weigh_date',to);
  const n=await q('*',{count:'exact',head:true});if(n.error)throw n.error;
  const pages=await Promise.all([...Array(Math.ceil(n.count/1000))].map((_,i)=>q('weigh_date,cane_type,weigh_cane').order('weigh_date').order('weigh_docc').range(i*1000,i*1000+999)));
- const day={};for(const p of pages){if(p.error)throw p.error;for(const r of p.data){const k=/ไหม้/.test(r.cane_type)?1:/สด/.test(r.cane_type)?0:2;(day[r.weigh_date]??=[0,0,0])[k]+=+r.weigh_cane||0}}return day});
-async function caneCards(b){if(!client('cane'))return;try{const day=await mix(),all=Object.values(day).reduce((a,v)=>a.map((x,i)=>x+v[i]),[0,0,0]),tot=all[0]+all[1]+all[2],now=day[end()];
- b.querySelector('.fb')?.remove();b.querySelector('.mn')?.insertAdjacentHTML('afterend',`<div class="fb">${[['อ้อยสด',0,'#16a34a'],['อ้อยไฟไหม้',1,'#b45309']].map(([t,i,c])=>`<button style="--k:${c}" data-m="${t}"><span>${t}</span><b>${tot?f(all[i]/tot*100):'–'}<small>%</small></b><em>${f(all[i])} ตันสะสม</em><em>วันนี้ ${now?f(now[i]):'–'} ตัน</em><i><u style="width:${tot?all[i]/tot*100:0}%"></u></i></button>`).join('')}</div>`)}catch(e){console.warn(e)}}
+ const day={};for(const p of pages){if(p.error)throw p.error;for(const r of p.data){const k=String(r.cane_type??'').trim()||'ไม่ระบุ',o=day[r.weigh_date]??={};o[k]=(o[k]||0)+(+r.weigh_cane||0)}}return day});
+const saved=()=>{try{return JSON.parse(localStorage.getItem('ktis_ctype'))||{}}catch(e){return{}}};
+const kind=c=>/ไหม้/.test(c)?1:/สด/.test(c)?0:saved()[c];
+const split=o=>{const v=[0,0,0];for(const[c,t]of Object.entries(o||{}))v[kind(c)??2]+=t;return v};
+async function caneCards(b){if(!client('cane'))return;try{const day=await mix(),by={};for(const o of Object.values(day))for(const[c,t]of Object.entries(o))by[c]=(by[c]||0)+t;
+ const all=split(by),tot=all[0]+all[1]+all[2],now=day[end()]&&split(day[end()]);b.querySelector('.fb')?.remove();
+ const unknown=Object.keys(by).filter(c=>kind(c)==null);
+ const html=unknown.length?`<div class="fb ask"><p>แตะครั้งเดียวว่ารหัสประเภทอ้อยไหนคือสดหรือไฟไหม้</p>${unknown.map(c=>`<div><span>รหัส <b>${h(c)}</b> · ${f(by[c]/tot*100)}% (${f(by[c])} ตัน)</span><button data-c="${h(c)}" data-v="0">อ้อยสด</button><button data-c="${h(c)}" data-v="1">ไฟไหม้</button></div>`).join('')}</div>`
+ :`<div class="fb">${[['อ้อยสด',0,'#16a34a'],['อ้อยไฟไหม้',1,'#b45309']].map(([t,i,c])=>`<button style="--k:${c}" data-m="${t}"><span>${t}</span><b>${tot?f(all[i]/tot*100):'–'}<small>%</small></b><em>${f(all[i])} ตันสะสม</em><em>วันนี้ ${now?f(now[i]):'–'} ตัน</em><i><u style="width:${tot?all[i]/tot*100:0}%"></u></i></button>`).join('')}<a href="#" data-reset>ตั้งรหัสใหม่</a></div>`;
+ b.querySelector('.mn')?.insertAdjacentHTML('afterend',html)}catch(e){console.warn(e)}}
+home.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-reset]');if(!t)return;e.preventDefault();const m=t.dataset.c==null?{}:{...saved(),[t.dataset.c]:+t.dataset.v};try{localStorage.setItem('ktis_ctype',JSON.stringify(m))}catch(x){}caneCards(t.closest('.blk'))});
 const enhance=()=>home.querySelectorAll('.blk:not([data-x])').forEach(b=>{b.dataset.x=1;if(b.querySelector('i.i_cane'))caneCards(b)});
 new MutationObserver(enhance).observe(home,{childList:true,subtree:true});
 /* ป๊อปอัพกราฟรายวัน */
@@ -234,7 +245,7 @@ async function open(id,want,color){const m=MODS.find(x=>x.id===id),sb=client(id)
   const sh=r.sheets.find(s=>s.name==='รายวัน'&&/^\d{4}-/.test(s.rows[0]?.[0])),series=[];
   if(sh)sh.head.forEach((t,i)=>{if(i&&sh.rows.some(x=>typeof x[i]==='number'))series.push([t,sh.rows.map(x=>[x[0],typeof x[i]==='number'?x[i]:null])])});
   if(!series.length)series.push([r.chart.label,r.chart.x.map((x,i)=>[x,r.chart.y[i]===''?null:r.chart.y[i]])]);
-  if(id==='cane'){const d=await mix(),ks=Object.keys(d).sort().slice(-30);series.unshift(['อ้อยสด (ตัน)',ks.map(k=>[k,d[k][0]])],['อ้อยไฟไหม้ (ตัน)',ks.map(k=>[k,d[k][1]])])}
+  if(id==='cane'){const d=await mix(),ks=Object.keys(d).sort().slice(-30);if(ks.every(k=>!split(d[k])[2]))series.unshift(['อ้อยสด (ตัน)',ks.map(k=>[k,split(d[k])[0]])],['อ้อยไฟไหม้ (ตัน)',ks.map(k=>[k,split(d[k])[1]])])}
   if(me!==turn||!dlg.open)return;
   const key=want?.replace(/ *(เฉลี่ย|สะสม|ประจำวัน|\(.*\))/g,'').trim();let cur=Math.max(0,series.findIndex(s=>key&&s[0].includes(key)));
   dlg.querySelector('.sk').outerHTML=`<nav>${series.map((s,i)=>`<button data-s="${i}">${h(s[0])}</button>`).join('')}</nav><div class="st"></div><div class="cv"><canvas></canvas></div><footer><button data-play>▶ เล่นอีกครั้ง</button><a href="#${id}" data-close>เปิดเมนูนี้ →</a></footer>`;
@@ -243,14 +254,14 @@ async function open(id,want,color){const m=MODS.find(x=>x.id===id),sb=client(id)
    dlg.querySelector('.st').innerHTML=[['ล่าสุด',v.at(-1)],['เฉลี่ย',v.length?v.reduce((a,b)=>a+b,0)/v.length:null],['สูงสุด',v.length?Math.max(...v):null],['ต่ำสุด',v.length?Math.min(...v):null]].map(([a,b])=>`<div><small>${a}</small><b>${f(b)}</b></div>`).join('');
    const step=1200/Math.max(p.length,1),c=getComputedStyle(dlg).getPropertyValue('--c').trim(),wait=x=>x.type==='data'&&!x.dropped?x.dataIndex*step:0;
    ch=new Chart(dlg.querySelector('canvas'),{type:'line',data:{labels:p.map(q=>new Date(q[0]).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),datasets:[{label:t,data:p.map(q=>q[1]),borderColor:c,backgroundColor:c+'22',fill:true,tension:.3,spanGaps:true,pointRadius:3,pointHoverRadius:7}]},
-    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},animation:{x:{type:'number',easing:'linear',duration:step,from:NaN,delay:wait},y:{type:'number',easing:'easeOutQuad',duration:step*3,delay:wait}}}})};
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},animation:document.body.classList.contains('lite')?false:{x:{type:'number',easing:'linear',duration:step,from:NaN,delay:wait},y:{type:'number',easing:'easeOutQuad',duration:step*3,delay:wait}}}})};
   dlg.onclick=e=>{const s=e.target.closest('[data-s]');if(s){cur=+s.dataset.s;draw()}else if(e.target.closest('[data-play]'))draw();else if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()};draw();
  }catch(e){const k=dlg.querySelector('.sk');if(k){k.className='';k.textContent='โหลดไม่สำเร็จ: '+e.message}}}
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()});
-document.addEventListener('click',e=>{const t=e.target.closest('#home .blk .mn,#home .blk .cells a,#home .blk .fb button');if(!t||t.hasAttribute('data-lim'))return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',e=>{const t=e.target.closest('#home .blk .mn,#home .blk .cells a,#home .blk .fb:not(.ask) button');if(!t||t.hasAttribute('data-lim'))return;e.preventDefault();e.stopPropagation();
  const b=t.closest('.blk'),id=b.querySelector('header i')?.className.match(/i_(\w+)/)?.[1];open(id,t.dataset.m||t.querySelector('span')?.textContent,b.style.getPropertyValue('--c').trim())},true);
 /* ตัวโหลด: ลูกหีบหมุน */
-const gear=`<div class="sp3"><i></i><i></i><svg viewBox="0 0 24 24"><path d="M12 21V9M12 9C9 9 6 7 5 3c4 0 7 2 7 6zm0 4c3 0 6-2 7-6-4 0-7 2-7 6z"/></svg></div><b>กำลังโหลดข้อมูล</b>`;
+const gear=`<svg class="kl" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#f15a1c" stroke-width="7" stroke-linecap="round" stroke-dasharray="90 174"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="1s" repeatCount="indefinite"/></circle><circle cx="50" cy="50" r="29" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round" stroke-dasharray="60 122"><animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="1s" repeatCount="indefinite"/></circle><circle cx="50" cy="50" r="9" fill="#1456b8"><animate attributeName="r" values="6;13;6" dur="1s" repeatCount="indefinite"/></circle></svg><b>กำลังโหลดข้อมูล</b>`;
 document.querySelectorAll('.ld>div,#ld').forEach(x=>x.innerHTML=gear);
 /* พักอนิเมชันเมื่อมองไม่เห็น */
 const cr=document.getElementById('cr');if(cr)new IntersectionObserver(e=>cr.classList.toggle('idle',!e.at(-1).isIntersecting)).observe(cr);
@@ -270,4 +281,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #pg .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 14px}#pg .st small{display:block;color:var(--mu);font-size:11px}#pg .cv{height:min(340px,45dvh);padding:10px 14px}#pg footer{display:flex;justify-content:space-between;align-items:center;padding:0 14px 14px}#pg footer a{color:var(--c)}#pg .sk{height:300px;margin:16px;border-radius:12px;background:var(--bd);animation:sk 1s ease-in-out infinite alternate}@keyframes sk{to{opacity:.4}}
 </style>`);
 enhance();
+})();
+
+/* โหมดลื่น: ปรับตามสเปกเครื่อง */
+(()=>{
+const dt=document.getElementById('dt');if(!dt)return;
+const weak=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let v;try{v=localStorage.getItem('ktis_lite')}catch(e){}
+document.head.insertAdjacentHTML('beforeend',`<style>body.lite *{animation:none!important;transition:none!important;box-shadow:none!important;backdrop-filter:none!important;filter:none!important}
+.ld .kl,#ld .kl{display:block!important;width:90px!important;height:90px!important;margin:0 auto 12px!important}#cr .rn{font-size:15px;font-weight:600;fill:var(--tx,#172033)}#cr .rt2{font-size:14px;fill:var(--mu,#667085)}
+.fb.ask{display:block}.fb.ask p{margin:0 0 6px;font-size:12px}.fb.ask>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}.fb.ask span{flex:1 1 100%}.fb [data-reset]{grid-column:1/-1;font-size:11px;text-align:right;color:var(--mu)}</style>`);
+const btn=document.createElement('button');dt.append(btn);let on=v==null?weak:v==='1';
+const svgs=()=>document.querySelectorAll('#cr svg').forEach(s=>{if(on){s.setCurrentTime(2);s.pauseAnimations()}else s.unpauseAnimations()});
+const set=()=>{document.body.classList.toggle('lite',on);btn.textContent=on?'⚡ โหมดลื่น: เปิด':'⚡ โหมดลื่น: ปิด';if(window.Chart)Chart.defaults.animation=on?false:{duration:600};svgs()};
+btn.onclick=()=>{on=!on;try{localStorage.setItem('ktis_lite',on?1:0)}catch(e){}set()};
+const cr=document.getElementById('cr');if(cr)new MutationObserver(svgs).observe(cr,{childList:true});set();
 })();
