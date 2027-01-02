@@ -1,3 +1,17 @@
+/* กราฟเส้นรายวันแบบ SVG (วิ่งจากซ้ายไปขวา) */
+window.ktisLine=(box,labels,vals,color)=>{const v=vals.filter(x=>x!=null);if(!v.length){box.innerHTML='<p>ยังไม่มีข้อมูลในช่วงนี้</p>';return}
+ const W=Math.max(box.clientWidth||600,280),H=Math.max(box.clientHeight||300,200),L=62,R=14,T=22,B=26,lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.1||Math.abs(hi)*.1||1,a=lo>=0?Math.max(0,lo-pad):lo-pad,b=hi+pad;
+ const n=vals.length,x=i=>n<2?(L+W-R)/2:L+i*(W-L-R)/(n-1),y=q=>T+(b-q)/(b-a)*(H-T-B),fm=q=>Number(q).toLocaleString('en-US',{maximumFractionDigits:2});
+ const pts=vals.map((q,i)=>q==null?null:[x(i),y(q),i]).filter(Boolean),d='M'+pts.map(q=>q[0]+' '+q[1]).join('L'),step=Math.ceil(n/Math.max(Math.floor((W-L)/62),1)),id='k'+Math.random().toString(36).slice(2,8);
+ box.innerHTML=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-size:11px;fill:var(--mu,#667085)">
+ ${[0,1,2,3,4].map(i=>{const q=a+(b-a)*i/4;return`<path d="M${L} ${y(q)}H${W-R}" stroke="var(--bd,#dde1e9)"/><text x="${L-8}" y="${y(q)+4}" text-anchor="end">${fm(q)}</text>`}).join('')}
+ ${labels.map((t,i)=>i%step?'':`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${t}</text>`).join('')}
+ <clipPath id="${id}"><rect x="0" y="0" width="0" height="${H}"/></clipPath><g clip-path="url(#${id})"><path d="${d}L${pts.at(-1)[0]} ${H-B}L${pts[0][0]} ${H-B}Z" fill="${color}" opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>
+ ${pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="${color}" stroke-width="2"><title>${labels[q[2]]}: ${fm(vals[q[2]])}</title></circle>`).join('')}</g><text class="tip" y="13" text-anchor="middle" font-weight="700" style="fill:${color}"></text></svg>`;
+ const svg=box.firstElementChild,tip=svg.querySelector('.tip'),clip=svg.querySelector('clipPath rect');
+ svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,q=pts.reduce((m,k)=>Math.abs(k[0]-px)<Math.abs(m[0]-px)?k:m);tip.setAttribute('x',Math.min(Math.max(q[0],80),W-80));tip.textContent=labels[q[2]]+' : '+fm(vals[q[2]])};
+ if(document.body.classList.contains('lite'))return clip.setAttribute('width',W);
+ const t0=performance.now(),run=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1400));clip.setAttribute('width',W*k);if(k<1&&svg.isConnected)requestAnimationFrame(run)};requestAnimationFrame(run)};
 /* KTIS 3 : ห้องควบคุมโรงงาน (สคริปต์ตัวสุดท้าย คู่กับ ktis3_bg.jpg) */
 (()=>{
 const home=document.getElementById('home'),head=document.querySelector('main>header');
@@ -78,12 +92,8 @@ function trend(){const d=data[pick],box=gr.querySelector('#tr');if(!d||!box)retu
  const x=d.x.slice(-days),y=d.y.slice(-days);if(!y.length){box.innerHTML=`<h3>${h(d.name)}</h3><p>ยังไม่มีข้อมูลในช่วงนี้</p>`;return}
  const sum=y.reduce((a,b)=>a+b,0),avg=sum/y.length,pct=/%|CCS/.test(d.label),last=y.at(-1),diff=y.length>1?last-y.at(-2):null;
  const stat=[['ล่าสุด',f(last)],['เทียบครั้งก่อน',diff==null?'–':(diff<0?'▼ ':'▲ ')+f(Math.abs(diff))],['เฉลี่ย',f(avg)],['สูงสุด',f(Math.max(...y))],['ต่ำสุด',f(Math.min(...y))],...(pct?[]:[['รวม',f(sum)]])];
- box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)}</small></h3><div class="rg">${[7,14,30].map(n=>`<button data-d="${n}" class="${n===days?'on':''}">${n} วัน</button>`).join('')}</div><div class="st">${stat.map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div><div class="cv"><canvas></canvas></div>`;
- const css=getComputedStyle(document.body),mu=css.getPropertyValue('--mu').trim()||'#667085',grid=css.getPropertyValue('--bd').trim()||'#dde1e9',ax={ticks:{color:mu},grid:{color:grid}};
- chart=new Chart(box.querySelector('canvas'),{type:'line',data:{labels:x.map(v=>new Date(v).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),datasets:[
-  {label:d.label,data:y,borderColor:'#f15a1c',backgroundColor:'#f15a1c22',fill:true,tension:.25,pointRadius:days>14?2:4,pointHoverRadius:7,pointBackgroundColor:y.map(v=>v===Math.max(...y)?'#16a34a':v===Math.min(...y)?'#c4161c':'#f15a1c')},
-  {label:'ค่าเฉลี่ย',data:y.map(()=>+avg.toFixed(2)),borderColor:'#2866c4',borderDash:[6,5],borderWidth:1.5,pointRadius:0}]},
-  options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:mu}}},scales:{x:ax,y:{...ax,grace:'8%'}}}})}
+ box.innerHTML=`<h3>${h(d.name)}<small>${h(d.label)}</small></h3><div class="rg">${[7,14,30].map(n=>`<button data-d="${n}" class="${n===days?'on':''}">${n} วัน</button>`).join('')}</div><div class="st">${stat.map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div><div class="cv"></div>`;
+ ktisLine(box.querySelector('.cv'),x.map(v=>new Date(v).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),y,'#f15a1c')}
 /* ผังคอนโทรลกระบวนการผลิต */
 function mimic(at){
  const by=id=>data.find(d=>d.id===id),yd=window.KTIS_DATE||iso(Date.now()-864e5),loss=by('loss'),sh=n=>loss?.sheets?.find(x=>x.name===n)?.rows||[];
@@ -220,21 +230,21 @@ const iso=t=>new Date(t+252e5).toISOString().slice(0,10),end=()=>window.KTIS_DAT
 const client=id=>{const m=S[id]?.user?id:MODS.find(x=>S[x.id]?.user)?.id;return m&&S[m].sb};
 const memo={},cache=(k,fn)=>{const c=memo[k];if(c&&Date.now()-c.t<3e5)return c.p;const p=fn().catch(e=>{delete memo[k];throw e});memo[k]={t:Date.now(),p};return p};
 /* อ้อยสด / ไฟไหม้ จากใบชั่ง (โหลดหลายหน้าพร้อมกัน) */
-const mix=()=>cache('mix'+end(),async()=>{const sb=client('cane'),to=end(),from=iso(Date.parse(to)-150*864e5);
+let major;const mix=()=>cache('mix'+end(),async()=>{const sb=client('cane'),to=end(),from=iso(Date.parse(to)-150*864e5);
  const q=(c,o)=>sb.from('cane_weigh').select(c,o).gte('weigh_date',from).lte('weigh_date',to);
  const n=await q('*',{count:'exact',head:true});if(n.error)throw n.error;
  const pages=await Promise.all([...Array(Math.ceil(n.count/1000))].map((_,i)=>q('weigh_date,cane_type,weigh_cane').order('weigh_date').order('weigh_docc').range(i*1000,i*1000+999)));
- const day={};for(const p of pages){if(p.error)throw p.error;for(const r of p.data){const k=String(r.cane_type??'').trim()||'ไม่ระบุ',o=day[r.weigh_date]??={};o[k]=(o[k]||0)+(+r.weigh_cane||0)}}return day});
-const saved=()=>{try{return JSON.parse(localStorage.getItem('ktis_ctype'))||{}}catch(e){return{}}};
-const kind=c=>/ไหม้/.test(c)?1:/สด/.test(c)?0:saved()[c];
+ const day={};for(const p of pages){if(p.error)throw p.error;for(const r of p.data){const k=String(r.cane_type??'').trim()||'ไม่ระบุ',o=day[r.weigh_date]??={};o[k]=(o[k]||0)+(+r.weigh_cane||0)}}const by={};for(const o of Object.values(day))for(const[c,t]of Object.entries(o))if(c!=='ไม่ระบุ')by[c]=(by[c]||0)+t;major=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];return day});
+const swapped=()=>{try{return localStorage.getItem('ktis_swap')==='1'}catch(e){return false}};
+const kind=c=>/ไหม้/.test(c)?1:/สด/.test(c)?0:c==='ไม่ระบุ'?2:(c===major)!==swapped()?0:1;
 const split=o=>{const v=[0,0,0];for(const[c,t]of Object.entries(o||{}))v[kind(c)??2]+=t;return v};
 async function caneCards(b){if(!client('cane'))return;try{const day=await mix(),by={};for(const o of Object.values(day))for(const[c,t]of Object.entries(o))by[c]=(by[c]||0)+t;
  const all=split(by),tot=all[0]+all[1]+all[2],now=day[end()]&&split(day[end()]);b.querySelector('.fb')?.remove();
- const unknown=Object.keys(by).filter(c=>kind(c)==null);
+ const unknown=[];
  const html=unknown.length?`<div class="fb ask"><p>แตะครั้งเดียวว่ารหัสประเภทอ้อยไหนคือสดหรือไฟไหม้</p>${unknown.map(c=>`<div><span>รหัส <b>${h(c)}</b> · ${f(by[c]/tot*100)}% (${f(by[c])} ตัน)</span><button data-c="${h(c)}" data-v="0">อ้อยสด</button><button data-c="${h(c)}" data-v="1">ไฟไหม้</button></div>`).join('')}</div>`
- :`<div class="fb">${[['อ้อยสด',0,'#16a34a'],['อ้อยไฟไหม้',1,'#b45309']].map(([t,i,c])=>`<button style="--k:${c}" data-m="${t}"><span>${t}</span><b>${tot?f(all[i]/tot*100):'–'}<small>%</small></b><em>${f(all[i])} ตันสะสม</em><em>วันนี้ ${now?f(now[i]):'–'} ตัน</em><i><u style="width:${tot?all[i]/tot*100:0}%"></u></i></button>`).join('')}<a href="#" data-reset>ตั้งรหัสใหม่</a></div>`;
+ :`<div class="fb">${[['อ้อยสด',0,'#16a34a'],['อ้อยไฟไหม้',1,'#b45309']].map(([t,i,c])=>`<button style="--k:${c}" data-m="${t}"><span>${t}</span><b>${tot?f(all[i]/tot*100):'–'}<small>%</small></b><em>${f(all[i])} ตันสะสม</em><em>วันนี้ ${now?f(now[i]):'–'} ตัน</em><i><u style="width:${tot?all[i]/tot*100:0}%"></u></i></button>`).join('')}<a href="#" data-reset>⇄ สลับสด/ไฟไหม้</a></div>`;
  b.querySelector('.mn')?.insertAdjacentHTML('afterend',html)}catch(e){console.warn(e)}}
-home.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-reset]');if(!t)return;e.preventDefault();const m=t.dataset.c==null?{}:{...saved(),[t.dataset.c]:+t.dataset.v};try{localStorage.setItem('ktis_ctype',JSON.stringify(m))}catch(x){}caneCards(t.closest('.blk'))});
+home.addEventListener('click',e=>{const t=e.target.closest('[data-reset]');if(!t)return;e.preventDefault();try{localStorage.setItem('ktis_swap',swapped()?0:1)}catch(x){}caneCards(t.closest('.blk'))});
 const enhance=()=>home.querySelectorAll('.blk:not([data-x])').forEach(b=>{b.dataset.x=1;if(b.querySelector('i.i_cane'))caneCards(b)});
 new MutationObserver(enhance).observe(home,{childList:true,subtree:true});
 /* ป๊อปอัพกราฟรายวัน */
@@ -245,16 +255,14 @@ async function open(id,want,color){const m=MODS.find(x=>x.id===id),sb=client(id)
   const sh=r.sheets.find(s=>s.name==='รายวัน'&&/^\d{4}-/.test(s.rows[0]?.[0])),series=[];
   if(sh)sh.head.forEach((t,i)=>{if(i&&sh.rows.some(x=>typeof x[i]==='number'))series.push([t,sh.rows.map(x=>[x[0],typeof x[i]==='number'?x[i]:null])])});
   if(!series.length)series.push([r.chart.label,r.chart.x.map((x,i)=>[x,r.chart.y[i]===''?null:r.chart.y[i]])]);
-  if(id==='cane'){const d=await mix(),ks=Object.keys(d).sort().slice(-30);if(ks.every(k=>!split(d[k])[2]))series.unshift(['อ้อยสด (ตัน)',ks.map(k=>[k,split(d[k])[0]])],['อ้อยไฟไหม้ (ตัน)',ks.map(k=>[k,split(d[k])[1]])])}
+  if(id==='cane'){const d=await mix(),ks=Object.keys(d).sort().slice(-30);series.unshift(['อ้อยสด (ตัน)',ks.map(k=>[k,split(d[k])[0]])],['อ้อยไฟไหม้ (ตัน)',ks.map(k=>[k,split(d[k])[1]])])}
   if(me!==turn||!dlg.open)return;
   const key=want?.replace(/ *(เฉลี่ย|สะสม|ประจำวัน|\(.*\))/g,'').trim();let cur=Math.max(0,series.findIndex(s=>key&&s[0].includes(key)));
-  dlg.querySelector('.sk').outerHTML=`<nav>${series.map((s,i)=>`<button data-s="${i}">${h(s[0])}</button>`).join('')}</nav><div class="st"></div><div class="cv"><canvas></canvas></div><footer><button data-play>▶ เล่นอีกครั้ง</button><a href="#${id}" data-close>เปิดเมนูนี้ →</a></footer>`;
-  const draw=()=>{const[t,p]=series[cur],v=p.map(q=>q[1]).filter(x=>x!=null);ch?.destroy();
+  dlg.querySelector('.sk').outerHTML=`<nav>${series.map((s,i)=>`<button data-s="${i}">${h(s[0])}</button>`).join('')}</nav><div class="st"></div><div class="cv"></div><footer><button data-play>▶ เล่นอีกครั้ง</button><a href="#${id}" data-close>เปิดเมนูนี้ →</a></footer>`;
+  const draw=()=>{const[t,p]=series[cur],v=p.map(q=>q[1]).filter(x=>x!=null);
    dlg.querySelectorAll('[data-s]').forEach((b,i)=>b.classList.toggle('on',i===cur));
    dlg.querySelector('.st').innerHTML=[['ล่าสุด',v.at(-1)],['เฉลี่ย',v.length?v.reduce((a,b)=>a+b,0)/v.length:null],['สูงสุด',v.length?Math.max(...v):null],['ต่ำสุด',v.length?Math.min(...v):null]].map(([a,b])=>`<div><small>${a}</small><b>${f(b)}</b></div>`).join('');
-   const step=1200/Math.max(p.length,1),c=getComputedStyle(dlg).getPropertyValue('--c').trim(),wait=x=>x.type==='data'&&!x.dropped?x.dataIndex*step:0;
-   ch=new Chart(dlg.querySelector('canvas'),{type:'line',data:{labels:p.map(q=>new Date(q[0]).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),datasets:[{label:t,data:p.map(q=>q[1]),borderColor:c,backgroundColor:c+'22',fill:true,tension:.3,spanGaps:true,pointRadius:3,pointHoverRadius:7}]},
-    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},animation:document.body.classList.contains('lite')?false:{x:{type:'number',easing:'linear',duration:step,from:NaN,delay:wait},y:{type:'number',easing:'easeOutQuad',duration:step*3,delay:wait}}}})};
+   ktisLine(dlg.querySelector('.cv'),p.map(q=>new Date(q[0]).toLocaleDateString('th-TH',{day:'numeric',month:'short'})),p.map(q=>q[1]),getComputedStyle(dlg).getPropertyValue('--c').trim())};
   dlg.onclick=e=>{const s=e.target.closest('[data-s]');if(s){cur=+s.dataset.s;draw()}else if(e.target.closest('[data-play]'))draw();else if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()};draw();
  }catch(e){const k=dlg.querySelector('.sk');if(k){k.className='';k.textContent='โหลดไม่สำเร็จ: '+e.message}}}
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()});
@@ -293,7 +301,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>body.lite *{animation:none!
 .fb.ask{display:block}.fb.ask p{margin:0 0 6px;font-size:12px}.fb.ask>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}.fb.ask span{flex:1 1 100%}.fb [data-reset]{grid-column:1/-1;font-size:11px;text-align:right;color:var(--mu)}</style>`);
 const btn=document.createElement('button');dt.append(btn);let on=v==null?weak:v==='1';
 const svgs=()=>document.querySelectorAll('#cr svg').forEach(s=>{if(on){s.setCurrentTime(2);s.pauseAnimations()}else s.unpauseAnimations()});
-const set=()=>{document.body.classList.toggle('lite',on);btn.textContent=on?'⚡ โหมดลื่น: เปิด':'⚡ โหมดลื่น: ปิด';if(window.Chart)Chart.defaults.animation=on?false:{duration:600};svgs()};
+const set=()=>{document.body.classList.toggle('lite',on);btn.textContent=on?'⚡ โหมดลื่น: เปิด':'⚡ โหมดลื่น: ปิด';svgs()};
 btn.onclick=()=>{on=!on;try{localStorage.setItem('ktis_lite',on?1:0)}catch(e){}set()};
 const cr=document.getElementById('cr');if(cr)new MutationObserver(svgs).observe(cr,{childList:true});set();
 })();
