@@ -287,6 +287,1198 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #pg{width:min(760px,94vw);max-height:90dvh;padding:0;border:0;border-radius:18px;background:var(--card,#fff);color:var(--tx,#172033)}#pg[open]{animation:pop .22s ease-out}#pg::backdrop{background:#0b122099}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 #pg header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--c);color:#fff}#pg nav{display:flex;gap:6px;overflow-x:auto;padding:10px 14px}#pg nav button{white-space:nowrap;border-radius:99px;font-size:12px}#pg nav button.on{background:var(--c);color:#fff}
 #pg .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 14px}#pg .st small{display:block;color:var(--mu);font-size:11px}#pg .cv{height:min(340px,45dvh);padding:10px 14px}#pg footer{display:flex;justify-content:space-between;align-items:center;padding:0 14px 14px}#pg footer a{color:var(--c)}#pg .sk{height:300px;margin:16px;border-radius:12px;background:var(--bd);animation:sk 1s ease-in-out infinite alternate}@keyframes sk{to{opacity:.4}}
+
+/* ========================================
+   KTIS Modern UI – โทนเดิม + ทันสมัยขึ้น
+   ======================================== */
+
+:root {
+  /* สีหลัก (โทนเดิม) */
+  --primary: #f15a1c;
+  --primary-soft: #f15a1c22;
+  --primary-hover: #d94e15;
+  
+  --ok: #16a34a;
+  --late: #e8a20c;
+  --none: #9aa3b2;
+  --danger: #c4161c;
+  
+  /* พื้นหลัง / ข้อความ (โหมดสว่าง) */
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --tx: #172033;
+  --mu: #667085;
+  --bd: #e2e8f0;
+  
+  /* ขนาด */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-full: 999px;
+  --shadow: 0 4px 20px rgba(14, 27, 61, 0.06);
+  --shadow-hover: 0 8px 28px rgba(14, 27, 61, 0.1);
+  --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- โหมดมืด ---------- */
+body.dark {
+  --bg: #0f1318;
+  --card: #1a1f27;
+  --tx: #e8ebf1;
+  --mu: #9aa4b5;
+  --bd: #2d3440;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.35);
+  background: var(--bg);
+  color: var(--tx);
+  color-scheme: dark;
+}
+
+body.dark :is(aside, main > header, #tabs, #pm, #home .box, #home .blk, #cr .p, #old, input, select, .jump button, #pg) {
+  background: var(--card);
+  color: var(--tx);
+  border-color: var(--bd);
+}
+
+body.dark :is(.blk .cells > *, .kpi div, .top3, th, nav a:hover) {
+  background: #232a35;
+  color: var(--tx);
+}
+
+body.dark #cr .nm { fill: #e8ebf1; }
+body.dark #cr .vl { fill: #cbd5e1; }
+
+/* ---------- พื้นฐาน ---------- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- ไอคอน ---------- */
+.ki,
+aside nav a svg,
+#tabs svg,
+.blk header i svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ki {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--primary);
+}
+
+aside nav a:not(.on) svg {
+  color: #596275;
+}
+
+body aside nav a[href="#loss"] svg,
+#tabs a[href="#loss"] svg {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  stroke: currentColor;
+}
+
+.blk header i.ic {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c, var(--primary)) 14%, transparent);
+  color: var(--c, var(--primary));
+  font-size: 0;
+  flex: none;
+  transition: var(--transition);
+}
+
+.blk header i svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- ห้องควบคุม (#cr) ---------- */
+#cr {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+#cr > *,
+#cr .two > * {
+  min-width: 0;
+}
+
+#cr .p {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+#cr .p:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+#cr h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+#cr h3 small {
+  font-weight: 400;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+#cr .kp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+#cr .k {
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--card);
+  transition: var(--transition);
+}
+
+#cr .k:hover {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--bd));
+}
+
+#cr .k.on {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+#cr .k span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mu);
+}
+
+#cr .k b {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 2px;
+  letter-spacing: -0.02em;
+}
+
+#cr .k em {
+  font-style: normal;
+  font-size: 12px;
+}
+
+#cr .up { color: var(--ok); }
+#cr .dn { color: var(--danger); }
+
+#cr svg.sp {
+  width: 100%;
+  height: 30px;
+}
+
+#cr polyline {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+#cr .two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* ผังโรงงาน */
+#cr .ph {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: url(ktis3_bg.jpg) center / cover;
+  display: block;
+  padding: 0;
+}
+
+#cr .ph > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#cr .fl {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-dasharray: 8 10;
+  vector-effect: non-scaling-stroke;
+  animation: cr-fl 1s linear infinite;
+}
+
+#cr .tg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 11px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  text-decoration: none;
+  color: var(--tx);
+  white-space: nowrap;
+  border: 1px solid var(--bd);
+  transition: var(--transition);
+}
+
+#cr .tg:hover {
+  border-color: var(--primary);
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+#cr .tg b {
+  display: block;
+  font-size: 14px;
+}
+
+#cr i.d {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: var(--none);
+}
+
+#cr i.ok {
+  background: var(--ok);
+  animation: cr-bk 1.4s infinite;
+}
+
+#cr i.late {
+  background: var(--late);
+}
+
+#cr .big {
+  height: 220px;
+  width: 100%;
+}
+
+#cr .ax {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--mu);
+}
+
+#cr table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+
+#cr td,
+#cr th {
+  padding: 6px 8px;
+  position: static;
+}
+
+#cr .dnw {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+}
+
+#cr .dnt {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+#cr .dnt b {
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+#cr .tk {
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 8px 0;
+}
+
+#cr .tk div {
+  display: inline-block;
+  animation: cr-tk 40s linear infinite;
+}
+
+#cr .tk span {
+  margin: 0 18px;
+  font-size: 13px;
+}
+
+#cr .mm {
+  overflow-x: auto;
+  touch-action: pan-x pan-y;
+}
+
+#cr .mm > svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+}
+
+#cr .nm {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--tx);
+  text-anchor: middle;
+}
+
+#cr .vl {
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--tx);
+}
+
+#cr .pp {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+#cr .ev {
+  border-top: 1px solid var(--bd);
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+#cr .ev span {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+#cr .mk {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#cr .cp {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  touch-action: pan-x pan-y;
+  padding-bottom: 2px;
+}
+
+#cr .cp button {
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#cr .cp button:hover {
+  border-color: var(--primary);
+}
+
+#cr .cp button.on {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+#fs {
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--bd);
+  background: var(--card);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#fs:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+#mim.full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: auto;
+  border-radius: 0;
+  background: var(--card);
+  padding: 20px;
+}
+
+#mim.full .mk {
+  max-height: 88vh;
+}
+
+/* Animation */
+@keyframes cr-fl { to { stroke-dashoffset: -18; } }
+@keyframes cr-bk { 50% { box-shadow: 0 0 0 5px #16a34a33; } }
+@keyframes cr-tk { to { transform: translateX(-50%); } }
+@keyframes cr-rt { to { transform: rotate(360deg); } }
+@keyframes cr-lv { from { transform: scaleY(0.45); } }
+@keyframes cr-op { to { opacity: 0.3; } }
+
+#cr .fl2 {
+  stroke-dasharray: 8 10;
+  animation: cr-fl 0.8s linear infinite;
+}
+
+#cr .rt {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cr-rt 3s linear infinite;
+}
+
+#cr .lv {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: cr-lv 3s ease-in-out infinite alternate;
+}
+
+#cr .bk {
+  animation: cr-op 1s infinite alternate;
+}
+
+/* ---------- กราฟแนวโน้ม (#gr) ---------- */
+#gr {
+  min-width: 0;
+  margin-bottom: 16px;
+}
+
+#gr:empty {
+  display: none;
+}
+
+#gr .p {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+#gr h3 {
+  margin: 0 0 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#gr h3 small {
+  font-weight: 400;
+  color: var(--mu);
+}
+
+#gr .cp,
+#gr .rg {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  touch-action: pan-x pan-y;
+}
+
+#gr button {
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#gr button:hover {
+  border-color: var(--primary);
+}
+
+#gr button.on {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+#gr .st {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+#gr .st div {
+  border-left: 3px solid var(--primary);
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+
+#gr .st small {
+  display: block;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+#gr .st b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#gr .cv {
+  height: 320px;
+  position: relative;
+}
+
+/* ---------- การ์ดข้อมูลหลัก (.blk) ---------- */
+#home .blk {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+#home .blk:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+#home .blk header {
+  background: var(--card) !important;
+  color: var(--tx);
+  border-bottom: 1px solid var(--bd);
+  min-height: 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#home .blk header :is(h2, small) {
+  color: inherit;
+  text-shadow: none;
+}
+
+#home .blk .mn {
+  display: block;
+  margin: 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(120deg, var(--c, var(--primary)), color-mix(in srgb, var(--c, var(--primary)) 70%, #000));
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--c, var(--primary)) 30%, transparent);
+}
+
+#home .blk .mn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+#home .blk .mn :is(span, strong) {
+  color: #fff;
+}
+
+#home .blk .cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+#home .blk :is(.cells a, .fb button) {
+  display: block;
+  text-align: left;
+  font: inherit;
+  text-decoration: none;
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-top: 3px solid var(--c, var(--primary));
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c, var(--primary)) 7%, transparent), transparent);
+  transition: transform 0.15s, border-color var(--transition);
+}
+
+#home .blk :is(.cells a, .fb button):hover {
+  border-color: color-mix(in srgb, var(--c, var(--primary)) 50%, var(--bd));
+}
+
+#home .blk :is(.cells a, .fb button):active {
+  transform: scale(0.97);
+}
+
+/* อ้อยสด / ไฟไหม้ */
+.fb {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 14px 10px;
+}
+
+#home .blk .fb button {
+  --c: var(--k);
+}
+
+.fb b {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--k);
+  letter-spacing: -0.02em;
+}
+
+.fb small {
+  font-size: 12px;
+}
+
+.fb em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--mu);
+  margin-top: 2px;
+}
+
+.fb i {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bd);
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.fb u {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--k);
+  transition: width 0.4s ease;
+}
+
+.fb.ask {
+  display: block;
+  padding: 0 14px 12px;
+}
+
+.fb.ask p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--mu);
+}
+
+.fb.ask > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.fb.ask span {
+  flex: 1 1 100%;
+}
+
+.fb [data-reset] {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  text-align: right;
+  color: var(--mu);
+  text-decoration: none;
+}
+
+/* ---------- ป๊อปอัพกราฟ (#pg) ---------- */
+#pg {
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--tx);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+#pg[open] {
+  animation: pop 0.22s ease-out;
+}
+
+#pg::backdrop {
+  background: rgba(11, 18, 32, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+#pg header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--c, var(--primary));
+  color: #fff;
+  border-radius: 18px 18px 0 0;
+}
+
+#pg nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 12px 16px;
+}
+
+#pg nav button {
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#pg nav button.on {
+  background: var(--c, var(--primary));
+  color: #fff;
+  border-color: transparent;
+}
+
+#pg .st {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 0 16px;
+}
+
+#pg .st small {
+  display: block;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+#pg .st b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#pg .cv {
+  height: min(340px, 45dvh);
+  padding: 12px 16px;
+}
+
+#pg footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 16px 16px;
+}
+
+#pg footer a {
+  color: var(--c, var(--primary));
+  text-decoration: none;
+  font-weight: 500;
+}
+
+#pg .sk {
+  height: 300px;
+  margin: 16px;
+  border-radius: 12px;
+  background: var(--bd);
+  animation: sk 1s ease-in-out infinite alternate;
+}
+
+@keyframes sk {
+  to { opacity: 0.4; }
+}
+
+/* ---------- เมนู + วันที่ + โหมด ---------- */
+#dt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+#dt input {
+  width: auto;
+  min-height: 42px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bd);
+  padding: 0 12px;
+  background: var(--card);
+  color: var(--tx);
+}
+
+#dt button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#dt button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+#fold {
+  margin-left: auto;
+}
+
+#pm {
+  position: fixed;
+  left: 10px;
+  top: calc(62px + env(safe-area-inset-top));
+  z-index: 45;
+  width: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+#pm[hidden] {
+  display: none;
+}
+
+#pm a,
+#pm button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--tx);
+  font-size: 13px;
+  background: var(--card);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#pm a.on {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+#pm a svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+#pls {
+  touch-action: manipulation;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+#pls:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ---------- ตัวโหลด ---------- */
+.ld {
+  backdrop-filter: none !important;
+}
+
+.sp3 {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 12px;
+}
+
+.sp3 i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 5px solid transparent;
+  border-top-color: var(--primary);
+  border-right-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  animation: spn 0.9s linear infinite;
+}
+
+.sp3 i + i {
+  inset: 11px;
+  border-top-color: var(--ok);
+  border-right-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  animation-direction: reverse;
+  animation-duration: 1.3s;
+}
+
+@keyframes spn {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- โหมดลื่น ---------- */
+body.lite * {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+
+body.lite .ld .kl,
+body.lite #ld .kl {
+  display: block !important;
+  width: 90px !important;
+  height: 90px !important;
+  margin: 0 auto 12px !important;
+}
+
+#cr.idle * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Layout Desktop ---------- */
+@media (min-width: 1101px) {
+  #home:not([style*="none"]):not(.off) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0 16px;
+    align-content: start;
+  }
+
+  #home > #dt { grid-area: 1 / 1 / 2 / 3; }
+  #home > #dash { grid-area: 2 / 1 / 4 / 2; }
+  #home > #cr { grid-area: 2 / 2 / 3 / 3; animation: in 0.35s; }
+  #home > #gr { grid-area: 3 / 2 / 4 / 3; align-self: start; }
+  #home > #old { grid-area: 4 / 1 / 5 / 3; }
+
+  body.nocr #home > #gr { grid-area: 2 / 1 / 3 / 3; }
+  body.nocr #home > #dash { grid-area: 3 / 1 / 4 / 3; }
+  body.nocr #home #dash .blks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #home #dash .blks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #cr .two {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+/* ---------- มือถือ ---------- */
+@media screen and (max-width: 760px) {
+  #cr .kp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #cr .k b {
+    font-size: 18px;
+  }
+
+  #cr .ph {
+    aspect-ratio: auto;
+    background: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #cr .ph::before {
+    content: '';
+    grid-column: 1 / -1;
+    aspect-ratio: 1672 / 941;
+    background: url(ktis3_bg.jpg) center / cover;
+    border-radius: var(--radius-sm);
+  }
+
+  #cr .ph > svg {
+    display: none;
+  }
+
+  #cr .tg {
+    position: static;
+    transform: none;
+    box-shadow: none;
+    border: 1px solid var(--bd);
+    white-space: normal;
+  }
+
+  main > header {
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  main > header > *:not(#pls):not(#user) {
+    display: none !important;
+  }
+
+  #pls {
+    display: block;
+    order: 2;
+  }
+
+  main > header > #user {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    order: 3;
+  }
+
+  #user > div:nth-child(2),
+  #user > #lo {
+    display: none;
+  }
+
+  #tabs {
+    overflow-x: auto;
+    touch-action: pan-x;
+  }
+
+  #tabs a {
+    flex: 1 0 62px;
+  }
+
+  #home:not([style*="none"]):not(.off) {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  #home > #dash,
+  #home #dash .blks {
+    display: contents;
+  }
+
+  #home > *,
+  #home .blk {
+    flex-shrink: 0;
+  }
+
+  #home > #dt { order: 0; }
+  #home #dash .blks > .blk:has(i.i_cane) { order: 1; }
+  #home > #cr { order: 2; }
+  #home > #gr { order: 3; }
+  #dash > *,
+  #home #dash .blks > .blk { order: 4; }
+  #home > #old { order: 5; }
+
+  #gr .cv {
+    height: 260px;
+  }
+}
+
+@media print {
+  #cr,
+  #gr {
+    display: none;
+  }
+}
 </style>`);
 enhance();
 })();
